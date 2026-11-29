@@ -110,7 +110,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         return RedirectToAction(nameof(Entradas));
     }
 
-    // ---------- Sprint 5 · P1 · Reservas (CU09 «Reservar o liberar») ----------
+    // ---------- Sprint 5 · P1 · Reservas (CU11 «Reservar o liberar») ----------
     // Sin reserva completa la API no deja preparar ni despachar la entrega (PEDIDO_INCOMPLETO).
 
     /// <summary>Cola de pedidos confirmados que todavía no salieron, con lo reservado y lo que falta por detalle.</summary>
