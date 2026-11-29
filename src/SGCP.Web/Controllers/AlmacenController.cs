@@ -114,7 +114,8 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     // Sin reserva completa la API no deja preparar ni despachar la entrega (PEDIDO_INCOMPLETO).
 
     /// <summary>Cola de pedidos confirmados que todavía no salieron, con lo reservado y lo que falta por detalle.</summary>
-    [Authorize(Policy = "inventario.administrar")]
+    // Producción también la consulta (sin reservar) para planificar el desposte.
+    [Authorize(Policy = "operacion.consultar")]
     public async Task<IActionResult> Pedidos(string? estado, string? busqueda, bool? soloPendientes, int pagina = 1, int tamanoPagina = 10)
     {
         estado = estado is "pendientes" or "completos" or "todos" ? estado : soloPendientes == false ? "todos" : "pendientes";

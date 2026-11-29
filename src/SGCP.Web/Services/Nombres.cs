@@ -23,8 +23,12 @@ public static class Nombres
         return nombres;
     }
 
-    public static async Task<Dictionary<Guid, ProductoDto>> Productos(ClienteApiBase api) =>
-        (await api.Todos<ProductoDto>("productos")).ToDictionary(x => x.Id);
+    /// <summary>Sin catálogo (el repartidor no lo consulta) devuelve vacío: la pantalla muestra lo que sí le corresponde.</summary>
+    public static async Task<Dictionary<Guid, ProductoDto>> Productos(ClienteApiBase api)
+    {
+        try { return (await api.Todos<ProductoDto>("productos")).ToDictionary(x => x.Id); }
+        catch (ApiException e) when (e.Estado == 403) { return []; }
+    }
 
     public static string Responsable(Dictionary<Guid, string> nombres, Guid id) =>
         nombres.TryGetValue(id, out var nombre) ? nombre : "Personal del sistema";

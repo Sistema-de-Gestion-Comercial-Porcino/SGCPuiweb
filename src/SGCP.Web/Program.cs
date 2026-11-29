@@ -54,6 +54,7 @@ builder.Services.AddAuthorization(o =>
         "entregas.administrar",
         "entregas.revisar",
         "entregas.atender",
+        "entregas.repartir",
         "reportes.consultar",
         "fiscal.administrar" })
         o.AddPolicy(permiso, p => p.RequireAuthenticatedUser().RequireClaim("permiso",
