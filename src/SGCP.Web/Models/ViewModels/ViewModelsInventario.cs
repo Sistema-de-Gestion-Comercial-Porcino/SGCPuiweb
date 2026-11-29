@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using SGCP.Web.Models.Dtos;
 namespace SGCP.Web.Models.ViewModels;
 
-// Sprint 5 · P1. Reservas, incidencias y movimientos de stock (CU09, RF-04, RF-18, RNF-06).
+// Sprint 5 · P1. Reservas, incidencias y movimientos de stock (CU11, RF-04, RF-18, RNF-06).
 // La regla la valida la API; aquí solo se calcula lo que la pantalla necesita mostrar.
 
 /// <summary>Un detalle de pedido con lo que ya tiene reservado y lo que le falta.</summary>

@@ -3,7 +3,7 @@ using SGCP.Web.Models.Dtos;
 namespace SGCP.Web.Models.ViewModels;
 
 /// <summary>
-/// CU09 «Recibir productos» · lote comprado a otro proveedor (POST lotes/externos). Nace APTO y sin cantidad:
+/// CU11 «Recibir productos» · lote comprado a otro proveedor (POST lotes/externos). Nace APTO y sin cantidad:
 /// después se pesa y se le da entrada física como a cualquier lote, y recién ahí suma stock.
 /// </summary>
 public class LoteExternoFormViewModel : IValidatableObject

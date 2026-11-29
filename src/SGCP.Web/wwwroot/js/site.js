@@ -73,7 +73,7 @@
   function mostrarAnimal() { if (tipo && campoAnimal) campoAnimal.hidden = tipo.value !== 'FAENEO'; }
   tipo?.addEventListener('change', mostrarAnimal); mostrarAnimal();
 })();
-// CU05: importes orientativos del catálogo, sin enviar precios ni costos en la solicitud.
+// CU08: importes orientativos del catálogo, sin enviar precios ni costos en la solicitud.
 (() => {
   const cuerpo = document.getElementById('solicitud-detalles');
   const total = document.getElementById('total-solicitud');
