@@ -14,7 +14,7 @@ namespace SGCP.Web.Controllers;
 public class FrioController(FrioApi api) : GestionControllerBase
 {
     private bool PuedeLotes => User.HasClaim("permiso", "inventario.administrar");
-    private bool PuedeEntregas => User.HasClaim("permiso", "entregas.administrar");
+    private bool PuedeEntregas => User.HasClaim("permiso", "entregas.administrar") || User.HasClaim("permiso", "entregas.repartir");
 
     public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
     {
@@ -88,24 +88,8 @@ public class FrioController(FrioApi api) : GestionControllerBase
 
     /// <summary>
     /// Entregas visibles para el usuario (la API ya filtra: gestión global ve todas; el responsable, las suyas) con un texto legible.
-    /// El código del pedido sale de GET pedidos si hay permiso; si no, de GET mis-entregas, que trae pedido y cliente del responsable.
+    /// Desde la API v5.1.8, GET entregas trae el código del pedido y el cliente, sin consultar pedidos.
     /// </summary>
-    private async Task<List<(EntregaDto Entrega, string Texto)>> Entregas()
-    {
-        var entregas = await api.Todos<EntregaDto>("entregas");
-        var textos = new Dictionary<Guid, string>();
-        if (User.HasClaim("permiso", "pedidos.consultar"))
-        {
-            var pedidos = (await api.Todos<PedidoDto>("pedidos")).ToDictionary(x => x.Id);
-            foreach (var e in entregas)
-                if (pedidos.TryGetValue(e.PedidoId, out var p))
-                    textos[e.Id] = $"{p.Codigo} · {p.Cliente}";
-        }
-        else
-        {
-            foreach (var a in (await api.Get<MisEntregasDto>("mis-entregas")).Entregas)
-                textos[a.Id] = $"{a.Pedido} · {a.Cliente}";
-        }
-        return entregas.Select(e => (e, textos.GetValueOrDefault(e.Id) ?? $"Entrega prevista {Hora.Mostrar(e.FechaPrevista)}")).ToList();
-    }
+    private async Task<List<(EntregaDto Entrega, string Texto)>> Entregas() => (await api.Todos<EntregaDto>("entregas"))
+        .Select(e => (e, string.IsNullOrEmpty(e.PedidoCodigo) ? $"Entrega prevista {Hora.Mostrar(e.FechaPrevista)}" : $"{e.PedidoCodigo} · {e.Cliente}")).ToList();
 }

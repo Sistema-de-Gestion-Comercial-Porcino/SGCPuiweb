@@ -13,7 +13,7 @@
 <table>
 <thead><tr><th>Pedido</th><th>Reparto</th><th>Prevista</th><th>Estado de la entrega</th><th>Recepción</th><th>Acciones</th></tr></thead>
 <tbody>@foreach(var e in Model.Datos.Elementos){var p=Model.Pedidos.GetValueOrDefault(e.PedidoId);var r=e.RutaId is null?null:Model.Rutas.GetValueOrDefault(e.RutaId.Value);<tr>
-<td>@if(p is not null){<a class="strong nowrap" href="/Pedidos/Detalle/@p.Id">@p.Codigo</a><small>@p.Cliente</small>}else{<span>Pedido</span>}</td>
+<td>@if(p is not null){<a class="strong nowrap" href="/Pedidos/Detalle/@p.Id">@p.Codigo</a><small>@p.Cliente</small>}else{<span class="strong nowrap">@(string.IsNullOrEmpty(e.PedidoCodigo)?"Pedido":e.PedidoCodigo)</span><small>@e.Cliente</small>}</td>
 <td>@(e.Modalidad=="DOMICILIO"?"A domicilio":"Retiro en el local")<small>@(e.Modalidad=="RETIRO_LOCAL"?"En el local":r is null?"Sin ruta":"Ruta "+r.Codigo) · @SGCP.Web.Services.Nombres.Responsable(Model.Responsables,e.ResponsableId)</small></td>
 <td class="nowrap">@Hora.Mostrar(e.FechaPrevista)</td>
 <td><span class="badge @Textos.ClaseEntrega(e.Estado)">@Textos.Entrega(e.Estado)</span></td>

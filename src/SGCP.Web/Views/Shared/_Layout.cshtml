@@ -45,21 +45,24 @@
                 }
             }
             @{
-                /* Sprint 2: cada ítem se muestra según el permiso. Producción no ve pesajes ni entradas; almacén no ve precios. */
-                var operacion = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
+                /* Dos secciones, una por caso de uso: Gestionar producción y Gestionar inventario. Cada ítem según su permiso. */
+                var produccion = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
                 {
                     ("/Sanidad", "Sanidad", User.HasClaim("permiso", "produccion.consultar"), "Sanidad", "shield"),
                     ("/Produccion", "Producción", User.HasClaim("permiso", "produccion.consultar"), "Produccion", "factory"),
+                    ("/Incidencias", "Incidencias", User.HasClaim("permiso", "inventario.consultar"), "Incidencias", "alert")
+                }.Where(x => x.Ver).ToList();
+                var inventario = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
+                {
                     ("/Almacen/Existencias", "Existencias", User.HasClaim("permiso", "inventario.consultar"), "Almacen", "layers"),
                     ("/Almacen/Pesajes", "Pesajes y entradas", User.HasClaim("permiso", "inventario.administrar"), "Almacen", "scale"),
-                    ("/Almacen/Pedidos", "Pedidos por preparar", User.HasClaim("permiso", "inventario.administrar") && User.HasClaim("permiso", "operacion.consultar"), "Almacen", "cart"),
-                    ("/Incidencias", "Incidencias", User.HasClaim("permiso", "inventario.consultar"), "Incidencias", "alert"),
+                    ("/Almacen/Pedidos", "Pedidos por preparar", User.HasClaim("permiso", "inventario.consultar") && User.HasClaim("permiso", "operacion.consultar"), "Almacen", "cart"),
                     ("/Frio", "Control de frío", User.HasClaim("permiso", "frio.administrar"), "Frio", "snow")
                 }.Where(x => x.Ver).ToList();
             }
-            @if (operacion.Count > 0)
+            @foreach (var (titulo, operacion) in new[] { ("GESTIÓN DE PRODUCCIÓN", produccion), ("GESTIÓN DE INVENTARIO", inventario) }.Where(x => x.Item2.Count > 0))
             {
-                <p class="nav-label">PRODUCCIÓN E INVENTARIO</p>
+                <p class="nav-label">@titulo</p>
                 @foreach (var item in operacion)
                 {
                     var grupoAlmacen = accionActual switch { "Existencias" or "Movimientos" => "Existencias", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };

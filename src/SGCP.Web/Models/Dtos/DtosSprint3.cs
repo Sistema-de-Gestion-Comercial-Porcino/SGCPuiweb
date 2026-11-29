@@ -101,6 +101,9 @@ public class EntregaDto
     public string Receptor { get; set; } = "";
     public string ObservacionRecepcion { get; set; } = "";
     public int OrdenEnRuta { get; set; }
+    // API v5.1.8: el repartidor identifica sus entregas sin consultar pedidos.
+    public string PedidoCodigo { get; set; } = "";
+    public string Cliente { get; set; } = "";
 }
 
 public class ResponsableDto

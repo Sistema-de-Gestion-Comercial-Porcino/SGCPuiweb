@@ -1,9 +1,9 @@
 @model PedidosPorPrepararViewModel
-@{ViewData["Title"]="Pedidos por preparar";ViewData["Pagina"]=Model.Pagina;ViewData["TotalPaginas"]=Model.TotalPaginas;ViewData["TotalRegistros"]=Model.TotalRegistros;}
+@{ViewData["Title"]="Pedidos por preparar";ViewData["Pagina"]=Model.Pagina;ViewData["TotalPaginas"]=Model.TotalPaginas;ViewData["TotalRegistros"]=Model.TotalRegistros;var reserva=User.HasClaim("permiso","inventario.administrar");}
 <div class="page-head">
 <div><span class="eyebrow">ALMACÉN · RESERVAS</span>
 <h1>Pedidos por preparar</h1>
-<p>Pedidos confirmados que todavía no salieron. Cada producto se reserva desde una existencia física apta; sin la reserva completa no se puede preparar la entrega.</p>
+<p>Pedidos confirmados que todavía no salieron. Cada producto se reserva desde una existencia física apta; sin la reserva completa no se puede preparar la entrega.@if(!reserva){<text> Producción la consulta para planificar el desposte; la reserva la hace Almacén.</text>}</p>
 </div>
 <div class="actions"><a class="button secondary" asp-action="Existencias">Existencias</a></div>
 </div>
@@ -25,15 +25,15 @@
 <td><span class="strong">@p.Pedido.Codigo</span><small>@p.Pedido.Cliente</small></td>
 <td>@Hora.Mostrar(p.Pedido.FechaComprometida)<small>Preparación: @p.Pedido.EstadoPreparacion</small></td>
 <td><ul class="plain">@foreach(var d in p.Detalles){<li><span class="strong">@d.Detalle.Producto</span> · @d.Reservado.ToString("0.###") / @d.Detalle.CantidadConfirmada.ToString("0.###") @d.Detalle.Unidad
-@if(!d.Completo){<text> · </text><a class="text-link" asp-action="Reservar" asp-route-pedidoId="@p.Pedido.Id" asp-route-detalleId="@d.Detalle.Id">Reservar @d.Falta.ToString("0.###") @d.Detalle.Unidad</a>}</li>}</ul>
+@if(!d.Completo&&reserva){<text> · </text><a class="text-link" asp-action="Reservar" asp-route-pedidoId="@p.Pedido.Id" asp-route-detalleId="@d.Detalle.Id">Reservar @d.Falta.ToString("0.###") @d.Detalle.Unidad</a>}</li>}</ul>
 @if(activas>0){<details class="reservas"><summary>Ver reservas (@activas)</summary><ul class="plain">@foreach(var d in p.Detalles){foreach(var r in d.Reservas){var ex=Model.Existencias.TryGetValue(r.ExistenciaId,out var e)?e:null;<li>
 @d.Detalle.Producto · @r.Cantidad.ToString("0.###") @d.Detalle.Unidad · lote @(ex?.Lote??"—")@(ex is null||string.IsNullOrWhiteSpace(ex.Ubicacion)?"":" · "+ex.Ubicacion)
 <span class="badge @(r.Estado=="ACTIVA"?"":"muted-badge")">@r.Estado</span>
 <small>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,r.ResponsableId) · @Hora.Mostrar(r.Fecha)@(string.IsNullOrWhiteSpace(r.MotivoLiberacion)?"":" · Motivo: "+r.MotivoLiberacion)</small>
-@if(r.Estado=="ACTIVA"){<a class="text-link danger-text" asp-action="Liberar" asp-route-id="@r.Id" asp-route-pedidoId="@p.Pedido.Id">Liberar</a>}
+@if(r.Estado=="ACTIVA"&&reserva){<a class="text-link danger-text" asp-action="Liberar" asp-route-id="@r.Id" asp-route-pedidoId="@p.Pedido.Id">Liberar</a>}
 </li>}}</ul></details>}</td>
 <td><span class="badge @(p.Completo?"":"muted-badge")">@(p.Completo?"RESERVA COMPLETA":"FALTA RESERVAR")</span></td>
-<td class="row-actions">@if(p.Completo&&User.HasClaim("permiso","entregas.atender")&&User.HasClaim("permiso","pedidos.consultar")){<a href="/Entregas/Preparar?pedidoId=@p.Pedido.Id">Preparar entrega</a>}else if(!p.Completo){<span class="muted">Reserva lo que falta</span>}</td>
+<td class="row-actions">@if(p.Completo&&User.HasClaim("permiso","entregas.atender")&&User.HasClaim("permiso","pedidos.consultar")){<a href="/Entregas/Preparar?pedidoId=@p.Pedido.Id">Preparar entrega</a>}else if(!p.Completo){<span class="muted">@(reserva?"Reserva lo que falta":"Almacén reserva lo que falta")</span>}</td>
 </tr>}</tbody>
 </table>
 </div>}

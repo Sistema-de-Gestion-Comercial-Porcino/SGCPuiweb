@@ -208,7 +208,7 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
             VersionActual = e.Version,
             ResponsableId = e.ResponsableId,
             RutaId = e.RutaId,
-            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : "Entrega"
+            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
         }));
     }
 
@@ -240,7 +240,7 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
         {
             EntregaId = e.Id,
             VersionBase = e.Version,
-            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : "Entrega"
+            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
         });
     }
 
