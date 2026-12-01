@@ -202,7 +202,7 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
             Id = id,
             Accion = "Cancelar",
             Titulo = "Cancelar pedido",
-            Mensaje = p.Codigo + " · " + p.Cliente + ". El pedido y sus importes permanecerán en el historial.",
+            Mensaje = p.Codigo + " · " + p.Cliente + ". Sus cargos quedan anulados y dejan de sumar al saldo del cliente; el pedido y sus importes permanecen en el historial.",
             MotivoRequerido = true,
             Volver = "/Pedidos/Detalle/" + id
         });
@@ -217,7 +217,7 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
                         || !await Intentar(async () => await api.Post<object>($"pedidos/{m.Id}/cancelar", new { m.Motivo })))
             return View("Confirmacion",
             m);
-        Correcto("Pedido cancelado; historial conservado.");
+        Correcto("Pedido cancelado: sus cargos quedaron anulados y ya no suman al saldo. Historial conservado.");
         return RedirectToAction(nameof(Detalle),
             new { id = m.Id });
     }
