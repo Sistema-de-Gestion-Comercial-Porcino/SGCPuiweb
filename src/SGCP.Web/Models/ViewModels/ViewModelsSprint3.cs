@@ -204,7 +204,7 @@ public class ReasignarFormViewModel
 }
 
 /// <summary>Carga manual de la recepción desde la web (retiro en el local), con el mismo contrato que Android.</summary>
-public class RecepcionFormViewModel
+public class RecepcionFormViewModel : IValidatableObject
 {
     public Guid EntregaId { get; set; }
     public int VersionBase { get; set; }
@@ -219,10 +219,20 @@ public class RecepcionFormViewModel
     public decimal PesoRecibido { get; set; }
     [Required]
     public string Unidad { get; set; } = "kg";
-    public bool Conforme { get; set; } = true;
+    /// <summary>H-03: empieza desmarcada; quien registra la recepción la marca a propósito.</summary>
+    public bool Conforme { get; set; }
     [MaxLength(1000)]
     public string Observacion { get; set; } = "";
     public List<IFormFile> Fotos { get; set; } = [];
+
+    /// <summary>H-03: no conforme exige observación; conforme no admite observación (la API valida lo mismo).</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexto)
+    {
+        if (!Conforme && string.IsNullOrWhiteSpace(Observacion))
+            yield return new("Si la recepción no es conforme, escribe la observación.", [nameof(Observacion)]);
+        if (Conforme && !string.IsNullOrWhiteSpace(Observacion))
+            yield return new("Una recepción conforme no lleva observaciones. Si hay algo que observar, desmarca «conforme».", [nameof(Observacion)]);
+    }
 }
 
 public class ConflictosViewModel

@@ -81,5 +81,11 @@ Check(SGCP.Web.Models.EnlaceDecimalInvariante.Leer("6.2") == 6.2m && SGCP.Web.Mo
     && SGCP.Web.Models.EnlaceDecimalInvariante.Leer(" 10.25 ") == 10.25m && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("-3,5") == -3.5m, "Decimal con punto o con una coma decimal");
 Check(SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1.000,5") is null && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1,000,5") is null
     && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1,000.5") is null && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("abc") is null, "Separadores de miles o mezclas ambiguas se rechazan en lugar de multiplicar el número");
+// Correcciones de la prueba web del 1 dic 2026
+List<System.ComponentModel.DataAnnotations.ValidationResult> ErroresRecepcion(RecepcionFormViewModel m) => m.Validate(new(m)).ToList();
+Check(!new RecepcionFormViewModel().Conforme, "H-03 · La casilla «conforme» empieza desmarcada");
+Check(ErroresRecepcion(new() { Conforme = true, Observacion = "Faltan 0,4 kg" }).Any(x => x.MemberNames.Contains(nameof(RecepcionFormViewModel.Observacion)))
+    && ErroresRecepcion(new() { Conforme = false, Observacion = "" }).Any() && !ErroresRecepcion(new() { Conforme = true }).Any()
+    && !ErroresRecepcion(new() { Conforme = false, Observacion = "Faltan 0,4 kg" }).Any(), "H-03 · Conforme no admite observación; no conforme la exige");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

@@ -247,8 +247,6 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     [HttpPost, RequestSizeLimit(4_000_000)]
     public async Task<IActionResult> Recepcion(RecepcionFormViewModel m)
     {
-        if (!m.Conforme && string.IsNullOrWhiteSpace(m.Observacion))
-            ModelState.AddModelError(nameof(m.Observacion), "Si la recepción no es conforme, escribe la observación.");
         if (m.Fotos.Count is < 1 or > 3)
             ModelState.AddModelError(nameof(m.Fotos), "Adjunta de 1 a 3 fotos de evidencia.");
         if (decimal.Round(m.PesoRecibido, 3) != m.PesoRecibido)
