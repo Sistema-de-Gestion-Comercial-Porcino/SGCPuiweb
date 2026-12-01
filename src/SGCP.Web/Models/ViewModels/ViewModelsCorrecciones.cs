@@ -79,3 +79,14 @@ public static class EstadoPedido
     /// <summary>H-04 · Entrega observada o pedido despachado sin recepción: se resuelve con un acuerdo comercial.</summary>
     public static bool PuedeResolver(PedidoDto p) => p.EstadoComercial == "CONFIRMADO" && p.EntregaId is not null && p.EstadoEntrega is "OBSERVADA" or "DESPACHADA";
 }
+
+/// <summary>H-14 (decisión del equipo) · quién abre la constancia desde Entregas: Ventas y Finanzas (saldos), el ADMINISTRADOR
+/// y el repartidor responsable de esa entrega. La API vuelve a validarlo y a los dos últimos les quita el saldo.</summary>
+public static class AccesoConstancia
+{
+    public static bool Puede(System.Security.Claims.ClaimsPrincipal usuario, Guid? usuarioId, EntregaDto entrega) =>
+        usuario.HasClaim("permiso", "saldos.consultar") || usuario.IsInRole("ADMINISTRADOR") || entrega.ResponsableId == usuarioId;
+
+    /// <summary>Una entrega resuelta por acuerdo comercial no tiene recepción conforme: no hay constancia que ofrecer.</summary>
+    public static bool Disponible(EntregaDto entrega) => entrega.Estado == "ENTREGADA" && string.IsNullOrEmpty(entrega.ResolucionComercial);
+}

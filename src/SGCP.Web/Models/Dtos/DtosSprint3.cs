@@ -104,6 +104,21 @@ public class EntregaDto
     // API v5.1.8: el repartidor identifica sus entregas sin consultar pedidos.
     public string PedidoCodigo { get; set; } = "";
     public string Cliente { get; set; } = "";
+    // H-10 (API v5.1.22): código y zona de la ruta, para quien no consulta rutas (el repartidor).
+    public string? RutaCodigo { get; set; }
+    public string? RutaZona { get; set; }
+    // H-04 (API v5.1.22): resolución comercial de una entrega observada.
+    public string ResolucionComercial { get; set; } = "";
+
+    /// <summary>Texto de la ruta: la ruta leída de la API de rutas o, si no hay permiso para leerla, la que trae la entrega.</summary>
+    public string RutaTexto(RutaDto? ruta)
+    {
+        if (Modalidad == "RETIRO_LOCAL")
+            return "En el local";
+        var codigo = ruta?.Codigo ?? RutaCodigo;
+        var zona = ruta?.Zona ?? RutaZona;
+        return string.IsNullOrEmpty(codigo) ? "Sin ruta" : "Ruta " + codigo + (string.IsNullOrEmpty(zona) ? "" : " · " + zona);
+    }
 }
 
 public class ResponsableDto

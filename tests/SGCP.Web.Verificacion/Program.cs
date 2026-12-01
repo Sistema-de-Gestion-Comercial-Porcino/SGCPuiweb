@@ -104,5 +104,17 @@ Check(ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Saldo 
 var peticion = JsonSerializer.SerializeToElement(new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Aceptar, Importe = 5, CargoId = Guid.NewGuid(), Motivo = " Acepta ", VersionActual = 3 }.Peticion());
 Check(peticion.GetProperty("Importe").ValueKind == JsonValueKind.Null && peticion.GetProperty("CargoId").ValueKind == JsonValueKind.Null && peticion.GetProperty("Motivo").GetString() == "Acepta",
     "H-04 · Aceptar no manda importe ni cargo aunque el formulario los traiga");
+var conRuta = new EntregaDto { Modalidad = "DOMICILIO", RutaId = Guid.NewGuid(), RutaCodigo = "RUT-001", RutaZona = "Centro" };
+Check(conRuta.RutaTexto(null) == "Ruta RUT-001 · Centro" && new EntregaDto { Modalidad = "DOMICILIO" }.RutaTexto(null) == "Sin ruta"
+    && new EntregaDto { Modalidad = "RETIRO_LOCAL" }.RutaTexto(null) == "En el local", "H-10 · El repartidor ve la ruta de su entrega sin leer la lista de rutas");
+ClaimsPrincipal Persona(string rol, params string[] permisos) => new(new ClaimsIdentity(
+    permisos.Select(x => new Claim("permiso", x)).Append(new Claim("rol", rol)), "prueba", "name", "rol"));
+var repartidorId = Guid.NewGuid();
+var suya = new EntregaDto { Estado = "ENTREGADA", ResponsableId = repartidorId };
+Check(AccesoConstancia.Puede(Persona("ENTREGA"), repartidorId, suya) && !AccesoConstancia.Puede(Persona("ENTREGA"), Guid.NewGuid(), suya)
+    && AccesoConstancia.Puede(Persona("ADMINISTRADOR"), Guid.NewGuid(), suya) && AccesoConstancia.Puede(Persona("VENTAS", "saldos.consultar"), Guid.NewGuid(), suya)
+    && !AccesoConstancia.Puede(Persona("ALMACEN"), Guid.NewGuid(), suya), "H-14 · Constancia para su repartidor, el Administrador y quien ve saldos");
+Check(AccesoConstancia.Disponible(suya) && !AccesoConstancia.Disponible(new EntregaDto { Estado = "ENTREGADA", ResolucionComercial = "ACEPTAR: ok" }),
+    "H-04 · Una entrega resuelta por acuerdo no ofrece constancia de recepción conforme");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
