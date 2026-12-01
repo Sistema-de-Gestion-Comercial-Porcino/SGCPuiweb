@@ -10,6 +10,7 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
 {
     public async Task<IActionResult> Index(string? busqueda,
             string? filtro,
+            string? entrega,
             int pagina = 1,
             int tamanoPagina = 20) => View(new ListaViewModel<PedidoDto>
             {
@@ -20,7 +21,10 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
                             "estadoComercial",
                             filtro,
                             pagina,
-                            tamanoPagina))
+                            tamanoPagina,
+                            "estadoEntrega",
+                            string.IsNullOrEmpty(entrega) ? null : entrega)),
+                Extra = entrega ?? ""
             });
     public async Task<IActionResult> Detalle(Guid id)
     {
@@ -53,6 +57,46 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
             TempData["Error"] = string.Join(" ", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
         return RedirectToAction(nameof(Detalle), new { id });
     }
+    /// <summary>H-04 · Resolución comercial de la entrega observada (o despachada) del pedido.</summary>
+    [Authorize(Policy = "cargos.administrar")]
+    public async Task<IActionResult> Resolver(Guid id)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + id);
+        if (!EstadoPedido.PuedeResolver(p))
+        {
+            TempData["Error"] = "Este pedido no tiene una entrega observada ni despachada por resolver.";
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+        return View(await CompletarResolucion(new ResolucionFormViewModel { PedidoId = id }, p));
+    }
+
+    [HttpPost, Authorize(Policy = "cargos.administrar")]
+    public async Task<IActionResult> Resolver(ResolucionFormViewModel m)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + m.PedidoId);
+        await CompletarResolucion(m, p);
+        ModelState.Remove(nameof(m.Descripcion));
+        if (ModelState.IsValid && await Intentar(async () => await api.Post<object>($"entregas/{m.EntregaId}/resolucion", m.Peticion())))
+        {
+            Correcto("Resolución registrada: la entrega quedó resuelta y el saldo refleja lo acordado.");
+            return RedirectToAction(nameof(Detalle), new { id = m.PedidoId });
+        }
+        return View(m);
+    }
+
+    private async Task<ResolucionFormViewModel> CompletarResolucion(ResolucionFormViewModel m, PedidoDto p)
+    {
+        m.EntregaId = p.EntregaId ?? Guid.Empty;
+        m.VersionActual = p.VersionEntrega ?? 0;
+        m.Descripcion = p.Codigo + " · " + p.Cliente;
+        m.EstadoEntrega = p.EstadoEntrega ?? "";
+        m.Observacion = p.ObservacionEntrega ?? "";
+        var cargos = await api.Todos<CargoDto>($"cargos?pedidoId={p.Id}");
+        m.Cargos = cargos.Where(c => c.Tipo == "PRODUCTO" && !c.Anulado).ToList();
+        m.Saldo = (await api.Get<SaldosDto>($"saldos?pedidoId={p.Id}")).Total;
+        return m;
+    }
+
     [Authorize(Policy = "cargos.administrar")]
     public async Task<IActionResult> Servicio(Guid id)
     {

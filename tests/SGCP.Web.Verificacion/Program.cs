@@ -87,5 +87,22 @@ Check(!new RecepcionFormViewModel().Conforme, "H-03 · La casilla «conforme» e
 Check(ErroresRecepcion(new() { Conforme = true, Observacion = "Faltan 0,4 kg" }).Any(x => x.MemberNames.Contains(nameof(RecepcionFormViewModel.Observacion)))
     && ErroresRecepcion(new() { Conforme = false, Observacion = "" }).Any() && !ErroresRecepcion(new() { Conforme = true }).Any()
     && !ErroresRecepcion(new() { Conforme = false, Observacion = "Faltan 0,4 kg" }).Any(), "H-03 · Conforme no admite observación; no conforme la exige");
+var entregado = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoPreparacion = "PREPARADO", EstadoEntrega = "ENTREGADA", EntregaId = Guid.NewGuid() };
+Check(EstadoPedido.Texto(entregado) == "Entregado" && !EstadoPedido.PuedePrepararEntrega(entregado) && !EstadoPedido.PuedeCancelar(entregado),
+    "H-05 · Un pedido entregado lo dice y no ofrece preparar otra entrega ni cancelar");
+var sinEntrega = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoPreparacion = "PENDIENTE" };
+Check(EstadoPedido.PuedePrepararEntrega(sinEntrega) && EstadoPedido.PuedeCancelar(sinEntrega) && EstadoPedido.Texto(new PedidoDto { EstadoComercial = "CANCELADO", EstadoEntrega = "CANCELADA" }) == "Cancelado",
+    "H-05 · Sin entrega se puede preparar; un cancelado se muestra cancelado");
+var observado = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoEntrega = "OBSERVADA", EntregaId = Guid.NewGuid() };
+Check(EstadoPedido.PuedeResolver(observado) && EstadoPedido.PuedeResolver(new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoEntrega = "DESPACHADA", EntregaId = Guid.NewGuid() })
+    && !EstadoPedido.PuedeResolver(entregado) && EstadoPedido.Texto(observado) == "Entrega observada",
+    "H-04 · Resolver se ofrece solo para una entrega observada o despachada");
+List<System.ComponentModel.DataAnnotations.ValidationResult> ErroresResolucion(ResolucionFormViewModel m) => m.Validate(new(m)).ToList();
+Check(ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Saldo = 100 }).Any() && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Importe = 150, Saldo = 100 }).Any()
+    && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.AnularCargo }).Any() && !ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Aceptar }).Any(),
+    "H-04 · Descontar exige importe dentro del saldo y anular exige el cargo");
+var peticion = JsonSerializer.SerializeToElement(new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Aceptar, Importe = 5, CargoId = Guid.NewGuid(), Motivo = " Acepta ", VersionActual = 3 }.Peticion());
+Check(peticion.GetProperty("Importe").ValueKind == JsonValueKind.Null && peticion.GetProperty("CargoId").ValueKind == JsonValueKind.Null && peticion.GetProperty("Motivo").GetString() == "Acepta",
+    "H-04 · Aceptar no manda importe ni cargo aunque el formulario los traiga");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

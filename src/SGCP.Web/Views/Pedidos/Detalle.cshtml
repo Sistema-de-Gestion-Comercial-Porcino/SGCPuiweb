@@ -1,7 +1,7 @@
 @model FichaViewModel<PedidoDto>
 @{var p=Model.Datos;ViewData["Title"]=p.Codigo;}<div class="page-head">
-<div><span class="eyebrow">PEDIDO CONFIRMADO</span>
-<h1>@p.Codigo <span class="badge">@p.EstadoComercial</span>
+<div><span class="eyebrow">PEDIDO</span>
+<h1>@p.Codigo <span class="badge">@EstadoPedido.Texto(p)</span>
 </h1>
 <p>@p.Cliente · Origen <a href="/Cotizaciones/Detalle/@p.CotizacionId">@p.Cotizacion aceptada</a>
 </p>
@@ -43,7 +43,13 @@
 <dt>Preparación</dt>
 <dd>@p.EstadoPreparacion.Replace('_',' ')</dd>
 </div>
+<div>
+<dt>Entrega</dt>
+<dd>@(p.EstadoEntrega is null?"Sin entrega":Textos.Entrega(p.EstadoEntrega))</dd>
+</div>
 </dl>
+@if(p.EstadoEntrega=="OBSERVADA"&&string.IsNullOrEmpty(p.ResolucionComercial)){<div class="notice" role="note"><b>Entrega observada, pendiente de resolución.</b> @p.ObservacionEntrega</div>}
+@if(!string.IsNullOrEmpty(p.ResolucionComercial)){<div class="notice" role="note"><b>Resolución comercial@(p.EntregaResueltaEn is null?"":" del "+Hora.Mostrar(p.EntregaResueltaEn.Value)):</b> @p.ResolucionComercial</div>}
 @if(p.MargenEstimadoConfirmado is not null){<div class="margin-card"><span class="eyebrow">INFORMACIÓN INTERNA</span>
 <h2>Margen estimado de productos <strong>Bs @p.MargenEstimadoConfirmado.Value.ToString("N2")</strong>
 </h2>@foreach(var x in p.Detalles){<p>@x.Producto: @x.CantidadConfirmada.ToString("0.###") @x.Unidad × (Bs @x.PrecioAcordado.ToString("N2") − Bs @x.CostoReferenciaAcordado?.ToString("N2"))</p>}<small>Importes conservados al confirmar. No representa utilidad real por animal.</small>
@@ -51,15 +57,16 @@
 @if(p.EstadoComercial=="CANCELADO"){<div class="notice"><b>Motivo de cancelación:</b> @p.MotivoCancelacion</div>}
 @if(p.EstadoComercial=="CONFIRMADO"&&(User.HasClaim("permiso","pagos.administrar")||User.HasClaim("permiso","entregas.atender"))){<div class="actions wrap">
 @if(User.HasClaim("permiso","pagos.administrar")){<a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Cobranza/Senas?pedidoId=@p.Id">Señas</a><a class="button secondary" href="/Cobranza?clienteId=@p.ClienteId">Saldo del cliente</a>}
-@if(User.HasClaim("permiso","entregas.atender")){<a class="button secondary" href="/Entregas/Preparar?pedidoId=@p.Id">Preparar entrega</a>}
+@if(User.HasClaim("permiso","entregas.atender")&&EstadoPedido.PuedePrepararEntrega(p)){<a class="button secondary" href="/Entregas/Preparar?pedidoId=@p.Id">Preparar entrega</a>}
+@if(User.HasClaim("permiso","cargos.administrar")&&EstadoPedido.PuedeResolver(p)){<a class="button" asp-action="Resolver" asp-route-id="@p.Id">Resolver entrega</a>}
 </div><p class="hint">La deuda (cobranza) y la entrega (reparto) avanzan por separado: pagar no marca la entrega y entregar no cobra.</p>}
 @if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"){<div class="notice" role="note"><b>Emisión fiscal no habilitada.</b> No hay modalidad ni proveedor fiscal confirmados, así que el sistema no emite comprobantes: la operación comercial se registra igual, sin comprobante fiscal, y la venta sigue su curso.
 @if(User.HasClaim("permiso","fiscal.administrar")){if(Model.Fiscal is null){<form method="post" asp-action="RegistroFiscal" asp-route-id="@p.Id" class="row-actions"><button class="button secondary small" type="submit">Registrar operación sin comprobante</button></form>}else{<br/><span>Registrada el @Hora.Mostrar(Model.Fiscal.Fecha) · referencia <b>@Model.Fiscal.ReferenciaUnica</b> · estado @Model.Fiscal.Estado.Replace('_',' '). No es un número fiscal.</span>}}</div>}
-<div class="actions wrap">@if(p.EstadoComercial=="CONFIRMADO"&&User.HasClaim("permiso","pedidos.administrar")){<a class="button secondary danger-text" asp-action="Cancelar" asp-route-id="@p.Id">Cancelar pedido</a>}@if(p.EstadoComercial=="CONFIRMADO"&&User.HasClaim("permiso","inventario.administrar")&&User.HasClaim("permiso","operacion.consultar")){<a class="button secondary" href="/Almacen/Pedidos?soloPendientes=false#pedido-@p.Id">Revisar reservas</a>}@if(User.HasClaim("permiso","entregas.administrar")){<a class="button secondary" href="/Entregas">Ver despacho</a>}@if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"&&User.HasClaim("permiso","saldos.consultar")){<a class="button secondary" href="/Constancias/Pedido/@p.Id">Constancia de entrega (PDF)</a>}
+<div class="actions wrap">@if(EstadoPedido.PuedeCancelar(p)&&User.HasClaim("permiso","pedidos.administrar")){<a class="button secondary danger-text" asp-action="Cancelar" asp-route-id="@p.Id">Cancelar pedido</a>}@if(p.EstadoComercial=="CONFIRMADO"&&User.HasClaim("permiso","inventario.administrar")&&User.HasClaim("permiso","operacion.consultar")){<a class="button secondary" href="/Almacen/Pedidos?soloPendientes=false#pedido-@p.Id">Revisar reservas</a>}@if(User.HasClaim("permiso","entregas.administrar")){<a class="button secondary" href="/Entregas">Ver despacho</a>}@if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"&&User.HasClaim("permiso","saldos.consultar")){<a class="button secondary" href="/Constancias/Pedido/@p.Id">Constancia de entrega (PDF)</a>}
 </div>
 <p class="hint">Las reservas de este pedido se revisan en Almacén · Pedidos por preparar. La preparación se sigue desde Entregas.</p>
 </section>
-@if(User.HasClaim("permiso","cargos.administrar")){var productos=Model.Cargos.Where(x=>x.Tipo=="PRODUCTO").ToList();var servicios=Model.Cargos.Where(x=>x.Tipo=="SERVICIO").ToList();
+@if(User.HasClaim("permiso","cargos.administrar")){var productos=Model.Cargos.Where(x=>x.Tipo=="PRODUCTO").ToList();var servicios=Model.Cargos.Where(x=>x.Tipo=="SERVICIO").ToList();var ajustes=Model.Cargos.Where(x=>x.Tipo=="AJUSTE").ToList();
 <section class="card">
 <div class="section-heading"><h2>Cargos del pedido</h2>@if(p.EstadoComercial=="CONFIRMADO"){<a class="button secondary small" asp-action="Servicio" asp-route-id="@p.Id">+ Registrar servicio prestado</a>}</div>
 <p class="muted">El producto y el servicio de faeneo o corte se cobran por separado. El servicio solo aparece cuando se acordó y se prestó.</p>
@@ -71,4 +78,6 @@
 @if(servicios.Count==0){<p class="muted">Este pedido no tiene servicios de faeneo o corte acordados y prestados.</p>}else{<div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Acuerdo</th><th>Prestado</th><th>Importe</th><th>Estado</th><th></th></tr></thead>
 <tbody>@foreach(var c in servicios){<tr class="@(c.Anulado?"muted":"")"><td>@c.Concepto</td><td>@c.AcuerdoServicio</td><td>@(c.PrestadoEn is null?"—":Hora.Mostrar(c.PrestadoEn.Value))</td><td>@if(c.Anulado){<s>Bs @c.Importe.ToString("N2")</s>}else{<span>Bs @c.Importe.ToString("N2")</span>}</td><td>@if(c.Anulado){<span class="badge danger">Anulado</span><small>@c.MotivoAnulacion</small>}else{<span>Vigente</span>}</td><td>@if(!c.Anulado){<a class="text-link danger-text" asp-action="AnularCargo" asp-route-id="@c.Id" asp-route-pedidoId="@p.Id">Anular</a>}</td></tr>}</tbody></table></div>
 <div class="total-row"><span>Subtotal servicios</span><strong>Bs @servicios.Where(x=>!x.Anulado).Sum(x=>x.Importe).ToString("N2")</strong></div>}
+@if(ajustes.Count>0){<h3>Ajustes por resolución comercial</h3><div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Acuerdo</th><th>Importe</th></tr></thead>
+<tbody>@foreach(var c in ajustes){<tr><td>@c.Concepto</td><td>@c.AcuerdoServicio</td><td>− Bs @((-c.Importe).ToString("N2"))</td></tr>}</tbody></table></div>}
 </section>}
