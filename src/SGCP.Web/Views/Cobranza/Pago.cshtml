@@ -21,7 +21,7 @@
 <tbody>@for(var i=0;i<Model.Aplicaciones.Count;i++){var a=Model.Aplicaciones[i];<tr>
 <td>@a.Pedido<input type="hidden" name="Aplicaciones[@i].CargoId" value="@a.CargoId"/><input type="hidden" name="Aplicaciones[@i].Pedido" value="@a.Pedido"/><input type="hidden" name="Aplicaciones[@i].Concepto" value="@a.Concepto"/><input type="hidden" name="Aplicaciones[@i].Tipo" value="@a.Tipo"/><input type="hidden" name="Aplicaciones[@i].Saldo" value="@a.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)"/></td>
 <td>@a.Concepto</td>
-<td>@(a.Tipo=="SERVICIO"?"Servicio":"Producto")</td>
+<td>@(a.Tipo switch{"SERVICIO"=>"Servicio","AJUSTE"=>"Descuento acordado",_=>"Producto"})</td>
 <td>Bs @a.Saldo.ToString("N2")</td>
 <td><input type="number" name="Aplicaciones[@i].Importe" value="@(a.Importe?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="@a.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" aria-label="Importe aplicado a @a.Concepto"/></td>
 </tr>}</tbody>

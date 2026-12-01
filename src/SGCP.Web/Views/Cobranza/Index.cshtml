@@ -19,6 +19,7 @@
 <div class="metrics">
 <div class="metric"><span>Por productos</span><strong>@Model.Por(x=>x.Tipo=="PRODUCTO").ToString("N2")</strong><small>Bs · cargos de producto</small></div>
 <div class="metric"><span>Por servicios</span><strong>@Model.Por(x=>x.Tipo=="SERVICIO").ToString("N2")</strong><small>Bs · faeneo o corte prestado</small></div>
+@if(s.Any(x=>x.Tipo=="AJUSTE")){<div class="metric"><span>Descuentos acordados</span><strong>@Model.Por(x=>x.Tipo=="AJUSTE").ToString("N2")</strong><small>Bs · resoluciones comerciales</small></div>}
 <div class="metric"><span>Al contado</span><strong>@Model.Por(x=>x.Condicion=="CONTADO").ToString("N2")</strong><small>Bs · condición contado</small></div>
 <div class="metric"><span>Crédito vigente</span><strong>@Model.Por(x=>x.Condicion=="CREDITO_VIGENTE").ToString("N2")</strong><small>Bs · dentro del plazo</small></div>
 </div>
