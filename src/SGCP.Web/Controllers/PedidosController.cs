@@ -124,12 +124,18 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
     public async Task<IActionResult> Confirmar(Guid cotizacionId)
     {
         var c = await api.Get<CotizacionDto>("cotizaciones/" + cotizacionId);
+        // M-01: se propone la condición habitual del cliente; quien confirma puede cambiarla.
+        string? habitual = null;
+        try
+        { habitual = (await api.Get<ClienteDto>("clientes/" + c.ClienteId)).CondicionHabitual; }
+        catch (ApiException e) when (e.Estado is 403 or 404) { }
         return View(new ConfirmarPedidoViewModel
         {
             CotizacionId = cotizacionId,
             Codigo = c.Codigo,
             Cliente = c.Cliente,
-            Total = c.Total ?? 0
+            Total = c.Total ?? 0,
+            CondicionPago = ConfirmarPedidoViewModel.CondicionPropuesta(habitual)
         });
     }
     [HttpPost, Authorize(Policy = "pedidos.administrar")]

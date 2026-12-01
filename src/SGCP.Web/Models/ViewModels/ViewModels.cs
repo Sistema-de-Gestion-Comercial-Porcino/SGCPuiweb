@@ -147,6 +147,8 @@ public class ConfirmarPedidoViewModel
     public DateTime FechaComprometida { get; set; } = Hora.Local(DateTime.UtcNow.AddDays(1))
     ;
     public string CondicionPago { get; set; } = "CONTADO";
+    /// <summary>M-01 · La condición habitual del cliente, si es una de las que ofrece el formulario; si no, contado.</summary>
+    public static string CondicionPropuesta(string? habitual) => habitual is "CONTADO" or "CREDITO_ACORDADO" ? habitual : "CONTADO";
 }
 public class ConfirmacionViewModel
 {

@@ -129,5 +129,11 @@ var consultaAud = new AuditoriaFiltroViewModel { Usuario = " ana ", Modulo = "Pe
 Check(consultaAud.Contains("usuario=ana") && consultaAud.Contains("modulo=Pedido") && consultaAud.Contains("accion=CANCELAR")
     && consultaAud.Contains("desde=2026-11-30T04%3A00%3A00") && consultaAud.Contains("hasta=2026-12-01T04%3A00%3A00") && consultaAud.Contains("tamanoPagina=20")
     && !new AuditoriaFiltroViewModel().Consulta().Contains("usuario"), "H-12 · Filtros de auditoría: día completo en hora de Bolivia, convertido a UTC");
+Check(ConfirmarPedidoViewModel.CondicionPropuesta("CREDITO_ACORDADO") == "CREDITO_ACORDADO" && ConfirmarPedidoViewModel.CondicionPropuesta(null) == "CONTADO"
+    && ConfirmarPedidoViewModel.CondicionPropuesta("OTRA") == "CONTADO", "M-01 · Confirmar propone la condición habitual del cliente");
+var correo = new System.ComponentModel.DataAnnotations.EmailAddressAttribute(); SGCP.Web.Models.MensajesValidacion.Traducir(correo);
+var propio = new System.ComponentModel.DataAnnotations.RequiredAttribute { ErrorMessage = "Escribe quién recibe." }; SGCP.Web.Models.MensajesValidacion.Traducir(propio);
+Check(correo.FormatErrorMessage("Correo") == "El campo Correo no es un correo válido." && propio.ErrorMessage == "Escribe quién recibe.",
+    "M-03 · Mensajes de validación por defecto en español, sin pisar los propios");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
