@@ -49,6 +49,17 @@ public class PagoDto
     public Guid ResponsableId { get; set; }
     public bool Anulado { get; set; }
     public string MotivoAnulacion { get; set; } = "";
+    /// <summary>H-09 (API v5.1.22): estado de la seña de este pago (REGISTRADA, APLICADA o RESUELTA); null si es un pago.</summary>
+    public string? EstadoSena { get; set; }
+
+    /// <summary>H-09 · El mismo estado que muestra la pantalla de señas.</summary>
+    public string EstadoTexto => Anulado ? "Anulado" : Tipo != "SENA" ? "Vigente" : EstadoSena switch
+    {
+        "RESUELTA" => "Con acuerdo de resolución",
+        "APLICADA" => "Aplicada",
+        "REGISTRADA" => "Registrada",
+        _ => "Vigente"
+    };
 }
 
 public class SenaDto
@@ -58,6 +69,19 @@ public class SenaDto
     public Guid PedidoId { get; set; }
     public string AcuerdoResolucion { get; set; } = "";
     public DateTime? ResueltaEn { get; set; }
+    // H-08 (API v5.1.22): REGISTRADA, APLICADA, RESUELTA o PAGO_ANULADO, y el cargo al que se aplicó.
+    public string? Estado { get; set; }
+    public string? AplicadaA { get; set; }
+
+    /// <summary>Situación para la pantalla, en el mismo orden que la API: anulado, acuerdo, aplicada, registrada.</summary>
+    public string Situacion(PagoDto? pago) =>
+        Estado == "PAGO_ANULADO" || pago?.Anulado == true ? "Pago anulado"
+        : Estado == "RESUELTA" || ResueltaEn is not null ? "Con acuerdo de resolución"
+        : Estado == "APLICADA" ? "Aplicada a " + (string.IsNullOrEmpty(AplicadaA) ? "un cargo" : AplicadaA)
+        : "Registrada";
+
+    /// <summary>Solo una seña registrada (sin aplicar, sin acuerdo y con su pago vigente) ofrece «Aplicar».</summary>
+    public bool PuedeAplicar(PagoDto? pago) => Situacion(pago) == "Registrada";
 }
 
 public class TransporteDto

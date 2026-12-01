@@ -53,7 +53,7 @@
 <td>@(x.Tipo=="SENA"?"Seña":"Pago")</td>
 <td>@x.Medio</td>
 <td class="nowrap">Bs @x.Importe.ToString("N2")</td>
-<td>@if(x.Anulado){<span class="badge muted-badge">Anulado</span><small>@x.MotivoAnulacion</small>}else{<span class="badge">Vigente</span>}</td>
+<td>@if(x.Anulado){<span class="badge muted-badge">Anulado</span><small>@x.MotivoAnulacion</small>}else{<span class="badge @(x.EstadoTexto is "Vigente" or "Registrada"?"":"muted-badge")">@x.EstadoTexto</span>}</td>
 <td>@if(!x.Anulado&&x.Tipo=="PAGO"){<a class="text-link" href="/Cobranza/Anular/@x.Id?clienteId=@Model.Cliente.Id">Anular</a>}</td>
 </tr>}</tbody>
 </table>

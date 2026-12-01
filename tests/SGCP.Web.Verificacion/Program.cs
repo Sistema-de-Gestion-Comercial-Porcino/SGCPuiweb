@@ -116,5 +116,13 @@ Check(AccesoConstancia.Puede(Persona("ENTREGA"), repartidorId, suya) && !AccesoC
     && !AccesoConstancia.Puede(Persona("ALMACEN"), Guid.NewGuid(), suya), "H-14 · Constancia para su repartidor, el Administrador y quien ve saldos");
 Check(AccesoConstancia.Disponible(suya) && !AccesoConstancia.Disponible(new EntregaDto { Estado = "ENTREGADA", ResolucionComercial = "ACEPTAR: ok" }),
     "H-04 · Una entrega resuelta por acuerdo no ofrece constancia de recepción conforme");
+var pagoSena = new PagoDto { Tipo = "SENA" };
+var aplicada = new SenaDto { Estado = "APLICADA", AplicadaA = "Costilla · pedido PED-001" };
+Check(aplicada.Situacion(pagoSena) == "Aplicada a Costilla · pedido PED-001" && !aplicada.PuedeAplicar(pagoSena) && new SenaDto { Estado = "REGISTRADA" }.PuedeAplicar(pagoSena),
+    "H-08 · Una seña aplicada dice a qué cargo y no ofrece «Aplicar»");
+Check(new SenaDto { ResueltaEn = DateTime.UtcNow }.Situacion(pagoSena) == "Con acuerdo de resolución"
+    && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA" }.EstadoTexto == "Con acuerdo de resolución"
+    && new PagoDto { Tipo = "PAGO" }.EstadoTexto == "Vigente" && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA", Anulado = true }.EstadoTexto == "Anulado",
+    "H-09 · Una seña con acuerdo tiene el mismo estado en Señas y en Cobranza");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

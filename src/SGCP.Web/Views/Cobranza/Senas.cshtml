@@ -17,8 +17,8 @@
 <td>@(pago is null?"—":Hora.Mostrar(pago.Fecha))</td>
 <td>@pago?.Medio</td>
 <td>Bs @(pago?.Importe.ToString("N2"))</td>
-<td>@if(s.ResueltaEn is not null){<span class="badge muted-badge">Con acuerdo de resolución</span><small>@s.AcuerdoResolucion</small>}else if(pago?.Anulado==true){<span class="badge muted-badge">Pago anulado</span>}else{<span class="badge">Registrada</span>}</td>
-<td>@if(s.ResueltaEn is null&&pago?.Anulado!=true){<form method="post" asp-action="AplicarSena" class="row-actions"><input type="hidden" name="id" value="@s.Id"/><input type="hidden" name="pedidoId" value="@p.Id"/><select name="cargoId" required aria-label="Cargo al que se aplica"><option value="">Aplicar a…</option>@foreach(var c in Model.Cargos.Where(x=>x.Saldo>0)){<option value="@c.CargoId">@c.Concepto · saldo Bs @c.Saldo.ToString("N2")</option>}</select><button class="button secondary small" type="submit">Aplicar</button></form><a class="text-link" href="/Cobranza/Resolver/@s.Id?pedidoId=@p.Id">Registrar acuerdo</a>}</td>
+<td>@{var situacion=s.Situacion(pago);}<span class="badge @(situacion=="Registrada"?"":"muted-badge")">@situacion</span>@if(s.ResueltaEn is not null){<small>@s.AcuerdoResolucion</small>}</td>
+<td>@if(s.PuedeAplicar(pago)){<form method="post" asp-action="AplicarSena" class="row-actions"><input type="hidden" name="id" value="@s.Id"/><input type="hidden" name="pedidoId" value="@p.Id"/><select name="cargoId" required aria-label="Cargo al que se aplica"><option value="">Aplicar a…</option>@foreach(var c in Model.Cargos.Where(x=>x.Saldo>0)){<option value="@c.CargoId">@c.Concepto · saldo Bs @c.Saldo.ToString("N2")</option>}</select><button class="button secondary small" type="submit">Aplicar</button></form>}@if(s.ResueltaEn is null&&s.Situacion(pago)!="Pago anulado"){<a class="text-link" href="/Cobranza/Resolver/@s.Id?pedidoId=@p.Id">Registrar acuerdo</a>}</td>
 </tr>}</tbody>
 </table>
 </div><p class="hint">Si la seña ya se aplicó, el sistema lo rechaza y lo avisa: no se aplica dos veces.</p>}
