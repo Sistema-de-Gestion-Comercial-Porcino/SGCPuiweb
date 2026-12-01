@@ -28,7 +28,7 @@
 </tr>
 </thead>
 <tbody>@foreach(var x in Model.Datos.Elementos){<tr>
-<td><a class="code" asp-action="Detalle" asp-route-id="@x.Id">@x.Codigo</a><small>Versión @x.Version</small>
+<td><a class="code" asp-action="Detalle" asp-route-id="@x.Id">@x.Codigo</a><small>Versión @x.Version@(string.IsNullOrEmpty(x.OrigenCodigo)?"":" · nueva versión de "+x.OrigenCodigo)</small>
 </td>
 <td>@x.Cliente</td>
 <td>@Hora.Mostrar(x.Fecha)</td>
