@@ -1,0 +1,32 @@
+@model ResolucionFormViewModel
+@{ViewData["Title"]="Resolver entrega";}
+<div class="page-head">
+<div><span class="eyebrow">RESOLUCIÓN COMERCIAL · @Model.Descripcion</span>
+<h1>Resolver entrega</h1>
+<p>Registra lo que se acordó con el cliente. La deuda cambia solo con este registro; queda en la auditoría con tu nombre y el motivo.</p>
+</div>
+</div>
+<section class="card form-card">
+<dl class="facts">
+<div><dt>Entrega</dt><dd><span class="badge @Textos.ClaseEntrega(Model.EstadoEntrega)">@Textos.Entrega(Model.EstadoEntrega)</span></dd></div>
+<div><dt>Saldo del pedido</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
+@if(!string.IsNullOrWhiteSpace(Model.Observacion)){<div><dt>Observación de la recepción</dt><dd>@Model.Observacion</dd></div>}
+</dl>
+<form method="post">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<input asp-for="PedidoId" type="hidden"/>
+<fieldset class="field wide">
+<legend>¿Qué se acordó con el cliente?</legend>
+<label class="checkbox"><input type="radio" asp-for="Tipo" value="@ResolucionFormViewModel.Aceptar"/> Acepta lo entregado tal cual (la deuda no cambia)</label>
+<label class="checkbox"><input type="radio" asp-for="Tipo" value="@ResolucionFormViewModel.Descontar"/> Se le descuenta un importe de la deuda</label>
+<label class="checkbox"><input type="radio" asp-for="Tipo" value="@ResolucionFormViewModel.AnularCargo"/> Se anula el cargo de un producto</label>
+</fieldset>
+<div class="form-grid">
+<div class="field"><label asp-for="Importe">Importe a descontar · Bs (solo si se descuenta)</label><input asp-for="Importe" type="number" min="0.01" step="0.01" max="@Model.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)"/><span asp-validation-for="Importe" class="validation"></span></div>
+<div class="field"><label asp-for="CargoId">Cargo que se anula (solo si se anula)</label><select asp-for="CargoId"><option value="">Elige el cargo…</option>@foreach(var c in Model.Cargos){<option value="@c.Id">@c.Concepto · Bs @c.Importe.ToString("N2")</option>}</select><span asp-validation-for="CargoId" class="validation"></span></div>
+<div class="field wide"><label asp-for="Motivo">Qué se acordó y por qué</label><textarea asp-for="Motivo" rows="3" maxlength="1000" required placeholder="Ej.: faltaron 0,4 kg; el cliente acepta un descuento de Bs 15 acordado por teléfono"></textarea><span asp-validation-for="Motivo" class="validation"></span></div>
+</div>
+<p class="hint">Si hay que reponer mercadería, registra un pedido nuevo. Un producto con pagos o señas aplicados no se anula: descuenta el importe acordado.</p>
+<div class="form-actions"><a class="button secondary" asp-action="Detalle" asp-route-id="@Model.PedidoId">Cancelar</a><button class="button" type="submit">Registrar resolución</button></div>
+</form>
+</section>

@@ -40,5 +40,5 @@
 <td>@x.EstadoComercial</td>
 </tr>}</tbody>
 </table>
-</div>}<p class="hint">La gestión de saldo y cobranza estará disponible en una etapa posterior.</p>
+</div>}@if(User.HasClaim("permiso","saldos.consultar")){<p class="hint"><a class="text-link" href="/Cobranza?clienteId=@c.Id">Ver saldo y cobranza del cliente →</a></p>}
 </section>

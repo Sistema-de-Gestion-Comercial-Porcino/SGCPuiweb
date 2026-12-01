@@ -7,18 +7,21 @@
   shade?.addEventListener('click', () => menu(false));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sidebar?.classList.contains('open')) menu(false); });
   document.querySelectorAll('.show-password').forEach(b => b.addEventListener('click', () => { const input = b.previousElementSibling; input.type = input.type === 'password' ? 'text' : 'password'; b.textContent = input.type === 'password' ? 'Ver' : 'Ocultar'; b.setAttribute('aria-label', input.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'); }));
+  // M-05: importes con el formato boliviano (1.030,00), igual que las fichas.
+  const formatoBs = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const bolivianos = n => formatoBs.format(n).replace('-', '−');
   const rows = document.getElementById('detalles');
   function calcular() {
     if (!rows) return;
     let total = 0;
     [...rows.children].forEach((row, index) => {
       row.querySelectorAll('[data-prop]').forEach(input => input.name = `Detalles[${index}].${input.dataset.prop}`);
-      const select = row.querySelector('select'); select.id = `producto-${index}`; row.querySelector('label').htmlFor = select.id;
+      const select = row.querySelector('select'); select.id = `producto-${index}`; const etiqueta = row.querySelector('label'); etiqueta.htmlFor = select.id; etiqueta.textContent = `Producto ${index + 1}`;
       const subtotal = Number(row.querySelector('[data-prop="Cantidad"]').value) * Number(row.querySelector('[data-prop="PrecioUnitario"]').value);
-      row.querySelector('.subtotal').textContent = Number.isFinite(subtotal) ? subtotal.toFixed(2) : '0.00'; total += Number.isFinite(subtotal) ? Math.round((subtotal + Number.EPSILON) * 100) / 100 : 0;
+      row.querySelector('.subtotal').textContent = bolivianos(Number.isFinite(subtotal) ? subtotal : 0); total += Number.isFinite(subtotal) ? Math.round((subtotal + Number.EPSILON) * 100) / 100 : 0;
       row.querySelector('.remove-row').disabled = rows.children.length === 1;
     });
-    document.getElementById('total-cotizacion').textContent = total.toFixed(2);
+    document.getElementById('total-cotizacion').textContent = bolivianos(total);
   }
   rows?.addEventListener('input', calcular);
   rows?.addEventListener('change', e => {
@@ -29,7 +32,7 @@
   document.getElementById('agregar-detalle')?.addEventListener('click', () => { if (rows.children.length >= 100) return; const row = rows.children[0].cloneNode(true); row.querySelector('select').value = ''; row.querySelector('[data-prop="Cantidad"]').value = '1'; row.querySelector('[data-prop="PrecioUnitario"]').value = ''; row.querySelector('[data-prop="Unidad"]').value = ''; rows.append(row); calcular(); row.querySelector('select').focus(); });
   calcular();
   const costo = document.getElementById('CostoReferencia'), precio = document.getElementById('PrecioVenta'), margen = document.getElementById('margen-preview');
-  function actualizarMargen() { if (!costo || !precio || !margen) return; const diferencia = Number(precio.value) - Number(costo.value); margen.textContent = `Bs ${diferencia.toFixed(2)} por unidad`; margen.style.color = diferencia <= 0 ? '#a83a38' : '#285c49'; }
+  function actualizarMargen() { if (!costo || !precio || !margen) return; const diferencia = Number(precio.value) - Number(costo.value); margen.textContent = `Bs ${bolivianos(diferencia)} por unidad`; margen.style.color = diferencia <= 0 ? '#a83a38' : '#285c49'; }
   costo?.addEventListener('input', actualizarMargen); precio?.addEventListener('input', actualizarMargen); actualizarMargen();
   document.querySelectorAll('form[method="post"]').forEach(form => form.addEventListener('submit', () => { const button = form.querySelector('button[type="submit"], button:not([type])'); if (button && form.checkValidity()) { setTimeout(() => { button.disabled = true; button.textContent = 'Procesando…'; }, 0); } }));
 })();

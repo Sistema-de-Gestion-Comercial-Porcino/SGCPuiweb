@@ -6,7 +6,7 @@ using SGCP.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); o.Filters.Add<FiltroApi>(); o.ModelBinderProviders.Insert(0, new ProveedorEnlaceDecimalInvariante()); });
+builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); o.Filters.Add<FiltroApi>(); o.ModelBinderProviders.Insert(0, new ProveedorEnlaceDecimalInvariante()); SGCP.Web.Models.MensajesValidacion.Configurar(o); });
 void Configurar(HttpClient http) { http.BaseAddress = new Uri(builder.Configuration["Api:UrlBase"] ?? "http://localhost:5081/api/v1/"); http.Timeout = TimeSpan.FromSeconds(20); }
 builder.Services.AddHttpClient<ClienteApiBase>(Configurar);
 builder.Services.AddHttpClient<AutenticacionApi>(Configurar);

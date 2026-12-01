@@ -81,5 +81,59 @@ Check(SGCP.Web.Models.EnlaceDecimalInvariante.Leer("6.2") == 6.2m && SGCP.Web.Mo
     && SGCP.Web.Models.EnlaceDecimalInvariante.Leer(" 10.25 ") == 10.25m && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("-3,5") == -3.5m, "Decimal con punto o con una coma decimal");
 Check(SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1.000,5") is null && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1,000,5") is null
     && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("1,000.5") is null && SGCP.Web.Models.EnlaceDecimalInvariante.Leer("abc") is null, "Separadores de miles o mezclas ambiguas se rechazan en lugar de multiplicar el número");
+// Correcciones de la prueba web del 1 dic 2026
+List<System.ComponentModel.DataAnnotations.ValidationResult> ErroresRecepcion(RecepcionFormViewModel m) => m.Validate(new(m)).ToList();
+Check(!new RecepcionFormViewModel().Conforme, "H-03 · La casilla «conforme» empieza desmarcada");
+Check(ErroresRecepcion(new() { Conforme = true, Observacion = "Faltan 0,4 kg" }).Any(x => x.MemberNames.Contains(nameof(RecepcionFormViewModel.Observacion)))
+    && ErroresRecepcion(new() { Conforme = false, Observacion = "" }).Any() && !ErroresRecepcion(new() { Conforme = true }).Any()
+    && !ErroresRecepcion(new() { Conforme = false, Observacion = "Faltan 0,4 kg" }).Any(), "H-03 · Conforme no admite observación; no conforme la exige");
+var entregado = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoPreparacion = "PREPARADO", EstadoEntrega = "ENTREGADA", EntregaId = Guid.NewGuid() };
+Check(EstadoPedido.Texto(entregado) == "Entregado" && !EstadoPedido.PuedePrepararEntrega(entregado) && !EstadoPedido.PuedeCancelar(entregado),
+    "H-05 · Un pedido entregado lo dice y no ofrece preparar otra entrega ni cancelar");
+var sinEntrega = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoPreparacion = "PENDIENTE" };
+Check(EstadoPedido.PuedePrepararEntrega(sinEntrega) && EstadoPedido.PuedeCancelar(sinEntrega) && EstadoPedido.Texto(new PedidoDto { EstadoComercial = "CANCELADO", EstadoEntrega = "CANCELADA" }) == "Cancelado",
+    "H-05 · Sin entrega se puede preparar; un cancelado se muestra cancelado");
+var observado = new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoEntrega = "OBSERVADA", EntregaId = Guid.NewGuid() };
+Check(EstadoPedido.PuedeResolver(observado) && EstadoPedido.PuedeResolver(new PedidoDto { EstadoComercial = "CONFIRMADO", EstadoEntrega = "DESPACHADA", EntregaId = Guid.NewGuid() })
+    && !EstadoPedido.PuedeResolver(entregado) && EstadoPedido.Texto(observado) == "Entrega observada",
+    "H-04 · Resolver se ofrece solo para una entrega observada o despachada");
+List<System.ComponentModel.DataAnnotations.ValidationResult> ErroresResolucion(ResolucionFormViewModel m) => m.Validate(new(m)).ToList();
+Check(ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Saldo = 100 }).Any() && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Importe = 150, Saldo = 100 }).Any()
+    && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.AnularCargo }).Any() && !ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Aceptar }).Any(),
+    "H-04 · Descontar exige importe dentro del saldo y anular exige el cargo");
+var peticion = JsonSerializer.SerializeToElement(new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Aceptar, Importe = 5, CargoId = Guid.NewGuid(), Motivo = " Acepta ", VersionActual = 3 }.Peticion());
+Check(peticion.GetProperty("Importe").ValueKind == JsonValueKind.Null && peticion.GetProperty("CargoId").ValueKind == JsonValueKind.Null && peticion.GetProperty("Motivo").GetString() == "Acepta",
+    "H-04 · Aceptar no manda importe ni cargo aunque el formulario los traiga");
+var conRuta = new EntregaDto { Modalidad = "DOMICILIO", RutaId = Guid.NewGuid(), RutaCodigo = "RUT-001", RutaZona = "Centro" };
+Check(conRuta.RutaTexto(null) == "Ruta RUT-001 · Centro" && new EntregaDto { Modalidad = "DOMICILIO" }.RutaTexto(null) == "Sin ruta"
+    && new EntregaDto { Modalidad = "RETIRO_LOCAL" }.RutaTexto(null) == "En el local", "H-10 · El repartidor ve la ruta de su entrega sin leer la lista de rutas");
+ClaimsPrincipal Persona(string rol, params string[] permisos) => new(new ClaimsIdentity(
+    permisos.Select(x => new Claim("permiso", x)).Append(new Claim("rol", rol)), "prueba", "name", "rol"));
+var repartidorId = Guid.NewGuid();
+var suya = new EntregaDto { Estado = "ENTREGADA", ResponsableId = repartidorId };
+Check(AccesoConstancia.Puede(Persona("ENTREGA"), repartidorId, suya) && !AccesoConstancia.Puede(Persona("ENTREGA"), Guid.NewGuid(), suya)
+    && AccesoConstancia.Puede(Persona("ADMINISTRADOR"), Guid.NewGuid(), suya) && AccesoConstancia.Puede(Persona("VENTAS", "saldos.consultar"), Guid.NewGuid(), suya)
+    && !AccesoConstancia.Puede(Persona("ALMACEN"), Guid.NewGuid(), suya), "H-14 · Constancia para su repartidor, el Administrador y quien ve saldos");
+Check(AccesoConstancia.Disponible(suya) && !AccesoConstancia.Disponible(new EntregaDto { Estado = "ENTREGADA", ResolucionComercial = "ACEPTAR: ok" }),
+    "H-04 · Una entrega resuelta por acuerdo no ofrece constancia de recepción conforme");
+var pagoSena = new PagoDto { Tipo = "SENA" };
+var aplicada = new SenaDto { Estado = "APLICADA", AplicadaA = "Costilla · pedido PED-001" };
+Check(aplicada.Situacion(pagoSena) == "Aplicada a Costilla · pedido PED-001" && !aplicada.PuedeAplicar(pagoSena) && new SenaDto { Estado = "REGISTRADA" }.PuedeAplicar(pagoSena),
+    "H-08 · Una seña aplicada dice a qué cargo y no ofrece «Aplicar»");
+Check(new SenaDto { ResueltaEn = DateTime.UtcNow }.Situacion(pagoSena) == "Con acuerdo de resolución"
+    && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA" }.EstadoTexto == "Con acuerdo de resolución"
+    && new PagoDto { Tipo = "PAGO" }.EstadoTexto == "Vigente" && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA", Anulado = true }.EstadoTexto == "Anulado",
+    "H-09 · Una seña con acuerdo tiene el mismo estado en Señas y en Cobranza");
+Check(FiltroCotizacion.Opciones.Any(x => x.Valor == FiltroCotizacion.PendienteRevision && x.Texto == "Pendiente de revisión"), "H-11 · El filtro de cotizaciones ofrece «Pendiente de revisión»");
+var consultaAud = new AuditoriaFiltroViewModel { Usuario = " ana ", Modulo = "Pedido", Accion = "CANCELAR", Desde = new DateTime(2026, 11, 30), Hasta = new DateTime(2026, 11, 30), TamanoPagina = 7 }.Consulta();
+Check(consultaAud.Contains("usuario=ana") && consultaAud.Contains("modulo=Pedido") && consultaAud.Contains("accion=CANCELAR")
+    && consultaAud.Contains("desde=2026-11-30T04%3A00%3A00") && consultaAud.Contains("hasta=2026-12-01T04%3A00%3A00") && consultaAud.Contains("tamanoPagina=20")
+    && !new AuditoriaFiltroViewModel().Consulta().Contains("usuario"), "H-12 · Filtros de auditoría: día completo en hora de Bolivia, convertido a UTC");
+Check(ConfirmarPedidoViewModel.CondicionPropuesta("CREDITO_ACORDADO") == "CREDITO_ACORDADO" && ConfirmarPedidoViewModel.CondicionPropuesta(null) == "CONTADO"
+    && ConfirmarPedidoViewModel.CondicionPropuesta("OTRA") == "CONTADO", "M-01 · Confirmar propone la condición habitual del cliente");
+var correo = new System.ComponentModel.DataAnnotations.EmailAddressAttribute(); SGCP.Web.Models.MensajesValidacion.Traducir(correo);
+var propio = new System.ComponentModel.DataAnnotations.RequiredAttribute { ErrorMessage = "Escribe quién recibe." }; SGCP.Web.Models.MensajesValidacion.Traducir(propio);
+Check(correo.FormatErrorMessage("Correo") == "El campo Correo no es un correo válido." && propio.ErrorMessage == "Escribe quién recibe.",
+    "M-03 · Mensajes de validación por defecto en español, sin pisar los propios");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
