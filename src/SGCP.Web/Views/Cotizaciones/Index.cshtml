@@ -10,7 +10,7 @@
 <section class="card">
 <form method="get" class="filters">
 <div class="search-field"><label for="busqueda" class="sr-only">Buscar</label><input id="busqueda" name="busqueda" value="@Model.Busqueda" placeholder="Buscar por nombre o código…"/>
-</div><select asp-for="Filtro" name="filtro" aria-label="Estado"><option value="">Todos los estados</option>@foreach(var s in new[]{"BORRADOR","PRESENTADA","ACEPTADA","RECHAZADA","VENCIDA"}){<option>@s</option>}</select><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Buscar</button><a asp-action="Index" class="text-link">Limpiar</a>
+</div><select asp-for="Filtro" name="filtro" aria-label="Estado"><option value="">Todos los estados</option>@foreach(var s in FiltroCotizacion.Opciones){<option value="@s.Valor" selected="@(Model.Filtro==s.Valor)">@s.Texto</option>}</select><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Buscar</button><a asp-action="Index" class="text-link">Limpiar</a>
 </form>
 @if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span>
 <h3>No hay registros para mostrar</h3>

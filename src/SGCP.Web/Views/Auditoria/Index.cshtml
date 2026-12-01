@@ -1,7 +1,19 @@
-@model Pagina<SGCP.Web.Controllers.AuditoriaDto>
-@{ ViewData["Title"] = "Auditoría"; ViewData["Pagina"] = Model.PaginaNumero; ViewData["TotalPaginas"] = Model.TotalPaginas; ViewData["TotalRegistros"] = Model.TotalRegistros; }
-<div class="page-head"><div><h1>Auditoría</h1><p>Historial de acciones del sistema. Solo consulta.</p></div></div>
-<section class="card"><div class="table-wrap"><table>
+@model AuditoriaFiltroViewModel
+@{ ViewData["Title"] = "Auditoría"; ViewData["Pagina"] = Model.Datos.PaginaNumero; ViewData["TotalPaginas"] = Model.Datos.TotalPaginas; ViewData["TotalRegistros"] = Model.Datos.TotalRegistros; }
+<div class="page-head"><div><h1>Auditoría</h1><p>Historial de acciones del sistema. Solo consulta. Fechas en hora de Bolivia.</p></div></div>
+<section class="card">
+<form method="get" class="filters">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<label class="sr-only" for="usuario">Usuario</label><input id="usuario" name="usuario" value="@Model.Usuario" placeholder="Usuario o nombre…"/>
+<label class="sr-only" for="modulo">Módulo</label><select id="modulo" name="modulo"><option value="">Todos los módulos</option>@foreach(var x in Model.Modulos){<option value="@x" selected="@(Model.Modulo==x)">@x</option>}</select>
+<label class="sr-only" for="accion">Acción</label><input id="accion" name="accion" value="@Model.Accion" placeholder="Acción (p. ej. CANCELAR)…"/>
+<label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")"/>
+<label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")"/>
+<label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.TamanoPagina==n)">@n por página</option>}</select>
+<button class="button secondary" type="submit">Filtrar</button><a class="text-link" asp-action="Index">Limpiar</a>
+</form>
+@if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span><h3>No hay registros para esos filtros</h3></div>}else{
+<div class="table-wrap"><table>
 <thead><tr><th>Fecha (Bolivia)</th><th>Usuario</th><th>Acción</th><th>Módulo</th></tr></thead>
-<tbody>@foreach(var r in Model.Elementos){<tr><td>@Hora.Mostrar(r.Fecha)</td><td>@(string.IsNullOrWhiteSpace(r.NombreUsuario)?r.Usuario:r.NombreUsuario)<small>@r.Usuario</small></td><td>@r.Operacion.Replace('_',' ')</td><td>@r.Entidad</td></tr>}</tbody>
-</table></div><partial name="_Paginacion" /></section>
+<tbody>@foreach(var r in Model.Datos.Elementos){<tr><td>@Hora.Mostrar(r.Fecha)</td><td>@(string.IsNullOrWhiteSpace(r.NombreUsuario)?r.Usuario:r.NombreUsuario)<small>@r.Usuario</small></td><td>@r.Operacion.Replace('_',' ')</td><td>@r.Entidad</td></tr>}</tbody>
+</table></div>}<partial name="_Paginacion" /></section>

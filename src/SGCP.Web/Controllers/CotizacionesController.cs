@@ -15,12 +15,15 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
             {
                 Busqueda = busqueda ?? "",
                 Filtro = filtro ?? "",
+                // H-11: «Pendiente de revisión» no es un estado de la API sino una solicitud sin preparar.
                 Datos = await api.Get<Pagina<CotizacionDto>>(Query("cotizaciones",
                             busqueda,
                             "estado",
-                            filtro,
+                            filtro == FiltroCotizacion.PendienteRevision ? null : filtro,
                             pagina,
-                            tamanoPagina))
+                            tamanoPagina,
+                            "pendienteRevision",
+                            filtro == FiltroCotizacion.PendienteRevision ? "true" : null))
             });
     public async Task<IActionResult> Detalle(Guid id)
     {

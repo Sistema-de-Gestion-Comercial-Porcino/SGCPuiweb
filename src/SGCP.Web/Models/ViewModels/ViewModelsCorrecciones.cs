@@ -90,3 +90,40 @@ public static class AccesoConstancia
     /// <summary>Una entrega resuelta por acuerdo comercial no tiene recepción conforme: no hay constancia que ofrecer.</summary>
     public static bool Disponible(EntregaDto entrega) => entrega.Estado == "ENTREGADA" && string.IsNullOrEmpty(entrega.ResolucionComercial);
 }
+
+/// <summary>H-11 · Filtro del listado de cotizaciones, incluidas las solicitudes del portal pendientes de revisión.</summary>
+public static class FiltroCotizacion
+{
+    public const string PendienteRevision = "PENDIENTE_REVISION";
+    public static readonly (string Valor, string Texto)[] Opciones =
+    [
+        (PendienteRevision, "Pendiente de revisión"), ("BORRADOR", "Borrador"), ("PRESENTADA", "Presentada"),
+        ("ACEPTADA", "Aceptada"), ("RECHAZADA", "Rechazada"), ("VENCIDA", "Vencida")
+    ];
+}
+
+/// <summary>H-12 · Filtros de la auditoría. Las fechas se escriben en hora de Bolivia y viajan a la API en UTC.</summary>
+public class AuditoriaFiltroViewModel
+{
+    public string Usuario { get; set; } = "";
+    public string Modulo { get; set; } = "";
+    public string Accion { get; set; } = "";
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+    public int Pagina { get; set; } = 1;
+    public int TamanoPagina { get; set; } = 20;
+    public List<string> Modulos { get; set; } = [];
+    public Pagina<SGCP.Web.Controllers.AuditoriaDto> Datos { get; set; } = new();
+
+    /// <summary>«Hasta» es un día completo: se manda el inicio del día siguiente.</summary>
+    public string Consulta() => Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("auditoria", new Dictionary<string, string?>
+    {
+        ["usuario"] = string.IsNullOrWhiteSpace(Usuario) ? null : Usuario.Trim(),
+        ["modulo"] = string.IsNullOrWhiteSpace(Modulo) ? null : Modulo,
+        ["accion"] = string.IsNullOrWhiteSpace(Accion) ? null : Accion.Trim(),
+        ["desde"] = Desde is null ? null : Hora.Utc(Desde.Value.Date).ToString("o"),
+        ["hasta"] = Hasta is null ? null : Hora.Utc(Hasta.Value.Date.AddDays(1)).ToString("o"),
+        ["pagina"] = Math.Max(1, Pagina).ToString(),
+        ["tamanoPagina"] = (TamanoPagina is 10 or 20 or 50 or 100 ? TamanoPagina : 20).ToString()
+    });
+}

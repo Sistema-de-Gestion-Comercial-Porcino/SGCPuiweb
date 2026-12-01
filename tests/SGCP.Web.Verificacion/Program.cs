@@ -124,5 +124,10 @@ Check(new SenaDto { ResueltaEn = DateTime.UtcNow }.Situacion(pagoSena) == "Con a
     && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA" }.EstadoTexto == "Con acuerdo de resolución"
     && new PagoDto { Tipo = "PAGO" }.EstadoTexto == "Vigente" && new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA", Anulado = true }.EstadoTexto == "Anulado",
     "H-09 · Una seña con acuerdo tiene el mismo estado en Señas y en Cobranza");
+Check(FiltroCotizacion.Opciones.Any(x => x.Valor == FiltroCotizacion.PendienteRevision && x.Texto == "Pendiente de revisión"), "H-11 · El filtro de cotizaciones ofrece «Pendiente de revisión»");
+var consultaAud = new AuditoriaFiltroViewModel { Usuario = " ana ", Modulo = "Pedido", Accion = "CANCELAR", Desde = new DateTime(2026, 11, 30), Hasta = new DateTime(2026, 11, 30), TamanoPagina = 7 }.Consulta();
+Check(consultaAud.Contains("usuario=ana") && consultaAud.Contains("modulo=Pedido") && consultaAud.Contains("accion=CANCELAR")
+    && consultaAud.Contains("desde=2026-11-30T04%3A00%3A00") && consultaAud.Contains("hasta=2026-12-01T04%3A00%3A00") && consultaAud.Contains("tamanoPagina=20")
+    && !new AuditoriaFiltroViewModel().Consulta().Contains("usuario"), "H-12 · Filtros de auditoría: día completo en hora de Bolivia, convertido a UTC");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
