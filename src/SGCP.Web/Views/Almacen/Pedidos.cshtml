@@ -30,7 +30,7 @@
 @d.Detalle.Producto · @r.Cantidad.ToString("0.###") @d.Detalle.Unidad · lote @(ex?.Lote??"—")@(ex is null||string.IsNullOrWhiteSpace(ex.Ubicacion)?"":" · "+ex.Ubicacion)
 <span class="badge @(r.Estado=="ACTIVA"?"":"muted-badge")">@r.Estado</span>
 <small>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,r.ResponsableId) · @Hora.Mostrar(r.Fecha)@(string.IsNullOrWhiteSpace(r.MotivoLiberacion)?"":" · Motivo: "+r.MotivoLiberacion)</small>
-@if(r.Estado=="ACTIVA"&&reserva){<a class="text-link danger-text" asp-action="Liberar" asp-route-id="@r.Id" asp-route-pedidoId="@p.Pedido.Id">Liberar</a>}
+@if(r.Estado=="ACTIVA"&&reserva){<a class="text-link danger-text" asp-action="Liberar" asp-route-id="@r.Id" asp-route-pedidoId="@p.Pedido.Id" aria-label="Liberar la reserva de @d.Detalle.Producto (@r.Cantidad.ToString("0.###") @d.Detalle.Unidad, lote @(ex?.Lote??"sin lote")) del pedido @p.Pedido.Codigo">Liberar</a>}
 </li>}}</ul></details>}</td>
 <td><span class="badge @(p.Completo?"":"muted-badge")">@(p.Completo?"RESERVA COMPLETA":"FALTA RESERVAR")</span></td>
 <td class="row-actions">@if(p.Completo&&User.HasClaim("permiso","entregas.atender")&&User.HasClaim("permiso","pedidos.consultar")){<a href="/Entregas/Preparar?pedidoId=@p.Pedido.Id">Preparar entrega</a>}else if(!p.Completo){<span class="muted">@(reserva?"Reserva lo que falta":"Almacén reserva lo que falta")</span>}</td>
