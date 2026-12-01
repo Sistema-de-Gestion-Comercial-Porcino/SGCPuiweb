@@ -31,6 +31,9 @@ if (!builder.Environment.IsDevelopment())
         .SetApplicationName("SGCP.Web");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); o.Filters.Add<FiltroApi>(); o.ModelBinderProviders.Insert(0, new ProveedorEnlaceDecimalInvariante()); });
+// 30-11-2026 · Todas las llamadas a la API llevan la IP del visitante (ver ReenvioIpVisitante).
+builder.Services.AddTransient<ReenvioIpVisitante>();
+builder.Services.ConfigureHttpClientDefaults(c => c.AddHttpMessageHandler<ReenvioIpVisitante>());
 void Configurar(HttpClient http) { http.BaseAddress = new Uri(builder.Configuration["Api:UrlBase"] ?? "http://localhost:5081/api/v1/"); http.Timeout = TimeSpan.FromSeconds(20); }
 builder.Services.AddHttpClient<ClienteApiBase>(Configurar);
 builder.Services.AddHttpClient<AutenticacionApi>(Configurar);
