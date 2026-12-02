@@ -37,7 +37,7 @@
 <td><a href="/Pedidos/Detalle/@x.Id">@x.Codigo</a>
 </td>
 <td>@Hora.Mostrar(x.FechaComprometida)</td>
-<td>@x.EstadoComercial</td>
+<td><span class="badge">@EstadoPedido.Texto(x)</span></td>
 </tr>}</tbody>
 </table>
 </div>}@if(User.HasClaim("permiso","saldos.consultar")){<p class="hint"><a class="text-link" href="/Cobranza?clienteId=@c.Id">Ver saldo y cobranza del cliente →</a></p>}
