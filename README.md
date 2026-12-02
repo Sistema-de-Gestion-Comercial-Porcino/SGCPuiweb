@@ -2,6 +2,10 @@
 
 Web responsiva del Sistema de Gestión Comercial Porcino. ASP.NET Core MVC 10, controladores, ViewModels dentro de `Models/ViewModels/`, DTO separados y clientes HTTP tipados. **Sin EF Core ni conexión directa a la base de datos.**
 
+## Versión en línea
+
+El equipo acordó que la versión en línea del SGCP la aloja Dario Tambo (Nexus Forge). El código sigue siendo del equipo; los cambios entran por pull request a `main`.
+
 ## Equipo
 
 - Dario Haziel Tambo Parra

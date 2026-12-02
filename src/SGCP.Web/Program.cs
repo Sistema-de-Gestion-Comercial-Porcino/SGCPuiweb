@@ -1,12 +1,39 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
 using SGCP.Web.Models;
 using SGCP.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables();
+// 30-11-2026 · Para publicar la web detrás de un proxy inverso (la versión en línea).
+// Sin esto la web ve cada pedido como http: UseHttpsRedirection lo redirige en bucle y la
+// cookie de sesión (Secure en producción) no se emite. Solo se confía en redes privadas,
+// que es donde vive el proxy; una cabecera X-Forwarded-For que llega de afuera se ignora.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Clear();
+    o.KnownIPNetworks.Clear();
+    o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("10.0.0.0/8"));
+    o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.16.0.0/12"));
+    o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("192.168.0.0/16"));
+});
+// 30-11-2026 · No anunciar el servidor web en cada respuesta (cabecera Server).
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
+// 30-11-2026 · Fuera de desarrollo, las llaves que cifran la cookie de sesión y los tokens
+// antifalsificación se guardan en disco (un volumen). Si quedaran en memoria, cada reinicio
+// del contenedor cerraría todas las sesiones y haría fallar el formulario que se estaba llenando.
+if (!builder.Environment.IsDevelopment())
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["ProteccionDatos:Carpeta"] ?? "/datos/llaves"))
+        .SetApplicationName("SGCP.Web");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); o.Filters.Add<FiltroApi>(); o.ModelBinderProviders.Insert(0, new ProveedorEnlaceDecimalInvariante()); SGCP.Web.Models.MensajesValidacion.Configurar(o); });
+// 30-11-2026 · Todas las llamadas a la API llevan la IP del visitante (ver ReenvioIpVisitante).
+builder.Services.AddTransient<ReenvioIpVisitante>();
+builder.Services.ConfigureHttpClientDefaults(c => c.AddHttpMessageHandler<ReenvioIpVisitante>());
 void Configurar(HttpClient http) { http.BaseAddress = new Uri(builder.Configuration["Api:UrlBase"] ?? "http://localhost:5081/api/v1/"); http.Timeout = TimeSpan.FromSeconds(20); }
 builder.Services.AddHttpClient<ClienteApiBase>(Configurar);
 builder.Services.AddHttpClient<AutenticacionApi>(Configurar);
@@ -62,6 +89,8 @@ builder.Services.AddAuthorization(o =>
 });
 builder.Services.Configure<RequestLocalizationOptions>(o => { var boliviano = new[] { new CultureInfo("es-BO") }; o.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(boliviano[0]); o.SupportedCultures = boliviano; o.SupportedUICultures = boliviano; o.RequestCultureProviders.Clear(); });
 var app = builder.Build();
+// 30-11-2026 · Primero de todo: HTTPS, cookies y registros ya ven el esquema y la IP reales.
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Cuenta/Error"); app.UseHsts(); app.UseHttpsRedirection(); }
 app.Use(async (c, next) => { c.Response.Headers["X-Content-Type-Options"] = "nosniff"; c.Response.Headers["X-Frame-Options"] = "DENY"; c.Response.Headers["Referrer-Policy"] = "same-origin"; await next(); });
 app.UseRequestLocalization();
