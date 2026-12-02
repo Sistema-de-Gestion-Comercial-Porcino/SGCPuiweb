@@ -49,6 +49,17 @@ public class PagoDto
     public Guid ResponsableId { get; set; }
     public bool Anulado { get; set; }
     public string MotivoAnulacion { get; set; } = "";
+    /// <summary>H-09 (API v5.1.22): estado de la seña de este pago (REGISTRADA, APLICADA o RESUELTA); null si es un pago.</summary>
+    public string? EstadoSena { get; set; }
+
+    /// <summary>H-09 · El mismo estado que muestra la pantalla de señas.</summary>
+    public string EstadoTexto => Anulado ? "Anulado" : Tipo != "SENA" ? "Vigente" : EstadoSena switch
+    {
+        "RESUELTA" => "Con acuerdo de resolución",
+        "APLICADA" => "Aplicada",
+        "REGISTRADA" => "Registrada",
+        _ => "Vigente"
+    };
 }
 
 public class SenaDto
@@ -58,6 +69,19 @@ public class SenaDto
     public Guid PedidoId { get; set; }
     public string AcuerdoResolucion { get; set; } = "";
     public DateTime? ResueltaEn { get; set; }
+    // H-08 (API v5.1.22): REGISTRADA, APLICADA, RESUELTA o PAGO_ANULADO, y el cargo al que se aplicó.
+    public string? Estado { get; set; }
+    public string? AplicadaA { get; set; }
+
+    /// <summary>Situación para la pantalla, en el mismo orden que la API: anulado, acuerdo, aplicada, registrada.</summary>
+    public string Situacion(PagoDto? pago) =>
+        Estado == "PAGO_ANULADO" || pago?.Anulado == true ? "Pago anulado"
+        : Estado == "RESUELTA" || ResueltaEn is not null ? "Con acuerdo de resolución"
+        : Estado == "APLICADA" ? "Aplicada a " + (string.IsNullOrEmpty(AplicadaA) ? "un cargo" : AplicadaA)
+        : "Registrada";
+
+    /// <summary>Solo una seña registrada (sin aplicar, sin acuerdo y con su pago vigente) ofrece «Aplicar».</summary>
+    public bool PuedeAplicar(PagoDto? pago) => Situacion(pago) == "Registrada";
 }
 
 public class TransporteDto
@@ -104,6 +128,21 @@ public class EntregaDto
     // API v5.1.8: el repartidor identifica sus entregas sin consultar pedidos.
     public string PedidoCodigo { get; set; } = "";
     public string Cliente { get; set; } = "";
+    // H-10 (API v5.1.22): código y zona de la ruta, para quien no consulta rutas (el repartidor).
+    public string? RutaCodigo { get; set; }
+    public string? RutaZona { get; set; }
+    // H-04 (API v5.1.22): resolución comercial de una entrega observada.
+    public string ResolucionComercial { get; set; } = "";
+
+    /// <summary>Texto de la ruta: la ruta leída de la API de rutas o, si no hay permiso para leerla, la que trae la entrega.</summary>
+    public string RutaTexto(RutaDto? ruta)
+    {
+        if (Modalidad == "RETIRO_LOCAL")
+            return "En el local";
+        var codigo = ruta?.Codigo ?? RutaCodigo;
+        var zona = ruta?.Zona ?? RutaZona;
+        return string.IsNullOrEmpty(codigo) ? "Sin ruta" : "Ruta " + codigo + (string.IsNullOrEmpty(zona) ? "" : " · " + zona);
+    }
 }
 
 public class ResponsableDto

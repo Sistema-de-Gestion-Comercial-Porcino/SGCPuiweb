@@ -121,6 +121,8 @@ public class CotizacionDto
     public string Cliente { get; set; } = "";
     public string MotivoRespuesta { get; set; } = "";
     public Guid? CotizacionOrigenId { get; set; }
+    /// <summary>M-10 (API v5.1.22): código de la cotización de la que esta es una nueva versión.</summary>
+    public string? OrigenCodigo { get; set; }
     public Guid? PedidoId { get; set; }
     public CotizacionDto? VersionPosterior { get; set; }
     public decimal? Total { get; set; }
@@ -158,6 +160,13 @@ public class PedidoDto
     public decimal Total { get; set; }
     public List<DetallePedidoDto> Detalles { get; set; } = []
     ;
+    // H-05 / H-04 (API v5.1.22): estado de la entrega del pedido y su resolución comercial. Null con la API anterior.
+    public string? EstadoEntrega { get; set; }
+    public Guid? EntregaId { get; set; }
+    public int? VersionEntrega { get; set; }
+    public string? ObservacionEntrega { get; set; }
+    public string? ResolucionComercial { get; set; }
+    public DateTime? EntregaResueltaEn { get; set; }
 }
 public class ResumenDto
 {

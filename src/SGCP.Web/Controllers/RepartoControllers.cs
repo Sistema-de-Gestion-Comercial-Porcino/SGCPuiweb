@@ -247,8 +247,6 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     [HttpPost, RequestSizeLimit(4_000_000)]
     public async Task<IActionResult> Recepcion(RecepcionFormViewModel m)
     {
-        if (!m.Conforme && string.IsNullOrWhiteSpace(m.Observacion))
-            ModelState.AddModelError(nameof(m.Observacion), "Si la recepción no es conforme, escribe la observación.");
         if (m.Fotos.Count is < 1 or > 3)
             ModelState.AddModelError(nameof(m.Fotos), "Adjunta de 1 a 3 fotos de evidencia.");
         if (decimal.Round(m.PesoRecibido, 3) != m.PesoRecibido)
@@ -298,10 +296,9 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     }
 
     /// <summary>
-    /// RF-14 · constancia en PDF. Solo existe con recepción conforme confirmada en el servidor; la API lo valida otra vez
-    /// y, como la constancia lleva el saldo histórico, pide además permiso de saldos.
+    /// RF-14 · constancia en PDF. Solo existe con recepción conforme confirmada en el servidor. H-14: la abren Ventas y
+    /// Finanzas, el ADMINISTRADOR y el repartidor de esa entrega; la API decide el acceso y quita el saldo a los dos últimos.
     /// </summary>
-    [Authorize(Policy = "saldos.consultar")]
     public async Task<IActionResult> Constancia(Guid id)
     {
         try
@@ -318,6 +315,11 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
                 "RECEPCION_OBSERVADA" => "Esta entrega no tiene constancia definitiva: la recepción se registró con observaciones.",
                 _ => e.Message
             };
+            return RedirectToAction(nameof(Index));
+        }
+        catch (ApiException e) when (e.Estado == 403)
+        {
+            TempData["Error"] = "Solo el repartidor de esta entrega, Ventas, Finanzas o el Administrador abren su constancia.";
             return RedirectToAction(nameof(Index));
         }
     }

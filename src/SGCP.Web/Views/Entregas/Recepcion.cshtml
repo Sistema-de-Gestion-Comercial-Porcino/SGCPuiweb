@@ -19,7 +19,7 @@
 <div class="field wide"><label asp-for="Observacion">Observaciones (obligatorias si no es conforme)</label><textarea asp-for="Observacion" rows="3" maxlength="1000"></textarea><span asp-validation-for="Observacion" class="validation"></span></div>
 <div class="field wide"><label asp-for="Fotos">Evidencia · de 1 a 3 fotos JPEG o PNG, hasta 512 KiB cada una</label><input asp-for="Fotos" type="file" accept="image/jpeg,image/png" multiple required/><span asp-validation-for="Fotos" class="validation"></span></div>
 </div>
-<p class="hint">Conforme deja la entrega ENTREGADA; con observaciones, OBSERVADA. Ninguna de las dos cambia el saldo del cliente.</p>
+<p class="hint">Marca «conforme» solo si el cliente recibe todo sin observaciones y el peso coincide con el despachado: deja la entrega ENTREGADA. Si el peso no coincide o hay algo que anotar, deja la casilla sin marcar y escribe la observación: la entrega queda OBSERVADA y Ventas o Finanzas la resuelven. Ninguna de las dos cambia el saldo del cliente.</p>
 <div class="form-actions"><a class="button secondary" asp-action="Index">Cancelar</a><button class="button" type="submit">Registrar recepción</button></div>
 </form>
 </section>
