@@ -92,7 +92,9 @@ Ventas y el comprador también descargan la constancia (API v4.1.1): Ventas desd
 
 Cookie HttpOnly protegida por ASP.NET Core Data Protection; JWT utilizado por el servidor al consumir la API. Políticas en MVC y comprobación definitiva en la API. Formularios con antiforgery; redirecciones de retorno únicamente locales. Sesión sin renovación deslizante; una sesión revocada redirige al acceso en la siguiente llamada protegida.
 
-En producción usa HTTPS tanto en web como en API y conserva las claves de Data Protection del despliegue. No se incluyen contraseñas, tokens ni datos de conexión a la base de datos en este repositorio.
+En producción usa HTTPS tanto en web como en API y conserva las claves de Data Protection del despliegue.
+
+Para correr la imagen publicada en una red local sin certificado, se pone `Sesion__SoloHttps=false` en la web: la cookie de sesión deja de exigir HTTPS y no se redirige a HTTPS. Sin esa variable (o con cualquier otro valor) todo queda como en producción. Con `dotnet run` (Development) no hace falta: ya funciona por HTTP. No se incluyen contraseñas, tokens ni datos de conexión a la base de datos en este repositorio.
 
 La recuperación local se explica en el README de SGCPapi. Para entregar correos a compradores reales se requiere configurar SMTP en la API.
 

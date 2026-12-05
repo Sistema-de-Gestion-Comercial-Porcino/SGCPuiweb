@@ -135,5 +135,13 @@ var correo = new System.ComponentModel.DataAnnotations.EmailAddressAttribute(); 
 var propio = new System.ComponentModel.DataAnnotations.RequiredAttribute { ErrorMessage = "Escribe quién recibe." }; SGCP.Web.Models.MensajesValidacion.Traducir(propio);
 Check(correo.FormatErrorMessage("Correo") == "El campo Correo no es un correo válido." && propio.ErrorMessage == "Escribe quién recibe.",
     "M-03 · Mensajes de validación por defecto en español, sin pisar los propios");
+// 05-12-2026 · Sesión sin https en una red local: solo "false" la abre; sin llave o mal escrita, protegida.
+Check(SGCP.Web.Services.PoliticaSesion.SoloHttps(false, null) && SGCP.Web.Services.PoliticaSesion.SoloHttps(false, "true")
+    && SGCP.Web.Services.PoliticaSesion.SoloHttps(false, "flase") && SGCP.Web.Services.PoliticaSesion.SoloHttps(false, ""),
+    "Publicada sin la llave (o con un valor que no es false): la cookie exige https");
+Check(!SGCP.Web.Services.PoliticaSesion.SoloHttps(false, "false") && !SGCP.Web.Services.PoliticaSesion.SoloHttps(false, " False "),
+    "Publicada con Sesion:SoloHttps=false: la cookie anda por http en una red local");
+Check(!SGCP.Web.Services.PoliticaSesion.SoloHttps(true, null) && !SGCP.Web.Services.PoliticaSesion.SoloHttps(true, "true"),
+    "Development sigue igual que antes: no exige https");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
