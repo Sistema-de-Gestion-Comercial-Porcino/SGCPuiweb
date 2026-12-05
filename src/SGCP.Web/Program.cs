@@ -50,8 +50,10 @@ builder.Services.AddHttpClient<FrioApi>(Configurar);
 builder.Services.AddHttpClient<CobranzaApi>(Configurar);
 builder.Services.AddHttpClient<RepartoApi>(Configurar);
 builder.Services.AddHttpClient<ReportesApi>(Configurar);
+// 05-12-2026 · Sesion:SoloHttps (ver PoliticaSesion). Sin la llave, igual que antes.
+var soloHttps = PoliticaSesion.SoloHttps(builder.Environment.IsDevelopment(), builder.Configuration["Sesion:SoloHttps"]);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(o => { o.LoginPath = "/Cuenta/IniciarSesion"; o.AccessDeniedPath = "/Cuenta/SinPermiso"; o.ExpireTimeSpan = TimeSpan.FromHours(8); o.SlidingExpiration = false; o.Cookie.Name = "SGCP.Sesion"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax; o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always; });
+    .AddCookie(o => { o.LoginPath = "/Cuenta/IniciarSesion"; o.AccessDeniedPath = "/Cuenta/SinPermiso"; o.ExpireTimeSpan = TimeSpan.FromHours(8); o.SlidingExpiration = false; o.Cookie.Name = "SGCP.Sesion"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax; o.Cookie.SecurePolicy = soloHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest; });
 builder.Services.AddAuthorization(o =>
 {
     foreach (var permiso in new[] { "usuarios.consultar",
@@ -91,7 +93,8 @@ builder.Services.Configure<RequestLocalizationOptions>(o => { var boliviano = ne
 var app = builder.Build();
 // 30-11-2026 · Primero de todo: HTTPS, cookies y registros ya ven el esquema y la IP reales.
 app.UseForwardedHeaders();
-if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Cuenta/Error"); app.UseHsts(); app.UseHttpsRedirection(); }
+if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Cuenta/Error");
+if (soloHttps) { app.UseHsts(); app.UseHttpsRedirection(); }
 app.Use(async (c, next) => { c.Response.Headers["X-Content-Type-Options"] = "nosniff"; c.Response.Headers["X-Frame-Options"] = "DENY"; c.Response.Headers["Referrer-Policy"] = "same-origin"; await next(); });
 app.UseRequestLocalization();
 app.UseStaticFiles();
