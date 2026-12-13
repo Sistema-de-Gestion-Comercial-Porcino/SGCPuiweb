@@ -122,6 +122,12 @@ function activarBuscador(select) {
   if (etiqueta) etiqueta.htmlFor = campo.id;
   campo.setAttribute('aria-label', select.getAttribute('aria-label') || etiqueta?.textContent.trim() || select.name);
   const opciones = document.createElement('div');
+  opciones.id = campo.id + '-opciones';
+  opciones.setAttribute('role', 'listbox');
+  campo.setAttribute('role', 'combobox');
+  campo.setAttribute('aria-autocomplete', 'list');
+  campo.setAttribute('aria-controls', opciones.id);
+  campo.setAttribute('aria-expanded', 'false');
   opciones.hidden = true;
   grupo.append(campo, opciones);
   select.after(grupo);
@@ -132,6 +138,8 @@ function activarBuscador(select) {
   }
   function cerrar() {
     opciones.hidden = true;
+    campo.setAttribute('aria-expanded', 'false');
+    campo.removeAttribute('aria-activedescendant');
     sincronizar();
   }
   function elegir(indice) {
@@ -141,19 +149,54 @@ function activarBuscador(select) {
   }
   const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   function mostrar(filtro) {
+    campo.removeAttribute('aria-activedescendant');
+    campo.setAttribute('aria-expanded', 'true');
     opciones.replaceChildren();
     for (const opcion of select.options) {
       if (opcion.disabled || opcion.hidden || !normalizar(opcion.text).includes(normalizar(filtro))) continue;
       const item = document.createElement('div');
+      item.id = opciones.id + '-' + opcion.index;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(opcion.selected));
       item.textContent = opcion.text;
       item.dataset.indice = opcion.index;
       opciones.append(item);
+    }
+    if (!opciones.childElementCount) {
+      const aviso = document.createElement('div');
+      aviso.setAttribute('role', 'status');
+      aviso.textContent = 'Sin resultados';
+      opciones.append(aviso);
     }
     opciones.hidden = false;
   }
   campo.addEventListener('focus', () => { mostrar(''); campo.select(); });
   campo.addEventListener('click', () => { if (opciones.hidden) mostrar(''); });
   campo.addEventListener('input', () => mostrar(campo.value));
+  campo.addEventListener('keydown', evento => {
+    if (evento.key === 'Escape' && !opciones.hidden) {
+      evento.preventDefault();
+      cerrar();
+      return;
+    }
+    const flecha = evento.key === 'ArrowDown' || evento.key === 'ArrowUp';
+    if (!flecha && (evento.key !== 'Enter' || opciones.hidden)) return;
+    evento.preventDefault();
+    if (opciones.hidden) mostrar('');
+    const items = [...opciones.querySelectorAll('[role="option"]')];
+    if (!items.length) return;
+    const actual = items.findIndex(item => item.classList.contains('activo'));
+    if (!flecha) {
+      elegir(Number(items[Math.max(0, actual)].dataset.indice));
+      return;
+    }
+    const indice = evento.key === 'ArrowDown' ? Math.min(actual + 1, items.length - 1)
+      : actual < 0 ? items.length - 1 : Math.max(0, actual - 1);
+    items[actual]?.classList.remove('activo');
+    items[indice].classList.add('activo');
+    campo.setAttribute('aria-activedescendant', items[indice].id);
+    items[indice].scrollIntoView({ block: 'nearest' });
+  });
   campo.addEventListener('blur', cerrar);
   opciones.addEventListener('pointerdown', evento => evento.preventDefault());
   opciones.addEventListener('click', evento => {
