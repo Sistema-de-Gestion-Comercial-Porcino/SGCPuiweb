@@ -108,3 +108,66 @@
   document.querySelector('[data-agregar-fila="solicitud-detalles"]')?.addEventListener('click', actualizar);
   actualizar();
 })();
+
+// El select conserva el valor enviado por MVC y sus eventos de dominio.
+let secuenciaBuscador = 0;
+function activarBuscador(select) {
+  const grupo = document.createElement('div');
+  grupo.className = 'buscador-lista';
+  const campo = document.createElement('input');
+  campo.type = 'text';
+  campo.autocomplete = 'off';
+  campo.id = 'buscador-' + ++secuenciaBuscador;
+  const etiqueta = select.labels[0] || select.closest('.field')?.querySelector('label');
+  if (etiqueta) etiqueta.htmlFor = campo.id;
+  campo.setAttribute('aria-label', select.getAttribute('aria-label') || etiqueta?.textContent.trim() || select.name);
+  const opciones = document.createElement('div');
+  opciones.hidden = true;
+  grupo.append(campo, opciones);
+  select.after(grupo);
+  select.hidden = true;
+  function sincronizar() {
+    campo.value = select.selectedOptions[0]?.text || '';
+    campo.disabled = select.disabled;
+  }
+  function cerrar() {
+    opciones.hidden = true;
+    sincronizar();
+  }
+  function elegir(indice) {
+    select.selectedIndex = indice;
+    cerrar();
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  function mostrar(filtro) {
+    opciones.replaceChildren();
+    for (const opcion of select.options) {
+      if (opcion.disabled || opcion.hidden || !normalizar(opcion.text).includes(normalizar(filtro))) continue;
+      const item = document.createElement('div');
+      item.textContent = opcion.text;
+      item.dataset.indice = opcion.index;
+      opciones.append(item);
+    }
+    opciones.hidden = false;
+  }
+  campo.addEventListener('focus', () => { mostrar(''); campo.select(); });
+  campo.addEventListener('click', () => { if (opciones.hidden) mostrar(''); });
+  campo.addEventListener('input', () => mostrar(campo.value));
+  campo.addEventListener('blur', cerrar);
+  opciones.addEventListener('pointerdown', evento => evento.preventDefault());
+  opciones.addEventListener('click', evento => {
+    if (evento.target.dataset.indice !== undefined) elegir(Number(evento.target.dataset.indice));
+  });
+  select.addEventListener('change', sincronizar);
+  select.addEventListener('invalid', evento => {
+    evento.preventDefault();
+    campo.focus();
+    campo.setCustomValidity(select.validationMessage);
+    campo.reportValidity();
+    campo.setCustomValidity('');
+  });
+  select.form?.addEventListener('reset', () => setTimeout(cerrar, 0));
+  sincronizar();
+}
+document.querySelectorAll('select[data-buscar]').forEach(activarBuscador);
