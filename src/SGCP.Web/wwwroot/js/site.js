@@ -16,7 +16,7 @@
     let total = 0;
     [...rows.children].forEach((row, index) => {
       row.querySelectorAll('[data-prop]').forEach(input => input.name = `Detalles[${index}].${input.dataset.prop}`);
-      const select = row.querySelector('select'); select.id = `producto-${index}`; const etiqueta = row.querySelector('label'); etiqueta.htmlFor = select.id; etiqueta.textContent = `Producto ${index + 1}`;
+      const select = row.querySelector('select'); select.id = `producto-${index}`; const etiqueta = row.querySelector('label'); etiqueta.htmlFor = row.querySelector('.buscador-lista input')?.id || select.id; etiqueta.textContent = `Producto ${index + 1}`; row.querySelector('.buscador-lista input')?.setAttribute('aria-label', etiqueta.textContent);
       const subtotal = Number(row.querySelector('[data-prop="Cantidad"]').value) * Number(row.querySelector('[data-prop="PrecioUnitario"]').value);
       row.querySelector('.subtotal').textContent = bolivianos(Number.isFinite(subtotal) ? subtotal : 0); total += Number.isFinite(subtotal) ? Math.round((subtotal + Number.EPSILON) * 100) / 100 : 0;
       row.querySelector('.remove-row').disabled = rows.children.length === 1;
@@ -29,7 +29,7 @@
     calcular();
   });
   rows?.addEventListener('click', e => { if (e.target.matches('.remove-row') && rows.children.length > 1) { e.target.closest('tr').remove(); calcular(); } });
-  document.getElementById('agregar-detalle')?.addEventListener('click', () => { if (rows.children.length >= 100) return; const row = rows.children[0].cloneNode(true); row.querySelector('select').value = ''; row.querySelector('[data-prop="Cantidad"]').value = '1'; row.querySelector('[data-prop="PrecioUnitario"]').value = ''; row.querySelector('[data-prop="Unidad"]').value = ''; rows.append(row); calcular(); row.querySelector('select').focus(); });
+  document.getElementById('agregar-detalle')?.addEventListener('click', () => { if (rows.children.length >= 100) return; const row = rows.children[0].cloneNode(true); row.querySelector('select').value = ''; row.querySelector('[data-prop="Cantidad"]').value = '1'; row.querySelector('[data-prop="PrecioUnitario"]').value = ''; row.querySelector('[data-prop="Unidad"]').value = ''; rows.append(row); prepararBuscadoresFila(row); calcular(); row.querySelector('.buscador-lista input, select:not([hidden])')?.focus(); });
   calcular();
   const costo = document.getElementById('CostoReferencia'), precio = document.getElementById('PrecioVenta'), margen = document.getElementById('margen-preview');
   function actualizarMargen() { if (!costo || !precio || !margen) return; const diferencia = Number(precio.value) - Number(costo.value); margen.textContent = `Bs ${bolivianos(diferencia)} por unidad`; margen.style.color = diferencia <= 0 ? '#a83a38' : '#285c49'; }
@@ -59,7 +59,7 @@
     if (!cuerpo || cuerpo.children.length >= 100) return;
     const fila = cuerpo.children[0].cloneNode(true);
     fila.querySelectorAll('input:not([readonly]), select').forEach(c => { if (c.tagName === 'SELECT') c.value = ''; else if (c.type !== 'datetime-local' && c.type !== 'number') c.value = ''; });
-    cuerpo.append(fila); renumerar(cuerpo); fila.querySelector('select, input')?.focus();
+    cuerpo.append(fila); prepararBuscadoresFila(fila); renumerar(cuerpo); fila.querySelector('select:not([hidden]), input:not([type=hidden])')?.focus();
   }));
   const lote = document.getElementById('lote-pesaje'), unidad = document.getElementById('unidad-pesaje');
   const bruto = document.getElementById('peso-bruto'), tara = document.getElementById('peso-tara'), neto = document.getElementById('peso-neto');
@@ -213,4 +213,13 @@ function activarBuscador(select) {
   select.form?.addEventListener('reset', () => setTimeout(cerrar, 0));
   sincronizar();
 }
+function prepararBuscadoresFila(fila) {
+  fila.querySelectorAll('.buscador-lista').forEach(grupo => grupo.remove());
+  fila.querySelectorAll('select[data-buscar]').forEach(activarBuscador);
+}
 document.querySelectorAll('select[data-buscar]').forEach(activarBuscador);
+document.addEventListener('change', evento => {
+  if (evento.target.id === 'modalidad') {
+    document.getElementById('responsable')?.dispatchEvent(new Event('change'));
+  }
+});
