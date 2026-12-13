@@ -11,7 +11,7 @@
 <div asp-validation-summary="All" class="validation">
 </div><input asp-for="Id" type="hidden"/>
 <div class="form-grid three">
-<div class="field"><label asp-for="ClienteId">Cliente</label><select asp-for="ClienteId" required><option value="">Seleccionar cliente…</option>@foreach(var c in Model.Clientes){<option value="@c.Id">@c.Nombre</option>}</select>
+<div class="field"><label asp-for="ClienteId">Cliente</label><select data-buscar="" asp-for="ClienteId" required><option value="">Seleccionar cliente…</option>@foreach(var c in Model.Clientes){<option value="@c.Id">@c.Nombre</option>}</select>
 </div>
 <div class="field"><label asp-for="Canal">Canal de solicitud</label><select asp-for="Canal"><option value="LOCAL">En el local</option><option value="WHATSAPP">WhatsApp</option><option value="PORTAL">Portal</option></select>
 </div>
