@@ -19,7 +19,7 @@
                 {
                     var d = Model.Detalles[i];
                     <tr>
-                        <td><select name="Detalles[@i].ProductoId" data-prop="ProductoId" aria-label="Producto" required>
+                        <td><select data-buscar="" name="Detalles[@i].ProductoId" data-prop="ProductoId" aria-label="Producto" required>
                             <option value="">Seleccionar producto…</option>
                             @foreach (var p in Model.Productos)
                             { <option value="@p.Id" data-unidad="@p.UnidadVenta" data-precio="@p.PrecioVigente?.PrecioVenta.ToString(CultureInfo.InvariantCulture)" selected="@(d.ProductoId == p.Id)">@p.Nombre · @p.Presentacion</option> }
