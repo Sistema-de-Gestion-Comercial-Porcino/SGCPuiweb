@@ -3,6 +3,12 @@
     ViewData["Title"] = "Resumen";
     var d = Model.Datos;
 }
+@if (Model.Tablero is not null)
+{
+    <partial name="_Tablero" model="Model.Tablero" />
+}
+else
+{
 <div class="dashboard-head page-head">
     <div>
         <span class="eyebrow">@(User.IsInRole("COMPRADOR") ? "TUS OPERACIONES" : "PANORAMA COMERCIAL")</span>
@@ -83,3 +89,12 @@
         <a class="quick-card" href="/Productos/Formulario"><svg class="quick-icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg><div><h3>Ampliar el catálogo</h3><p>Crea productos con presentación y unidad.</p></div><svg class="quick-arrow" aria-hidden="true"><use href="/icons.svg#arrow-right"></use></svg></a>
     }
 </div>
+
+}
+@section Scripts {
+    @if (Model.Tablero is not null)
+    {
+        <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/tablero.js" asp-append-version="true" defer></script>
+    }
+}
