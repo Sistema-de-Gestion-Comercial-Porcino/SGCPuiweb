@@ -12,7 +12,9 @@
 @if(Model.Pesajes.Count==0){<div class="notice danger">No hay pesajes pendientes de entrada. Primero registra el pesaje del lote.</div>}
 <div class="form-grid">
 <div class="field wide"><label asp-for="PesajeId">Pesaje del lote</label><select data-buscar="" asp-for="PesajeId" required><option value="">Seleccionar pesaje…</option>@foreach(var x in Model.Pesajes){var l=Model.Lotes.GetValueOrDefault(x.LoteId);<option value="@x.Id">@(l?.Codigo??"Lote") · @(Model.Productos.TryGetValue(x.ProductoId,out var p)?p.Nombre:"Producto") · neto @x.Neto.ToString("0.###") @x.Unidad · @Hora.Mostrar(x.Fecha)</option>}</select><span asp-validation-for="PesajeId" class="validation"></span></div>
-<div class="field wide"><label asp-for="Ubicacion">Ubicación en almacén (cámara, estante)</label><input asp-for="Ubicacion" maxlength="180" required/><span asp-validation-for="Ubicacion" class="validation"></span></div>
+@if(Model.Camaras.Count==0){<div class="notice danger wide">No hay cámaras activas. <a href="/Camaras">Registra una cámara</a> antes de confirmar la entrada.</div>}
+<div class="field"><label asp-for="CamaraId">Cámara</label><select data-buscar="" asp-for="CamaraId" required><option value="">Seleccionar cámara…</option>@foreach(var c in Model.Camaras){<option value="@c.Id">@c.Nombre · @c.KgLibres.ToString("#,##0.###") kg libres</option>}</select><span asp-validation-for="CamaraId" class="validation"></span></div>
+<div class="field"><label asp-for="Ubicacion">Estante o nivel (opcional)</label><input asp-for="Ubicacion" maxlength="90" placeholder="Estante B, nivel 2"/><span asp-validation-for="Ubicacion" class="validation"></span></div>
 </div>
 <div class="form-actions"><a class="button secondary" asp-action="Entradas">Cancelar</a><button class="button" type="submit" disabled="@(Model.Pesajes.Count==0)">Confirmar entrada</button></div>
 </form>

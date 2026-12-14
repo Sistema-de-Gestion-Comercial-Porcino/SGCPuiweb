@@ -340,9 +340,13 @@ public class EntradaFormViewModel
 {
     [Required(ErrorMessage = "Selecciona el pesaje que respalda la entrada.")]
     public Guid? PesajeId { get; set; }
-    [Required(ErrorMessage = "Indica la ubicación en almacén."), MaxLength(180)]
-    public string Ubicacion { get; set; } = "";
+    [Required(ErrorMessage = "Elige la cámara donde se guarda el lote.")]
+    public Guid? CamaraId { get; set; }
+    /// <summary>Detalle opcional dentro de la cámara (estante o nivel).</summary>
+    [MaxLength(90)]
+    public string? Ubicacion { get; set; }
     public List<PesajeDto> Pesajes { get; set; } = [];
+    public List<CamaraDto> Camaras { get; set; } = [];
     public Dictionary<Guid, LoteDto> Lotes { get; set; } = [];
     public Dictionary<Guid, ProductoDto> Productos { get; set; } = [];
 }

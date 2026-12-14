@@ -78,7 +78,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     {
         if (!ModelState.IsValid)
             return View(await Completar(m));
-        var error = await IntentarConCodigo(async () => await api.Post<CreadoDto>("entradas-inventario", new { m.PesajeId, m.Ubicacion }));
+        var error = await IntentarConCodigo(async () => await api.Post<CreadoDto>("entradas-inventario", new { m.PesajeId, m.CamaraId, Ubicacion = m.Ubicacion?.Trim() }));
         if (error is null)
         {
             Correcto("Entrada física confirmada. El stock del lote ya está disponible en Existencias.");
@@ -341,6 +341,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
             .OrderByDescending(x => x.Fecha).ToList();
         m.Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id);
         m.Productos = await Nombres.Productos(api);
+        m.Camaras = [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos];
         return m;
     }
 
