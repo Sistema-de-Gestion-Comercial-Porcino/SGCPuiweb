@@ -66,4 +66,19 @@ public class PreciosController(PreciosApi api) : GestionControllerBase
         return RedirectToAction(nameof(Historial),
             new { id = m.Valor });
     }
+
+    /// <summary>Confirmación de la eliminación de una vigencia (solo con registros.eliminar). Valor lleva el producto para volver a su historial.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id, Guid productoId)
+    {
+        var producto = await api.Get<ProductoDto>("productos/" + productoId);
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"una vigencia de precio de «{producto.Nombre}»", "/Precios/Historial/" + productoId,
+            "Una vigencia que todavía no empezó se borra y la anterior vuelve a quedar abierta. La vigencia actual no se elimina.");
+        m.Valor = productoId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve al historial de precios del producto.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) =>
+        EliminarRegistro(api, m, "precios/" + m.Id, Guid.TryParse(m.Valor, out var producto) ? "/Precios/Historial/" + producto : "/Precios");
 }
