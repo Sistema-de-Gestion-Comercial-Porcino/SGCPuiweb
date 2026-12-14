@@ -84,6 +84,16 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
             Correcto("Entrada física confirmada. El stock del lote ya está disponible en Existencias.");
             return RedirectToAction(nameof(Existencias));
         }
+        if (error.Codigo is "CAMARA_SIN_ESPACIO" or "CAMARA_INACTIVA" or "CAMARA_NO_ENCONTRADA")
+        {
+            // El error va junto a la cámara y debajo se listan las cámaras activas con lugar para este pesaje.
+            ModelState.AddModelError(nameof(m.CamaraId), error.Message);
+            await Completar(m);
+            var pesaje = m.Pesajes.FirstOrDefault(x => x.Id == m.PesajeId);
+            var kg = pesaje is null ? 0 : pesaje.Unidad switch { "kg" => pesaje.Neto, "g" => pesaje.Neto / 1000m, _ => 0m };
+            m.Sugeridas = [.. m.Camaras.Where(c => c.Id != m.CamaraId && c.KgLibres >= kg).OrderByDescending(c => c.KgLibres)];
+            return View(m);
+        }
         ModelState.AddModelError("", error.Codigo == "ENTRADA_YA_REGISTRADA" ? await YaRegistrada(m.PesajeId!.Value) : error.Message);
         return View(await Completar(m));
     }

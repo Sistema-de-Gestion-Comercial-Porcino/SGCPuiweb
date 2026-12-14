@@ -347,6 +347,8 @@ public class EntradaFormViewModel
     public string? Ubicacion { get; set; }
     public List<PesajeDto> Pesajes { get; set; } = [];
     public List<CamaraDto> Camaras { get; set; } = [];
+    /// <summary>Cámaras activas con espacio para este pesaje, cuando la elegida no lo tiene.</summary>
+    public List<CamaraDto> Sugeridas { get; set; } = [];
     public Dictionary<Guid, LoteDto> Lotes { get; set; } = [];
     public Dictionary<Guid, ProductoDto> Productos { get; set; } = [];
 }
