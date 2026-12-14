@@ -35,3 +35,21 @@
 <div class="form-actions"><a class="button secondary" asp-action="Index">Cancelar</a><button class="button" type="submit">Planificar orden</button></div>
 </form>
 </section>
+@section Scripts{<script>
+// S-D: faeneo solo prevé carne fresca y fabricación solo derivados; los insumos nunca son previsión.
+(() => {
+  const tipo = document.getElementById('tipo-orden'), cuerpo = document.getElementById('previsiones');
+  if (!tipo || !cuerpo) return;
+  const familiaDe = { FAENEO: 'CARNE_FRESCA', FABRICACION: 'DERIVADO' };
+  function filtrar() {
+    const familia = familiaDe[tipo.value];
+    cuerpo.querySelectorAll('select[data-prop="ProductoId"] option[value]:not([value=""])').forEach(o => {
+      const fuera = o.dataset.familia !== familia;
+      o.hidden = fuera; o.disabled = fuera;
+    });
+  }
+  tipo.addEventListener('change', filtrar);
+  document.querySelector('[data-agregar-fila="previsiones"]')?.addEventListener('click', filtrar);
+  filtrar();
+})();
+</script>}
