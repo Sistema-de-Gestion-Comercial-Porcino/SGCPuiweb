@@ -17,6 +17,7 @@
 <div class="field wide"><label asp-for="Observacion">Observación</label><textarea asp-for="Observacion" rows="2" maxlength="1000"></textarea></div>
 </div>
 <div class="section-heading"><h2>Productos previstos <small class="muted">(opcional)</small></h2><button type="button" class="button secondary small" data-agregar-fila="previsiones">+ Agregar producto</button></div>
+<div class="notice" id="aviso-previsiones" role="status" hidden></div>
 <div class="table-wrap">
 <table class="detail-editor">
 <thead><tr><th>Producto</th><th>Cantidad estimada</th><th>Unidad</th><th></th></tr></thead>
@@ -41,6 +42,25 @@
   const tipo = document.getElementById('tipo-orden'), cuerpo = document.getElementById('previsiones');
   if (!tipo || !cuerpo) return;
   const familiaDe = { FAENEO: 'CARNE_FRESCA', FABRICACION: 'DERIVADO' };
+  const nombreFamilia = { CARNE_FRESCA: 'carne fresca', DERIVADO: 'derivados' };
+  const aviso = document.getElementById('aviso-previsiones');
+  // Al cambiar el tipo, las filas con un producto de otra familia se vacían y se avisa cuáles se quitaron.
+  function limpiar() {
+    const familia = familiaDe[tipo.value], quitados = [];
+    cuerpo.querySelectorAll('select[data-prop="ProductoId"]').forEach(select => {
+      const opcion = select.selectedOptions[0];
+      if (!opcion || !opcion.value || opcion.dataset.familia === familia) return;
+      quitados.push(opcion.text.split(' · ')[0]);
+      select.value = '';
+      const fila = select.closest('tr');
+      fila.querySelector('[data-prop="Unidad"]').value = '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    if (!aviso) return;
+    aviso.hidden = quitados.length === 0;
+    aviso.textContent = quitados.length === 0 ? '' :
+      `Se quitaron de las previsiones porque una orden de ${tipo.value === 'FAENEO' ? 'faeneo' : 'fabricación'} solo admite ${nombreFamilia[familia]}: ${quitados.join(', ')}.`;
+  }
   function filtrar() {
     const familia = familiaDe[tipo.value];
     cuerpo.querySelectorAll('select[data-prop="ProductoId"] option[value]:not([value=""])').forEach(o => {
@@ -48,7 +68,7 @@
       o.hidden = fuera; o.disabled = fuera;
     });
   }
-  tipo.addEventListener('change', filtrar);
+  tipo.addEventListener('change', () => { limpiar(); filtrar(); });
   document.querySelector('[data-agregar-fila="previsiones"]')?.addEventListener('click', filtrar);
   filtrar();
 })();
