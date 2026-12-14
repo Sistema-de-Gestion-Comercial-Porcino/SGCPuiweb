@@ -110,4 +110,18 @@ public class SanidadController(SanidadApi api) : GestionControllerBase
     // La API no expone GET animales/{id}; se busca en el listado completo.
     private async Task<AnimalDto?> Buscar(Guid id) =>
         (await api.Todos<AnimalDto>("animales")).FirstOrDefault(x => x.Id == id);
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var a = await Buscar(id);
+        if (a is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el animal {a.Identificacion}", "/Sanidad",
+            "Un animal con una orden planificada o en proceso no se puede eliminar. Si tiene controles u órdenes, queda inactivo en la papelera."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "animales/" + m.Id, "/Sanidad");
 }
