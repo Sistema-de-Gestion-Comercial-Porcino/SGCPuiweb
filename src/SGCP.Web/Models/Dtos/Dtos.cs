@@ -306,6 +306,9 @@ public class NombreUsuarioDto
 public class ExistenciaDto
 {
     public Guid Id { get; set; }
+    /// <summary>Cámara donde está guardada (null en existencias anteriores a las cámaras).</summary>
+    public Guid? CamaraId { get; set; }
+    public string? CamaraNombre { get; set; }
     public Guid ProductoId { get; set; }
     public string Producto { get; set; } = "";
     public Guid LoteId { get; set; }

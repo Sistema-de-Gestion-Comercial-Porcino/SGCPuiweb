@@ -12,9 +12,12 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "inventario.consultar")]
 public class AlmacenController(InventarioApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Existencias(Guid? productoId, int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Existencias(Guid? productoId, Guid? camaraId, int pagina = 1, int tamanoPagina = 20)
     {
-        var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId);
+        var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId)
+            + (camaraId is null ? "" : "&camaraId=" + camaraId);
+        ViewData["Camaras"] = (await api.Get<Pagina<CamaraDto>>("camaras?tamanoPagina=100")).Elementos;
+        ViewData["CamaraId"] = camaraId?.ToString() ?? "";
         ViewData["Nombres"] = await Nombres.Usuarios(api, User);
         return View(new ListaViewModel<ExistenciaDto>
         {

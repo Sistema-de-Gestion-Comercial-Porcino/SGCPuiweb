@@ -1,5 +1,5 @@
 @model ListaViewModel<ExistenciaDto>
-@{var nombres=ViewData["Nombres"] as Dictionary<Guid,string>??new();ViewData["Title"]="Existencias";ViewData["Pagina"]=Model.Datos.PaginaNumero;ViewData["TotalPaginas"]=Model.Datos.TotalPaginas;ViewData["TotalRegistros"]=Model.Datos.TotalRegistros;}
+@{var nombres=ViewData["Nombres"] as Dictionary<Guid,string>??new();var camaras=ViewData["Camaras"] as List<CamaraDto>??new();var camaraId=ViewData["CamaraId"] as string??"";ViewData["Title"]="Existencias";ViewData["Pagina"]=Model.Datos.PaginaNumero;ViewData["TotalPaginas"]=Model.Datos.TotalPaginas;ViewData["TotalRegistros"]=Model.Datos.TotalRegistros;}
 <div class="page-head">
 <div><span class="eyebrow">ALMACÉN</span>
 <h1>Existencias</h1>
@@ -9,18 +9,18 @@
 </div>
 <section class="card">
 <form method="get" class="filters">
-<label class="sr-only" for="productoId">Producto</label><select data-buscar="" id="productoId" name="productoId"><option value="">Todos los productos</option>@foreach(var p in Model.Opciones){<option value="@p.Id" selected="@(Model.Filtro==p.Id.ToString())">@p.Nombre</option>}</select><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Filtrar</button><a asp-action="Existencias" class="text-link">Limpiar</a>
+<label class="sr-only" for="productoId">Producto</label><select data-buscar="" id="productoId" name="productoId"><option value="">Todos los productos</option>@foreach(var p in Model.Opciones){<option value="@p.Id" selected="@(Model.Filtro==p.Id.ToString())">@p.Nombre</option>}</select><label class="sr-only" for="camaraId">Cámara</label><select data-buscar="" id="camaraId" name="camaraId"><option value="">Todas las cámaras</option>@foreach(var c in camaras){<option value="@c.Id" selected="@(camaraId==c.Id.ToString())">@c.Nombre</option>}</select><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Filtrar</button><a asp-action="Existencias" class="text-link">Limpiar</a>
 </form>
 @if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span>
 <h3>No hay existencias</h3>
 <p>El stock solo aparece cuando almacén confirma la entrada física de un lote pesado. Las órdenes planificadas no suman aquí.</p>
 </div>}else{<div class="table-wrap">
 <table>
-<thead><tr><th>Producto</th><th>Lote</th><th>Ubicación</th><th>Física apta</th><th>Reservada</th><th>Disponible</th><th>Estado</th><th>Historial</th></tr></thead>
+<thead><tr><th>Producto</th><th>Lote</th><th>Cámara</th><th>Física apta</th><th>Reservada</th><th>Disponible</th><th>Estado</th><th>Historial</th></tr></thead>
 <tbody>@foreach(var x in Model.Datos.Elementos){var vencido=x.Vencimiento<=DateTime.UtcNow;var apto=x.Estado=="APTO"&&!vencido;<tr>
 <td class="strong">@x.Producto</td>
 <td>@x.Lote<small>Vence @Hora.Mostrar(x.Vencimiento)</small>@if(!string.IsNullOrWhiteSpace(x.Procedencia)||x.Orden is not null){<small>Origen: @(string.IsNullOrWhiteSpace(x.Procedencia)?"":x.Procedencia)@(x.Orden is null?"":(string.IsNullOrWhiteSpace(x.Procedencia)?"":" · ")+"orden "+x.Orden)</small>}</td>
-<td>@x.Ubicacion@if(x.Ingreso is not null){<small>Ingresó @(x.IngresoResponsableId is Guid r?SGCP.Web.Services.Nombres.Responsable(nombres,r):"") · @Hora.Mostrar(x.Ingreso.Value)</small>}</td>
+<td>@(x.CamaraNombre??x.Ubicacion)@if(x.CamaraNombre is not null&&x.Ubicacion!=x.CamaraNombre&&x.Ubicacion.StartsWith(x.CamaraNombre+" · ")){<small>@x.Ubicacion[(x.CamaraNombre.Length+3)..]</small>}@if(x.Ingreso is not null){<small>Ingresó @(x.IngresoResponsableId is Guid r?SGCP.Web.Services.Nombres.Responsable(nombres,r):"") · @Hora.Mostrar(x.Ingreso.Value)</small>}</td>
 <td>@x.CantidadFisica.ToString("0.###") @x.Unidad</td>
 <td>@x.Reservada.ToString("0.###") @x.Unidad</td>
 <td class="strong">@x.Disponible.ToString("0.###") @x.Unidad<small>@(apto?x.CantidadFisica.ToString("0.###")+" − "+x.Reservada.ToString("0.###"):"No disponible")</small></td>
