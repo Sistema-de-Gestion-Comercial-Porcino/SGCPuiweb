@@ -26,6 +26,7 @@
 @if(!string.IsNullOrEmpty(e.ResolucionComercial)){<small>Resuelta: @e.ResolucionComercial</small>}
 @if(e.Estado=="OBSERVADA"){<small>Sin constancia: la recepción tuvo observaciones. Ventas o Finanzas la resuelven desde el pedido.</small>}
 @if(e.Estado=="DESPACHADA"){<small>Constancia disponible cuando se confirme una recepción conforme.</small>}
+@if(e.Estado is "PREPARADA" or "ENTREGADA" or "CANCELADA"||(e.Estado=="OBSERVADA"&&!string.IsNullOrEmpty(e.ResolucionComercial))){<partial name="_BotonEliminar" model="@($"/Entregas/Eliminar/{e.Id}")"/>}
 </td>
 </tr>}</tbody>
 </table>
