@@ -83,6 +83,12 @@ public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
     public Task<T> Get<T>(string ruta) => Pedir<T>(HttpMethod.Get, ruta);
     public Task<T> Post<T>(string ruta, object? cuerpo = null) => Pedir<T>(HttpMethod.Post, ruta, cuerpo);
     public Task<T> Put<T>(string ruta, object cuerpo) => Pedir<T>(HttpMethod.Put, ruta, cuerpo);
+    /// <summary>
+    /// DELETE con el motivo en la consulta (<c>?motivo=</c>). La API borra el registro si nada lo referencia (FISICO)
+    /// o lo manda a la papelera si tiene historial (LOGICO), y responde cuáles son esos vínculos.
+    /// </summary>
+    public Task<EliminacionDto> Eliminar(string ruta, string motivo) =>
+        Pedir<EliminacionDto>(HttpMethod.Delete, ruta + (ruta.Contains('?') ? "&" : "?") + "motivo=" + Uri.EscapeDataString(motivo.Trim()));
     public async Task<List<T>> Todos<T>(string ruta)
     {
         List<T> datos = [];

@@ -11,6 +11,12 @@ public class Pagina<T>
     public int TotalRegistros { get; set; }
     public int TotalPaginas { get; set; }
 }
+/// <summary>Respuesta de un DELETE de la API: Modo FISICO o LOGICO y lo que obligó a conservar el registro.</summary>
+public class EliminacionDto
+{
+    public string Modo { get; set; } = "";
+    public string[] Vinculos { get; set; } = [];
+}
 public class OpcionDto
 {
     public Guid Id { get; set; }

@@ -160,6 +160,17 @@ public class ConfirmacionViewModel
     public bool MotivoRequerido { get; set; }
     public string Motivo { get; set; } = "";
     public string Volver { get; set; } = "/";
+
+    /// <summary>Confirmación de una eliminación: pide el motivo y avisa que lo que tiene historial va a la papelera.</summary>
+    public static ConfirmacionViewModel ParaEliminar(Guid id, string registro, string volver, string? advertencia = null) => new()
+    {
+        Id = id,
+        Accion = "Eliminar",
+        Titulo = "Eliminar " + registro,
+        Mensaje = (advertencia is null ? "" : advertencia + " ") + "Si el registro tiene historial, se ocultará y quedará en la papelera.",
+        MotivoRequerido = true,
+        Volver = volver
+    };
 }
 public class FichaViewModel<T>
 {

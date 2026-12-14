@@ -24,6 +24,28 @@ public abstract class GestionControllerBase : Controller
         { return e; }
     }
     protected void Correcto(string texto) => TempData["Exito"] = texto;
+
+    /// <summary>Texto para la persona según lo que hizo la API: borrado definitivo o a la papelera, con los vínculos.</summary>
+    public static string MensajeEliminacion(EliminacionDto r) => r.Modo == "FISICO"
+        ? "Se eliminó definitivamente."
+        : "Se movió a la papelera porque tiene: " + string.Join(", ", r.Vinculos) + ".";
+
+    /// <summary>
+    /// POST común de las confirmaciones de eliminación: llama al DELETE de la API con el motivo y vuelve al listado con el
+    /// resultado. Si la API lo rechaza (por ejemplo, un producto con stock) la confirmación se muestra otra vez con el error.
+    /// </summary>
+    protected async Task<IActionResult> EliminarRegistro(ClienteApiBase api, ConfirmacionViewModel m, string ruta, string volver)
+    {
+        if (string.IsNullOrWhiteSpace(m.Motivo))
+            ModelState.AddModelError(nameof(m.Motivo), "Escribe el motivo de la eliminación.");
+        EliminacionDto? r = null;
+        if (ModelState.IsValid && await Intentar(async () => r = await api.Eliminar(ruta, m.Motivo)))
+        {
+            Correcto(MensajeEliminacion(r!));
+            return LocalRedirect(volver);
+        }
+        return View("Confirmacion", m);
+    }
     protected string Query(string ruta,
             string? busqueda,
             string? nombreFiltro,
