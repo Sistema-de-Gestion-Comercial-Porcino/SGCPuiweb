@@ -19,12 +19,13 @@ else if(a.Estado=="PENDIENTE"){<div class="notice">Pendiente de control sanitari
 <h2>Controles sanitarios</h2>
 @if(Model.Controles.Count==0){<p class="muted">Sin controles registrados.</p>}else{<div class="table-wrap">
 <table>
-<thead><tr><th>Fecha</th><th>Resultado</th><th>Responsable</th><th>Observación</th></tr></thead>
+<thead><tr><th>Fecha</th><th>Resultado</th><th>Responsable</th><th>Observación</th><th></th></tr></thead>
 <tbody>@foreach(var c in Model.Controles.OrderByDescending(x=>x.Fecha)){<tr>
 <td>@Hora.Mostrar(c.Fecha)</td>
 <td><span class="badge @(c.Resultado=="RECHAZADO"?"danger":"")">@c.Resultado</span></td>
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,c.ResponsableId)</td>
 <td>@c.Observacion</td>
+<td class="row-actions">@if(c.Id==Model.Controles.MaxBy(x=>x.Fecha)!.Id&&a.Estado!="FAENADO"){<partial name="_BotonEliminar" model="@($"/Sanidad/EliminarControl/{c.Id}?animalId={a.Id}")"/>}</td>
 </tr>}</tbody>
 </table>
 </div>}
