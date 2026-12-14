@@ -45,18 +45,30 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpPost, Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Pesar(PesajeFormViewModel m)
     {
-        if (m.Tara >= m.PesoBruto)
-            ModelState.AddModelError(nameof(m.Tara), "La tara debe ser menor al peso bruto.");
-        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("pesajes", new
+        // Un lote por unidad envía solo la cantidad; uno en kg o g, bruto y tara. Nunca los tres.
+        object cuerpo;
+        string neto;
+        if (m.PorUnidad)
         {
-            m.LoteId,
-            m.PesoBruto,
-            m.Tara,
-            m.Unidad,
-            m.Observacion
-        })))
+            if (m.Cantidad is not { } cantidad || cantidad <= 0 || cantidad != decimal.Truncate(cantidad))
+                ModelState.AddModelError(nameof(m.Cantidad), "Escribe una cantidad entera mayor que cero (por ejemplo 5, no 5,5).");
+            cuerpo = new { m.LoteId, m.Unidad, m.Observacion, m.Cantidad };
+            neto = $"{m.Cantidad:0} {(m.Cantidad == 1 ? "unidad" : "unidades")}";
+        }
+        else
         {
-            Correcto($"Pesaje registrado: neto {(m.PesoBruto - m.Tara).ToString("0.###")} {m.Unidad}. La existencia todavía no cambió; falta confirmar la entrada física.");
+            if (m.PesoBruto is null)
+                ModelState.AddModelError(nameof(m.PesoBruto), "Escribe el peso bruto.");
+            if (m.Tara is null)
+                ModelState.AddModelError(nameof(m.Tara), "Escribe la tara (0 si no hay envase).");
+            if (m.PesoBruto is not null && m.Tara is not null && m.Tara >= m.PesoBruto)
+                ModelState.AddModelError(nameof(m.Tara), "La tara debe ser menor al peso bruto.");
+            cuerpo = new { m.LoteId, m.PesoBruto, m.Tara, m.Unidad, m.Observacion };
+            neto = $"neto {(m.PesoBruto - m.Tara)?.ToString("0.###")} {m.Unidad}";
+        }
+        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("pesajes", cuerpo)))
+        {
+            Correcto($"Pesaje registrado: {neto}. La existencia todavía no cambió; falta confirmar la entrada física.");
             return RedirectToAction(nameof(Pesajes));
         }
         return View(await Completar(m));

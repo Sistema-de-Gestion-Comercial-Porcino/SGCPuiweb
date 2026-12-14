@@ -16,7 +16,7 @@
 <div class="field" data-solo-peso=""><label asp-for="PesoBruto">Peso bruto</label><input asp-for="PesoBruto" id="peso-bruto" type="number" min="0.001" step="0.001" required/><span asp-validation-for="PesoBruto" class="validation"></span></div>
 <div class="field" data-solo-peso=""><label asp-for="Tara">Tara</label><input asp-for="Tara" id="peso-tara" type="number" min="0" step="0.001" required/><span asp-validation-for="Tara" class="validation"></span></div>
 <div class="field"><label asp-for="Unidad">Unidad (la del producto)</label><input asp-for="Unidad" id="unidad-pesaje" readonly required/></div>
-<div class="field" id="campo-cantidad" hidden><label for="cantidad-pesaje">Cantidad (unidades)</label><input name="Cantidad" id="cantidad-pesaje" type="number" min="1" step="1" inputmode="numeric" disabled/><span class="validation" data-valmsg-for="Cantidad"></span></div>
+<div class="field" id="campo-cantidad" hidden><label for="cantidad-pesaje">Cantidad (unidades)</label><input asp-for="Cantidad" id="cantidad-pesaje" type="number" min="1" step="1" inputmode="numeric" disabled/><span asp-validation-for="Cantidad" class="validation"></span></div>
 <div class="field" data-solo-peso=""><label>Peso neto</label><output id="peso-neto">Completa bruto y tara</output></div>
 <div class="field wide"><label asp-for="Observacion">Observación</label><textarea asp-for="Observacion" rows="2" maxlength="1000"></textarea></div>
 </div>
