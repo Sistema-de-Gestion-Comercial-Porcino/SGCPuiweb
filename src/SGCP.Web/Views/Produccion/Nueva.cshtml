@@ -17,6 +17,7 @@
 <div class="field wide"><label asp-for="Observacion">Observación</label><textarea asp-for="Observacion" rows="2" maxlength="1000"></textarea></div>
 </div>
 <div class="section-heading"><h2>Productos previstos <small class="muted">(opcional)</small></h2><button type="button" class="button secondary small" data-agregar-fila="previsiones">+ Agregar producto</button></div>
+<div class="notice danger" id="sin-productos" role="status" hidden><span></span> <a asp-controller="Productos" asp-action="Index">Ir a Productos</a></div>
 <div class="notice" id="aviso-previsiones" role="status" hidden></div>
 <div class="table-wrap">
 <table class="detail-editor">
@@ -61,12 +62,20 @@
     aviso.textContent = quitados.length === 0 ? '' :
       `Se quitaron de las previsiones porque una orden de ${tipo.value === 'FAENEO' ? 'faeneo' : 'fabricación'} solo admite ${nombreFamilia[familia]}: ${quitados.join(', ')}.`;
   }
+  const sinProductos = document.getElementById('sin-productos');
   function filtrar() {
     const familia = familiaDe[tipo.value];
+    let hay = false;
     cuerpo.querySelectorAll('select[data-prop="ProductoId"] option[value]:not([value=""])').forEach(o => {
       const fuera = o.dataset.familia !== familia;
       o.hidden = fuera; o.disabled = fuera;
+      hay ||= !fuera;
     });
+    // Sin productos de la familia la previsión no se puede llenar: se dice cuál falta y dónde crearlo.
+    if (sinProductos) {
+      sinProductos.hidden = hay;
+      sinProductos.querySelector('span').textContent = hay ? '' : `No hay productos de ${nombreFamilia[familia]} activos. Créalos en Productos.`;
+    }
   }
   tipo.addEventListener('change', () => { limpiar(); filtrar(); });
   document.querySelector('[data-agregar-fila="previsiones"]')?.addEventListener('click', filtrar);
