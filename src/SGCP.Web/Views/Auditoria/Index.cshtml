@@ -5,7 +5,7 @@
 <form method="get" class="filters">
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 <label class="sr-only" for="usuario">Usuario</label><input id="usuario" name="usuario" value="@Model.Usuario" placeholder="Usuario o nombre…"/>
-<label class="sr-only" for="modulo">Módulo</label><select id="modulo" name="modulo"><option value="">Todos los módulos</option>@foreach(var x in Model.Modulos){<option value="@x" selected="@(Model.Modulo==x)">@x</option>}</select>
+<label class="sr-only" for="modulo">Módulo</label><select data-buscar="" id="modulo" name="modulo"><option value="">Todos los módulos</option>@foreach(var x in Model.Modulos){<option value="@x" selected="@(Model.Modulo==x)">@x</option>}</select>
 <label class="sr-only" for="accion">Acción</label><input id="accion" name="accion" value="@Model.Accion" placeholder="Acción (p. ej. CANCELAR)…"/>
 <label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")"/>
 <label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")"/>

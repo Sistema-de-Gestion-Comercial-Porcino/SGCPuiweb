@@ -11,7 +11,7 @@
 <form method="post">
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 <div class="form-grid">
-<div class="field wide"><label asp-for="ProductoId">Producto recibido</label><select asp-for="ProductoId" required><option value="">Seleccionar producto…</option>@foreach(var p in Model.Productos){<option value="@p.Id">@p.Nombre · @p.UnidadVenta</option>}</select><span asp-validation-for="ProductoId" class="validation"></span></div>
+<div class="field wide"><label asp-for="ProductoId">Producto recibido</label><select data-buscar="" asp-for="ProductoId" required><option value="">Seleccionar producto…</option>@foreach(var p in Model.Productos){<option value="@p.Id">@p.Nombre · @p.UnidadVenta</option>}</select><span asp-validation-for="ProductoId" class="validation"></span></div>
 <div class="field"><label asp-for="Codigo">Código del lote</label><input asp-for="Codigo" maxlength="80" placeholder="L-EXT-001" required/><span asp-validation-for="Codigo" class="validation"></span></div>
 <div class="field"><label asp-for="Referencia">Referencia del proveedor</label><input asp-for="Referencia" maxlength="180" placeholder="Guía, factura o remito" required/><span asp-validation-for="Referencia" class="validation"></span></div>
 <div class="field wide"><label asp-for="Procedencia">Procedencia</label><input asp-for="Procedencia" maxlength="500" placeholder="Proveedor y lugar de origen" required/><span asp-validation-for="Procedencia" class="validation"></span></div>

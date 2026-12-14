@@ -15,7 +15,7 @@
 <thead><tr><th>Producto</th><th>Código de lote</th><th>Vencimiento · Bolivia</th><th></th></tr></thead>
 <tbody id="resultados" data-filas="Resultados">
 @for(var i=0;i<Model.Resultados.Count;i++){<tr>
-<td><select name="Resultados[@i].ProductoId" data-prop="ProductoId" aria-label="Producto resultante" required><option value="">Seleccionar…</option>@foreach(var p in Model.Productos){<option value="@p.Id" selected="@(Model.Resultados[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
+<td><select data-buscar="" name="Resultados[@i].ProductoId" data-prop="ProductoId" aria-label="Producto resultante" required><option value="">Seleccionar…</option>@foreach(var p in Model.Productos){<option value="@p.Id" selected="@(Model.Resultados[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
 <td><input name="Resultados[@i].CodigoLote" data-prop="CodigoLote" value="@Model.Resultados[i].CodigoLote" maxlength="80" aria-label="Código de lote" required/></td>
 <td><input name="Resultados[@i].Vencimiento" data-prop="Vencimiento" type="datetime-local" value="@Model.Resultados[i].Vencimiento.ToString("yyyy-MM-ddTHH:mm",CultureInfo.InvariantCulture)" aria-label="Vencimiento" required/></td>
 <td><button type="button" class="remove-row" aria-label="Quitar fila">×</button></td>

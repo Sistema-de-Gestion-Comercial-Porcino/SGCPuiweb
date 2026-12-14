@@ -576,3 +576,14 @@ output#margen-preview, output#peso-neto { display: block; padding-top: 10px; fon
 ul.plain { list-style: none; margin: 0; padding: 0; }
 ul.plain li + li { margin-top: 8px; }
 ul.plain small { display: block; }
+
+.buscador-lista { min-width: 0; max-width: 100%; }
+.buscador-lista input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.buscador-lista [role="listbox"] {
+  max-height: 13rem; overflow-y: auto; overflow-wrap: anywhere;
+  background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
+.buscador-lista [role="option"], .buscador-lista [role="status"] { padding: .4rem .65rem; white-space: normal; }
+.buscador-lista [role="option"] { cursor: pointer; }
+.buscador-lista [role="option"]:hover, .buscador-lista .activo { color: var(--green-dark); background: var(--sage-soft); }
+select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }

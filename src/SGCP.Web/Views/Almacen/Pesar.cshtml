@@ -12,7 +12,7 @@
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 @if(Model.Lotes.Count==0){<div class="notice danger">No hay lotes aptos pendientes de pesaje.</div>}
 <div class="form-grid">
-<div class="field wide"><label asp-for="LoteId">Lote (producto)</label><select asp-for="LoteId" id="lote-pesaje" required><option value="">Seleccionar lote…</option>@foreach(var l in Model.Lotes){<option value="@l.Id" data-unidad="@l.Unidad">@l.Codigo · @(Model.Productos.TryGetValue(l.ProductoId,out var p)?p.Nombre:"Producto") · @l.Unidad</option>}</select><span asp-validation-for="LoteId" class="validation"></span></div>
+<div class="field wide"><label asp-for="LoteId">Lote (producto)</label><select data-buscar="" asp-for="LoteId" id="lote-pesaje" required><option value="">Seleccionar lote…</option>@foreach(var l in Model.Lotes){<option value="@l.Id" data-unidad="@l.Unidad">@l.Codigo · @(Model.Productos.TryGetValue(l.ProductoId,out var p)?p.Nombre:"Producto") · @l.Unidad</option>}</select><span asp-validation-for="LoteId" class="validation"></span></div>
 <div class="field"><label asp-for="PesoBruto">Peso bruto</label><input asp-for="PesoBruto" id="peso-bruto" type="number" min="0.001" step="0.001" required/><span asp-validation-for="PesoBruto" class="validation"></span></div>
 <div class="field"><label asp-for="Tara">Tara</label><input asp-for="Tara" id="peso-tara" type="number" min="0" step="0.001" required/><span asp-validation-for="Tara" class="validation"></span></div>
 <div class="field"><label asp-for="Unidad">Unidad (la del producto)</label><input asp-for="Unidad" id="unidad-pesaje" readonly required/></div>

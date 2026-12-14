@@ -10,7 +10,7 @@
 <div class="notice" role="note">Esta pantalla muestra solo la <b>deuda</b>. El estado de cada entrega está en <b>Transporte y entregas</b>: que una entrega llegue no cancela la deuda, y pagar no marca una entrega como recibida.</div>
 <section class="card">
 <form method="get" class="filters">
-<div class="field"><label for="clienteId">Cliente</label><select id="clienteId" name="clienteId" onchange="this.form.submit()"><option value="">Seleccionar cliente…</option>@foreach(var c in Model.Clientes){<option value="@c.Id" selected="@(c.Id==Model.ClienteId)">@c.Nombre</option>}</select></div>
+<div class="field"><label for="clienteId">Cliente</label><select data-buscar="" id="clienteId" name="clienteId" onchange="this.form.submit()"><option value="">Seleccionar cliente…</option>@foreach(var c in Model.Clientes){<option value="@c.Id" selected="@(c.Id==Model.ClienteId)">@c.Nombre</option>}</select></div>
 <noscript><button class="button secondary" type="submit">Ver saldo</button></noscript>
 </form>
 @if(Model.Cliente is null){<div class="empty"><span class="empty-mark">⌕</span><h3>Elige un cliente</h3><p>Verás sus cargos por concepto, lo aplicado y lo que falta.</p></div>}

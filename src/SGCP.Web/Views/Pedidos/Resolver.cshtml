@@ -23,7 +23,7 @@
 </fieldset>
 <div class="form-grid">
 <div class="field"><label asp-for="Importe">Importe a descontar · Bs (solo si se descuenta)</label><input asp-for="Importe" type="number" min="0.01" step="0.01" max="@Model.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)"/><span asp-validation-for="Importe" class="validation"></span></div>
-<div class="field"><label asp-for="CargoId">Cargo que se anula (solo si se anula)</label><select asp-for="CargoId"><option value="">Elige el cargo…</option>@foreach(var c in Model.Cargos){<option value="@c.Id">@c.Concepto · Bs @c.Importe.ToString("N2")</option>}</select><span asp-validation-for="CargoId" class="validation"></span></div>
+<div class="field"><label asp-for="CargoId">Cargo que se anula (solo si se anula)</label><select data-buscar="" asp-for="CargoId"><option value="">Elige el cargo…</option>@foreach(var c in Model.Cargos){<option value="@c.Id">@c.Concepto · Bs @c.Importe.ToString("N2")</option>}</select><span asp-validation-for="CargoId" class="validation"></span></div>
 <div class="field wide"><label asp-for="Motivo">Qué se acordó y por qué</label><textarea asp-for="Motivo" rows="3" maxlength="1000" required placeholder="Ej.: faltaron 0,4 kg; el cliente acepta un descuento de Bs 15 acordado por teléfono"></textarea><span asp-validation-for="Motivo" class="validation"></span></div>
 </div>
 <p class="hint">Si hay que reponer mercadería, registra un pedido nuevo. Un producto con pagos o señas aplicados no se anula: descuenta el importe acordado.</p>

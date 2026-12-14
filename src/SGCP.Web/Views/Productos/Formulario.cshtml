@@ -14,7 +14,7 @@
 </div>
 <div class="field"><label asp-for="Nombre">Nombre del producto</label><input asp-for="Nombre" type="text" required/><span asp-validation-for="Nombre" class="validation"></span>
 </div>
-<div class="field"><label asp-for="ClasificacionProductoId">Clasificación</label><select asp-for="ClasificacionProductoId" required><option value="">Seleccionar tipo…</option>@foreach(var c in Model.Clasificaciones){<option value="@c.Id">@c.Nombre · @c.Familia.Replace('_',' ')</option>}</select>@if(Model.Clasificaciones.Count==0){<a href="/Clasificaciones/Formulario">Crear una clasificación primero</a>}</div>
+<div class="field"><label asp-for="ClasificacionProductoId">Clasificación</label><select data-buscar="" asp-for="ClasificacionProductoId" required><option value="">Seleccionar tipo…</option>@foreach(var c in Model.Clasificaciones){<option value="@c.Id">@c.Nombre · @c.Familia.Replace('_',' ')</option>}</select>@if(Model.Clasificaciones.Count==0){<a href="/Clasificaciones/Formulario">Crear una clasificación primero</a>}</div>
 <div class="field"><label asp-for="Presentacion">Presentación</label><input asp-for="Presentacion" type="text" required/><span asp-validation-for="Presentacion" class="validation"></span>
 </div>
 <div class="field"><label asp-for="UnidadVenta">Unidad de venta</label><select asp-for="UnidadVenta"><option value="kg">Kilogramos · kg</option><option value="g">Gramos · g</option><option value="unidad">Unidad</option></select>

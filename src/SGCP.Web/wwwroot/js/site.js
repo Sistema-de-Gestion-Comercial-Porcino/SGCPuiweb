@@ -16,7 +16,7 @@
     let total = 0;
     [...rows.children].forEach((row, index) => {
       row.querySelectorAll('[data-prop]').forEach(input => input.name = `Detalles[${index}].${input.dataset.prop}`);
-      const select = row.querySelector('select'); select.id = `producto-${index}`; const etiqueta = row.querySelector('label'); etiqueta.htmlFor = select.id; etiqueta.textContent = `Producto ${index + 1}`;
+      const select = row.querySelector('select'); select.id = `producto-${index}`; const etiqueta = row.querySelector('label'); etiqueta.htmlFor = row.querySelector('.buscador-lista input')?.id || select.id; etiqueta.textContent = `Producto ${index + 1}`; row.querySelector('.buscador-lista input')?.setAttribute('aria-label', etiqueta.textContent);
       const subtotal = Number(row.querySelector('[data-prop="Cantidad"]').value) * Number(row.querySelector('[data-prop="PrecioUnitario"]').value);
       row.querySelector('.subtotal').textContent = bolivianos(Number.isFinite(subtotal) ? subtotal : 0); total += Number.isFinite(subtotal) ? Math.round((subtotal + Number.EPSILON) * 100) / 100 : 0;
       row.querySelector('.remove-row').disabled = rows.children.length === 1;
@@ -29,7 +29,7 @@
     calcular();
   });
   rows?.addEventListener('click', e => { if (e.target.matches('.remove-row') && rows.children.length > 1) { e.target.closest('tr').remove(); calcular(); } });
-  document.getElementById('agregar-detalle')?.addEventListener('click', () => { if (rows.children.length >= 100) return; const row = rows.children[0].cloneNode(true); row.querySelector('select').value = ''; row.querySelector('[data-prop="Cantidad"]').value = '1'; row.querySelector('[data-prop="PrecioUnitario"]').value = ''; row.querySelector('[data-prop="Unidad"]').value = ''; rows.append(row); calcular(); row.querySelector('select').focus(); });
+  document.getElementById('agregar-detalle')?.addEventListener('click', () => { if (rows.children.length >= 100) return; const row = rows.children[0].cloneNode(true); row.querySelector('select').value = ''; row.querySelector('[data-prop="Cantidad"]').value = '1'; row.querySelector('[data-prop="PrecioUnitario"]').value = ''; row.querySelector('[data-prop="Unidad"]').value = ''; rows.append(row); prepararBuscadoresFila(row); calcular(); row.querySelector('.buscador-lista input, select:not([hidden])')?.focus(); });
   calcular();
   const costo = document.getElementById('CostoReferencia'), precio = document.getElementById('PrecioVenta'), margen = document.getElementById('margen-preview');
   function actualizarMargen() { if (!costo || !precio || !margen) return; const diferencia = Number(precio.value) - Number(costo.value); margen.textContent = `Bs ${bolivianos(diferencia)} por unidad`; margen.style.color = diferencia <= 0 ? '#a83a38' : '#285c49'; }
@@ -59,7 +59,7 @@
     if (!cuerpo || cuerpo.children.length >= 100) return;
     const fila = cuerpo.children[0].cloneNode(true);
     fila.querySelectorAll('input:not([readonly]), select').forEach(c => { if (c.tagName === 'SELECT') c.value = ''; else if (c.type !== 'datetime-local' && c.type !== 'number') c.value = ''; });
-    cuerpo.append(fila); renumerar(cuerpo); fila.querySelector('select, input')?.focus();
+    cuerpo.append(fila); prepararBuscadoresFila(fila); renumerar(cuerpo); fila.querySelector('select:not([hidden]), input:not([type=hidden])')?.focus();
   }));
   const lote = document.getElementById('lote-pesaje'), unidad = document.getElementById('unidad-pesaje');
   const bruto = document.getElementById('peso-bruto'), tara = document.getElementById('peso-tara'), neto = document.getElementById('peso-neto');
@@ -108,3 +108,118 @@
   document.querySelector('[data-agregar-fila="solicitud-detalles"]')?.addEventListener('click', actualizar);
   actualizar();
 })();
+
+// El select conserva el valor enviado por MVC y sus eventos de dominio.
+let secuenciaBuscador = 0;
+function activarBuscador(select) {
+  const grupo = document.createElement('div');
+  grupo.className = 'buscador-lista';
+  const campo = document.createElement('input');
+  campo.type = 'text';
+  campo.autocomplete = 'off';
+  campo.id = 'buscador-' + ++secuenciaBuscador;
+  const etiqueta = select.labels[0] || select.closest('.field')?.querySelector('label');
+  if (etiqueta) etiqueta.htmlFor = campo.id;
+  campo.setAttribute('aria-label', select.getAttribute('aria-label') || etiqueta?.textContent.trim() || select.name);
+  const opciones = document.createElement('div');
+  opciones.id = campo.id + '-opciones';
+  opciones.setAttribute('role', 'listbox');
+  campo.setAttribute('role', 'combobox');
+  campo.setAttribute('aria-autocomplete', 'list');
+  campo.setAttribute('aria-controls', opciones.id);
+  campo.setAttribute('aria-expanded', 'false');
+  opciones.hidden = true;
+  grupo.append(campo, opciones);
+  select.after(grupo);
+  select.hidden = true;
+  function sincronizar() {
+    campo.value = select.selectedOptions[0]?.text || '';
+    campo.disabled = select.disabled;
+  }
+  function cerrar() {
+    opciones.hidden = true;
+    campo.setAttribute('aria-expanded', 'false');
+    campo.removeAttribute('aria-activedescendant');
+    sincronizar();
+  }
+  function elegir(indice) {
+    select.selectedIndex = indice;
+    cerrar();
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  function mostrar(filtro) {
+    campo.removeAttribute('aria-activedescendant');
+    campo.setAttribute('aria-expanded', 'true');
+    opciones.replaceChildren();
+    for (const opcion of select.options) {
+      if (opcion.disabled || opcion.hidden || !normalizar(opcion.text).includes(normalizar(filtro))) continue;
+      const item = document.createElement('div');
+      item.id = opciones.id + '-' + opcion.index;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(opcion.selected));
+      item.textContent = opcion.text;
+      item.dataset.indice = opcion.index;
+      opciones.append(item);
+    }
+    if (!opciones.childElementCount) {
+      const aviso = document.createElement('div');
+      aviso.setAttribute('role', 'status');
+      aviso.textContent = 'Sin resultados';
+      opciones.append(aviso);
+    }
+    opciones.hidden = false;
+  }
+  campo.addEventListener('focus', () => { mostrar(''); campo.select(); });
+  campo.addEventListener('click', () => { if (opciones.hidden) mostrar(''); });
+  campo.addEventListener('input', () => mostrar(campo.value));
+  campo.addEventListener('keydown', evento => {
+    if (evento.key === 'Escape' && !opciones.hidden) {
+      evento.preventDefault();
+      cerrar();
+      return;
+    }
+    const flecha = evento.key === 'ArrowDown' || evento.key === 'ArrowUp';
+    if (!flecha && (evento.key !== 'Enter' || opciones.hidden)) return;
+    evento.preventDefault();
+    if (opciones.hidden) mostrar('');
+    const items = [...opciones.querySelectorAll('[role="option"]')];
+    if (!items.length) return;
+    const actual = items.findIndex(item => item.classList.contains('activo'));
+    if (!flecha) {
+      elegir(Number(items[Math.max(0, actual)].dataset.indice));
+      return;
+    }
+    const indice = evento.key === 'ArrowDown' ? Math.min(actual + 1, items.length - 1)
+      : actual < 0 ? items.length - 1 : Math.max(0, actual - 1);
+    items[actual]?.classList.remove('activo');
+    items[indice].classList.add('activo');
+    campo.setAttribute('aria-activedescendant', items[indice].id);
+    items[indice].scrollIntoView({ block: 'nearest' });
+  });
+  campo.addEventListener('blur', cerrar);
+  opciones.addEventListener('pointerdown', evento => evento.preventDefault());
+  opciones.addEventListener('click', evento => {
+    if (evento.target.dataset.indice !== undefined) elegir(Number(evento.target.dataset.indice));
+  });
+  select.addEventListener('change', sincronizar);
+  select.addEventListener('invalid', evento => {
+    evento.preventDefault();
+    campo.focus();
+    campo.setCustomValidity(select.validationMessage);
+    campo.reportValidity();
+    campo.setCustomValidity('');
+  });
+  select.form?.addEventListener('reset', () => setTimeout(cerrar, 0));
+  sincronizar();
+}
+function prepararBuscadoresFila(fila) {
+  fila.querySelectorAll('.buscador-lista').forEach(grupo => grupo.remove());
+  fila.querySelectorAll('select[data-buscar]').forEach(activarBuscador);
+}
+document.querySelectorAll('select[data-buscar]').forEach(activarBuscador);
+document.addEventListener('change', evento => {
+  if (evento.target.id === 'modalidad') {
+    document.getElementById('responsable')?.dispatchEvent(new Event('change'));
+  }
+});
