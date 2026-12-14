@@ -40,6 +40,7 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     [HttpPost, Authorize(Policy = "pagos.administrar")]
     public async Task<IActionResult> Pago(PagoFormViewModel m)
     {
+        var indicesOriginales = m.Aplicaciones.Select((x, i) => new { x.Importe, Indice = i }).Where(x => x.Importe is > 0).Select(x => x.Indice).ToArray();
         var aplicaciones = m.Aplicaciones.Where(x => x.Importe is > 0).Select(x => new { x.CargoId, Importe = x.Importe!.Value }).ToList();
         if (aplicaciones.Count == 0)
             ModelState.AddModelError("", "Indica cuánto se aplica a al menos un cargo.");
@@ -51,7 +52,7 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
             Fecha = Hora.Utc(m.Fecha),
             Medio = m.Medio.Trim(),
             Aplicaciones = aplicaciones
-        })))
+        }), error => ErroresFormulario.ReordenarAplicaciones(error, indicesOriginales)))
         {
             Correcto($"Pago de Bs {aplicaciones.Sum(x => x.Importe):N2} registrado y aplicado. El estado de las entregas no cambia.");
             return RedirectToAction(nameof(Index), new { clienteId = m.ClienteId });
@@ -144,26 +145,43 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     }
 
     [Authorize(Policy = "pagos.administrar")]
-    public IActionResult Resolver(Guid id, Guid pedidoId) => View("Motivo", new MotivoFormViewModel
+    public async Task<IActionResult> Resolver(Guid id, Guid pedidoId)
     {
-        Id = id,
-        Titulo = "Registrar acuerdo de resolución",
-        Explicacion = "Si la seña se cancela, se anota lo que se acordó con el cliente. El sistema no devuelve ni retiene dinero por su cuenta.",
-        Volver = $"/Cobranza/Senas?pedidoId={pedidoId}"
-    });
+        var m = new ResolucionSenaViewModel { Id = id, PedidoId = pedidoId };
+        return await CompletarResolucion(m) ? View("ResolverSena", m) : NotFound();
+    }
 
     [HttpPost, Authorize(Policy = "pagos.administrar")]
-    public async Task<IActionResult> Resolver(MotivoFormViewModel m)
+    public async Task<IActionResult> Resolver(ResolucionSenaViewModel m)
     {
-        if (ModelState.IsValid && await Intentar(async () => await api.Post<object>($"senas/{m.Id}/resolver", new { Motivo = m.Motivo.Trim() })))
+        if (!await CompletarResolucion(m)) return NotFound();
+        if (ModelState.IsValid && await Intentar(async () => await api.Post<object>($"senas/{m.Id}/resolver", new
         {
-            Correcto("Acuerdo de resolución registrado.");
-            return LocalRedirect(m.Volver);
+            Motivo = m.Motivo.Trim(),
+            ImporteDevuelto = m.RegistrarDevolucion ? m.ImporteDevuelto : null,
+            FechaDevolucion = m.RegistrarDevolucion && m.FechaDevolucion is { } fecha ? Hora.Utc(fecha) : (DateTime?)null,
+            MedioDevolucion = m.RegistrarDevolucion ? m.MedioDevolucion?.Trim() : null,
+            ReferenciaDevolucion = m.RegistrarDevolucion ? m.ReferenciaDevolucion?.Trim() : null
+        })))
+        {
+            Correcto(m.RegistrarDevolucion ? "Devolución y acuerdo registrados. El tablero descuenta la salida en la fecha indicada." : "Acuerdo de resolución registrado, sin devolución de dinero.");
+            return RedirectToAction(nameof(Senas), new { pedidoId = m.PedidoId });
         }
-        return View("Motivo", m);
+        return View("ResolverSena", m);
     }
 
     // ---------- Auxiliares ----------
+
+    private async Task<bool> CompletarResolucion(ResolucionSenaViewModel m)
+    {
+        var datos = await CompletarSenas(m.PedidoId, new SenaFormViewModel());
+        var sena = datos.Senas.SingleOrDefault(x => x.Id == m.Id);
+        if (sena is null || !datos.Pagos.TryGetValue(sena.PagoId, out var pago)) return false;
+        m.Pedido = datos.Pedido;
+        m.Sena = sena;
+        m.Pago = pago;
+        return true;
+    }
 
     private async Task<Dictionary<Guid, PedidoDto>> PedidosDe(Guid clienteId) =>
         (await api.Todos<PedidoDto>("pedidos")).Where(x => x.ClienteId == clienteId).ToDictionary(x => x.Id);

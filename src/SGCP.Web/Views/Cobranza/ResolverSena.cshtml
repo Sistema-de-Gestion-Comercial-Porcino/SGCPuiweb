@@ -1,0 +1,43 @@
+@model ResolucionSenaViewModel
+@{ ViewData["Title"] = "Resolución de seña"; }
+<div class="page-head">
+    <div><span class="eyebrow">COBRANZA · SEÑAS</span><h1>Resolución de seña</h1><p>@Model.Pedido.Codigo · @Model.Pedido.Cliente</p></div>
+    <a class="button secondary" asp-action="Senas" asp-route-pedidoId="@Model.PedidoId">Volver a señas</a>
+</div>
+<section class="card">
+    <h2>@Model.Pago.ReferenciaUnica</h2>
+    <p>Recibido: <b>Bs @Model.Pago.Importe.ToString("N2")</b> · @Model.Pago.Medio · @Hora.Mostrar(Model.Pago.Fecha)</p>
+    <p>Situación: @Model.Sena.Situacion(Model.Pago)</p>
+</section>
+@if (Model.Sena.ResueltaEn is not null || Model.Pago.Anulado)
+{
+    <div class="notice">Esta seña ya tiene un acuerdo de resolución o su pago está anulado. No admite otra resolución.</div>
+}
+else
+{
+    <section class="card form-card">
+        <h2>Registrar lo acordado con el cliente</h2>
+        <p>El acuerdo cierra la resolución de esta seña. Solo registra una devolución si el dinero ya fue entregado al cliente. El sistema no realiza transferencias ni retenciones automáticas.</p>
+        <form method="post" asp-action="Resolver">
+            <div asp-validation-summary="All" class="validation" role="alert"></div>
+            <input asp-for="Id" type="hidden"/><input asp-for="PedidoId" type="hidden"/>
+            <div class="field"><label asp-for="Motivo">Acuerdo y motivo de la resolución</label><textarea asp-for="Motivo" maxlength="1000" rows="4" required></textarea><span asp-validation-for="Motivo" class="validation"></span></div>
+            @if (Model.Sena.PuedeAplicar(Model.Pago))
+            {
+                <div class="field"><label><input asp-for="RegistrarDevolucion"/> Registrar una devolución ya realizada</label></div>
+                <p class="hint">Completa los siguientes datos solo si marcas la devolución. Puede ser total o parcial, sin superar lo recibido. Si es parcial, describe en el acuerdo qué se decidió sobre el resto.</p>
+                <div class="form-grid">
+                    <div class="field"><label asp-for="ImporteDevuelto">Importe devuelto · Bs</label><input asp-for="ImporteDevuelto" type="number" min="0.01" step="0.01" max="@Model.Pago.Importe.ToString(System.Globalization.CultureInfo.InvariantCulture)"/><span asp-validation-for="ImporteDevuelto" class="validation"></span></div>
+                    <div class="field"><label asp-for="FechaDevolucion">Fecha de devolución · Bolivia</label><input asp-for="FechaDevolucion" type="datetime-local" step="1" asp-format="{0:yyyy-MM-ddTHH:mm:ss}"/><span asp-validation-for="FechaDevolucion" class="validation"></span></div>
+                    <div class="field"><label asp-for="MedioDevolucion">Medio de devolución</label><input asp-for="MedioDevolucion" maxlength="80" placeholder="Efectivo, QR, transferencia…"/><span asp-validation-for="MedioDevolucion" class="validation"></span></div>
+                    <div class="field"><label asp-for="ReferenciaDevolucion">Recibo o comprobante</label><input asp-for="ReferenciaDevolucion" maxlength="80"/><span asp-validation-for="ReferenciaDevolucion" class="validation"></span></div>
+                </div>
+            }
+            else
+            {
+                <div class="notice">Esta seña ya fue aplicada a un cargo. Aquí puedes registrar el acuerdo, pero no una devolución que altere esa aplicación.</div>
+            }
+            <div class="form-actions"><button class="button" type="submit">Registrar resolución</button></div>
+        </form>
+    </section>
+}
