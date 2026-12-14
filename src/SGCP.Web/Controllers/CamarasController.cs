@@ -86,6 +86,19 @@ public class CamarasController(CamarasApi api) : GestionControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var c = await api.Get<CamaraDto>("camaras/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la cámara «{c.Nombre}» ({c.Codigo})", "/Camaras",
+            "Una cámara que todavía guarda stock no se puede eliminar. Si tuvo existencias o lecturas de frío, queda inactiva en la papelera."));
+    }
+
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "camaras/" + m.Id, "/Camaras");
+
     private static object Cuerpo(CamaraFormViewModel m) => new
     {
         Codigo = m.Codigo.Trim(),
