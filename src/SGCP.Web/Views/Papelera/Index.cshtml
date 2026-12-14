@@ -1,0 +1,21 @@
+@model PapeleraViewModel
+@{ ViewData["Title"] = "Papelera"; ViewData["Pagina"] = Model.Datos.PaginaNumero; ViewData["TotalPaginas"] = Model.Datos.TotalPaginas; ViewData["TotalRegistros"] = Model.Datos.TotalRegistros; }
+<div class="page-head"><div><span class="eyebrow">CONSULTAS</span><h1>Papelera</h1><p>Registros eliminados que se conservan por su historial. Restaurar los devuelve a su listado; lo anulado sigue anulado.</p></div></div>
+<section class="card">
+<form method="get" class="filters">
+<label class="sr-only" for="busqueda">Buscar</label><input id="busqueda" name="busqueda" value="@Model.Busqueda" placeholder="Código, descripción o motivo…"/>
+<label class="sr-only" for="tipo">Tipo</label><select data-buscar="" id="tipo" name="tipo"><option value="">Todos los tipos</option>@foreach(var t in Model.Tipos){<option value="@t.Clave" selected="@(Model.Tipo==t.Clave)">@t.Etiqueta</option>}</select>
+<label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.TamanoPagina==n)">@n por página</option>}</select>
+<button class="button secondary" type="submit">Buscar</button><a class="text-link" asp-action="Index">Limpiar</a>
+</form>
+@if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span><h3>La papelera está vacía para esos filtros</h3></div>}else{
+<div class="table-wrap"><table>
+<thead><tr><th>Registro</th><th>Descripción</th><th>Eliminado (Bolivia)</th><th>Motivo</th><th>Acciones</th></tr></thead>
+<tbody>@foreach(var e in Model.Datos.Elementos){<tr>
+<td><span class="strong nowrap">@(string.IsNullOrEmpty(e.Codigo)?"—":e.Codigo)</span><small>@e.Etiqueta</small></td>
+<td>@e.Descripcion@if(e.Importe is decimal importe){<small>Bs @importe.ToString("N2")</small>}</td>
+<td class="nowrap">@Hora.Mostrar(e.EliminadoEn)<small>@e.EliminadoPor</small></td>
+<td>@e.Motivo</td>
+<td class="row-actions"><a class="text-link" asp-action="Restaurar" asp-route-id="@e.Id" asp-route-tipo="@e.Tipo">Restaurar</a></td>
+</tr>}</tbody>
+</table></div>}<partial name="_Paginacion" /></section>

@@ -119,6 +119,10 @@
             {
                 <a href="/Auditoria" class="@(actual == "Auditoria" ? "active" : "")"><svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg><span>Auditoría</span></a>
             }
+            @if (User.HasClaim("permiso", "registros.eliminar"))
+            {
+                <a href="/Papelera" class="@(actual == "Papelera" ? "active" : "")"><svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg><span>Papelera</span></a>
+            }
         </nav>
         <div class="sidebar-foot">
             <span><i class="status-dot"></i>Operación con conexión</span>
