@@ -221,4 +221,16 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
         return RedirectToAction(nameof(Detalle),
             new { id = m.Id });
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el pedido {p.Codigo}", "/Pedidos",
+            "Solo se elimina un pedido cancelado o cerrado: uno abierto se cancela primero, con su motivo. Queda en la papelera porque sus cargos, pagos y entrega lo nombran."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "pedidos/" + m.Id, "/Pedidos");
 }
