@@ -83,6 +83,18 @@
   lote?.addEventListener('change', () => { const u = lote.selectedOptions[0]?.dataset.unidad; if (u && unidad) unidad.value = u; formaDePesaje(); actualizarNeto(); });
   if (lote && unidad && lote.selectedOptions[0]?.dataset.unidad) unidad.value = lote.selectedOptions[0].dataset.unidad;
   formaDePesaje();
+  // El mismo texto que la API (PESAJE_CANTIDAD_INVALIDA), junto al campo y antes de enviar.
+  const avisoCantidad = document.querySelector('[data-valmsg-for="Cantidad"]');
+  function revisarCantidad() {
+    if (!cantidad || cantidad.disabled) return;
+    const valor = cantidad.value.trim().replace(',', '.');
+    const mal = valor !== '' && (!/^\d+$/.test(valor) || Number(valor) < 1);
+    const texto = mal ? 'Este lote se cuenta por unidad: escribe una cantidad entera mayor que cero (por ejemplo 5, no 5,5).' : '';
+    cantidad.setCustomValidity(texto);
+    if (avisoCantidad) avisoCantidad.textContent = texto;
+  }
+  cantidad?.addEventListener('input', revisarCantidad);
+  cantidad?.form?.addEventListener('submit', e => { revisarCantidad(); if (cantidad && !cantidad.disabled && !cantidad.checkValidity()) { e.preventDefault(); cantidad.focus(); } });
   bruto?.addEventListener('input', actualizarNeto); tara?.addEventListener('input', actualizarNeto); actualizarNeto();
   const tipo = document.getElementById('tipo-orden'), campoAnimal = document.getElementById('campo-animal');
   function mostrarAnimal() { if (tipo && campoAnimal) campoAnimal.hidden = tipo.value !== 'FAENEO'; }
