@@ -7,7 +7,10 @@
 </div>
 </div>
 <section class="card">
-<div class="table-wrap">
+@if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span>
+<h3>Todavía no hay cámaras</h3>
+<p>Registra la primera cámara para elegirla al confirmar la entrada de un lote o al anotar el control de frío.</p>
+@if(admin){<a class="button" asp-action="Formulario">+ Crear la primera cámara</a>}</div>}else{<div class="table-wrap">
 <table>
 <thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Rango</th><th>Capacidad</th><th>Ocupación</th><th>Estado</th></tr></thead>
 <tbody>@foreach(var c in Model.Datos.Elementos){<tr>
@@ -21,5 +24,5 @@
 <td><span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Activa":"Inactiva")</span></td>
 </tr>}</tbody>
 </table>
-</div>
+</div>}
 <partial name="_Paginacion"/></section>
