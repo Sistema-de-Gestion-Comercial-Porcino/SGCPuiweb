@@ -96,4 +96,18 @@ public class SeguimientosController(CobranzaApi api) : GestionControllerBase
         m.Saldo = (await api.Get<SaldosDto>($"saldos?pedidoId={m.Seguimiento.PedidoId}")).Total;
         return m;
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var s = (await api.Todos<SeguimientoCobroDto>("seguimientos-cobro")).FirstOrDefault(x => x.Id == id);
+        if (s is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el seguimiento de cobro del pedido {s.Pedido}", "/Seguimientos",
+            "Un seguimiento sin gestiones se borra definitivamente. Uno con gestiones solo se elimina cerrado, y queda en la papelera."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "seguimientos-cobro/" + m.Id, "/Seguimientos");
 }
