@@ -59,4 +59,16 @@ public class ProductosController(CatalogoApi api) : GestionControllerBase
         });
     }
     [HttpPost, Authorize(Policy = "catalogo.administrar")] public async Task<IActionResult> Estado(ConfirmacionViewModel m) { if (!await Intentar(async () => await api.Post<object>($"productos/{m.Id}/estado", new { activo = m.Valor == "true" }))) return View("Confirmacion", m); Correcto("Estado del producto actualizado."); return RedirectToAction(nameof(Index)); }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var p = await api.Get<ProductoDto>("productos/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el producto «{p.Nombre}»", "/Productos",
+            "Un producto con existencia física o en pedidos abiertos no se puede eliminar."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "productos/" + m.Id, "/Productos");
 }
