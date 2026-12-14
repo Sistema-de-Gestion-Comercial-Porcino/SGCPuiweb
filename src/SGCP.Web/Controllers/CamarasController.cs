@@ -17,7 +17,22 @@ public class CamarasController(CamarasApi api) : GestionControllerBase
     });
 
     [Authorize(Policy = "inventario.administrar")]
-    public IActionResult Formulario() => View(new CamaraFormViewModel());
+    public async Task<IActionResult> Formulario(Guid? id)
+    {
+        if (id is null)
+            return View(new CamaraFormViewModel());
+        var c = await api.Get<CamaraDto>("camaras/" + id);
+        return View(new CamaraFormViewModel
+        {
+            Id = c.Id,
+            Codigo = c.Codigo,
+            Nombre = c.Nombre,
+            Tipo = c.Tipo,
+            CapacidadKg = c.CapacidadKg,
+            TemperaturaMinima = c.TemperaturaMinima,
+            TemperaturaMaxima = c.TemperaturaMaxima
+        });
+    }
 
     [HttpPost, Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Formulario(CamaraFormViewModel m)
@@ -27,10 +42,17 @@ public class CamarasController(CamarasApi api) : GestionControllerBase
                 "Indica la temperatura mínima y la máxima.");
         if (!ModelState.IsValid)
             return View(m);
-        var error = await IntentarConCodigo(async () => await api.Post<CreadoDto>("camaras", Cuerpo(m)));
+        // Al editar, si la capacidad baja de lo ocupado la API responde CAMARA_CAPACIDAD_MENOR_A_OCUPADO en el campo capacidad.
+        var error = await IntentarConCodigo(async () =>
+        {
+            if (m.Id is null)
+                await api.Post<CreadoDto>("camaras", Cuerpo(m));
+            else
+                await api.Put<CreadoDto>("camaras/" + m.Id, Cuerpo(m));
+        });
         if (error is null)
         {
-            Correcto($"Cámara «{m.Nombre.Trim()}» registrada.");
+            Correcto(m.Id is null ? $"Cámara «{m.Nombre.Trim()}» registrada." : $"Cámara «{m.Nombre.Trim()}» actualizada.");
             return RedirectToAction(nameof(Index));
         }
         ErrorEnCampo(error);
