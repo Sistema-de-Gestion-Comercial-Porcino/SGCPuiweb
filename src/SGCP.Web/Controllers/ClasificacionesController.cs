@@ -52,4 +52,16 @@ public class ClasificacionesController(CatalogoApi api) : GestionControllerBase
         });
     }
     [HttpPost] public async Task<IActionResult> Estado(ConfirmacionViewModel m) { if (!await Intentar(async () => await api.Post<object>($"clasificaciones/{m.Id}/estado", new { activo = m.Valor == "true" }))) return View("Confirmacion", m); Correcto("Estado actualizado."); return RedirectToAction(nameof(Index)); }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var c = await api.Get<ClasificacionDto>("clasificaciones/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la clasificación «{c.Nombre}»", "/Clasificaciones",
+            "Una clasificación con productos vigentes no se puede eliminar: elimina o mueve primero sus productos."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "clasificaciones/" + m.Id, "/Clasificaciones");
 }
