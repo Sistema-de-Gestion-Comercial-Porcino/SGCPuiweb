@@ -587,3 +587,4 @@ ul.plain small { display: block; }
 .buscador-lista [role="option"] { cursor: pointer; }
 .buscador-lista [role="option"]:hover, .buscador-lista .activo { color: var(--green-dark); background: var(--sage-soft); }
 select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
+.ocupacion{height:8px;border-radius:4px;background:#e8ece4;overflow:hidden;min-width:120px;margin-bottom:4px}.ocupacion span{display:block;height:100%;background:#4f8a5b}.ocupacion.alta span{background:#c58c4c}.ocupacion.llena span{background:#a83a38}.camaras-ocupacion{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px}.camaras-ocupacion .card{padding:12px 14px;margin:0}.sugerencias{margin:6px 0 0;padding-left:18px;font-size:13px}

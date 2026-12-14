@@ -1,0 +1,25 @@
+@model ListaViewModel<CamaraDto>
+@{ViewData["Title"]="Cámaras";ViewData["Pagina"]=Model.Datos.PaginaNumero;ViewData["TotalPaginas"]=Model.Datos.TotalPaginas;ViewData["TotalRegistros"]=Model.Datos.TotalRegistros;var admin=User.HasClaim("permiso","inventario.administrar");}
+<div class="page-head">
+<div><span class="eyebrow">ALMACÉN · CÁMARAS</span>
+<h1>Cámaras y lugares de almacén</h1>
+<p>Capacidad en kg y rango de temperatura de cada cámara. Los lotes por unidad no ocupan kg y se cuentan aparte.</p>
+</div>
+</div>
+<section class="card">
+<div class="table-wrap">
+<table>
+<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Rango</th><th>Capacidad</th><th>Ocupación</th><th>Estado</th></tr></thead>
+<tbody>@foreach(var c in Model.Datos.Elementos){<tr>
+<td class="strong">@c.Codigo</td>
+<td>@c.Nombre</td>
+<td>@c.TipoTexto</td>
+<td>@c.Rango</td>
+<td>@c.CapacidadKg.ToString("#,##0.###") kg</td>
+<td><div class="ocupacion @(c.Porcentaje>=90?"llena":c.Porcentaje>=70?"alta":"")" role="img" aria-label="Ocupada al @c.Porcentaje.ToString("0.#") %"><span style="width:@(Math.Min(100,c.Porcentaje).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+<small>@c.KgOcupados.ToString("#,##0.###") kg · @c.Porcentaje.ToString("0.#") % · @c.KgLibres.ToString("#,##0.###") kg libres@(c.Unidades>0?$" · {c.Unidades:0} unidades":"")</small></td>
+<td><span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Activa":"Inactiva")</span></td>
+</tr>}</tbody>
+</table>
+</div>
+<partial name="_Paginacion"/></section>
