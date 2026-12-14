@@ -1,0 +1,7 @@
+@* Botón «Eliminar» de una fila o ficha. Solo lo ve quien tiene registros.eliminar (superadministrador y propietario).
+   Modelo: la URL de la confirmación, por ejemplo /Productos/Eliminar/{id}. *@
+@model string
+@if (User.HasClaim("permiso", "registros.eliminar"))
+{
+    <a class="danger-text" href="@Model">Eliminar</a>
+}
