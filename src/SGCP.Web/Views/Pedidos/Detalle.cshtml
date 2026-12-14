@@ -5,7 +5,7 @@
 </h1>
 <p>@p.Cliente · Origen <a href="/Cotizaciones/Detalle/@p.CotizacionId">@p.Cotizacion aceptada</a>
 </p>
-</div><a class="button secondary" href="/Pedidos">Volver al listado</a>
+</div><div class="actions">@if(p.EstadoComercial is "CANCELADO" or "CERRADO"&&User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Pedidos/Eliminar/@p.Id">Eliminar pedido</a>}<a class="button secondary" href="/Pedidos">Volver al listado</a></div>
 </div>
 <section class="card">
 <div class="table-wrap">
