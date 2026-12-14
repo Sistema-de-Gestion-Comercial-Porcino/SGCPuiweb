@@ -57,4 +57,16 @@ public class ClientesController(ClientesApi api) : GestionControllerBase
         });
     }
     [HttpPost, Authorize(Policy = "clientes.administrar")] public async Task<IActionResult> Estado(ConfirmacionViewModel m) { if (!await Intentar(async () => await api.Post<object>($"clientes/{m.Id}/" + (m.Valor == "true" ? "activar" : "desactivar")))) return View("Confirmacion", m); Correcto("Estado del cliente actualizado."); return RedirectToAction(nameof(Index)); }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var c = await api.Get<ClienteDto>("clientes/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el cliente «{c.Nombre}»", "/Clientes",
+            "Un cliente con pedidos abiertos, cotizaciones pendientes o saldo no se puede eliminar. Si tiene historial, sus cuentas de comprador se deshabilitan."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "clientes/" + m.Id, "/Clientes");
 }
