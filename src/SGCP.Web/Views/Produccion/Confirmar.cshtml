@@ -1,5 +1,8 @@
 @model ConfirmarProduccionViewModel
-@{ViewData["Title"]="Resultados de la orden";}
+@{ViewData["Title"]="Resultados de la orden";
+// Mismo filtro que al planificar: un faeneo produce carne fresca y una fabricación, derivados.
+var familia=Model.Tipo=="FAENEO"?"CARNE_FRESCA":"DERIVADO";
+var productos=Model.Productos.Where(x=>x.Clasificacion.Familia==familia).ToList();}
 <div class="page-head">
 <div><span class="eyebrow">@(Model.Tipo=="FAENEO"?"FAENEO":"FABRICACIÓN") · @Model.Codigo</span>
 <h1>Registrar resultados</h1>
@@ -9,13 +12,14 @@
 <section class="card">
 <form method="post">
 <div asp-validation-summary="All" class="validation" role="alert"></div><input asp-for="OrdenId" type="hidden"/><input asp-for="Codigo" type="hidden"/><input asp-for="Tipo" type="hidden"/>
-<div class="section-heading"><h2>Productos resultantes</h2><button type="button" class="button secondary small" data-agregar-fila="resultados">+ Agregar producto</button></div>
+@if(productos.Count==0){<div class="notice danger" role="status">No hay productos de @(familia=="CARNE_FRESCA"?"carne fresca":"derivados") activos. Créalos en Productos. <a asp-controller="Productos" asp-action="Index">Ir a Productos</a></div>}
+<div class="section-heading"><h2>Productos resultantes <small class="muted">(solo @(familia=="CARNE_FRESCA"?"carne fresca":"derivados"))</small></h2><button type="button" class="button secondary small" data-agregar-fila="resultados">+ Agregar producto</button></div>
 <div class="table-wrap">
 <table class="detail-editor">
 <thead><tr><th>Producto</th><th>Código de lote</th><th>Vencimiento · Bolivia</th><th></th></tr></thead>
 <tbody id="resultados" data-filas="Resultados">
 @for(var i=0;i<Model.Resultados.Count;i++){<tr>
-<td><select data-buscar="" name="Resultados[@i].ProductoId" data-prop="ProductoId" aria-label="Producto resultante" required><option value="">Seleccionar…</option>@foreach(var p in Model.Productos){<option value="@p.Id" selected="@(Model.Resultados[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
+<td><select data-buscar="" name="Resultados[@i].ProductoId" data-prop="ProductoId" aria-label="Producto resultante" required><option value="">Seleccionar…</option>@foreach(var p in productos){<option value="@p.Id" selected="@(Model.Resultados[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
 <td><input name="Resultados[@i].CodigoLote" data-prop="CodigoLote" value="@Model.Resultados[i].CodigoLote" maxlength="80" aria-label="Código de lote" required/></td>
 <td><input name="Resultados[@i].Vencimiento" data-prop="Vencimiento" type="datetime-local" value="@Model.Resultados[i].Vencimiento.ToString("yyyy-MM-ddTHH:mm",CultureInfo.InvariantCulture)" aria-label="Vencimiento" required/></td>
 <td><button type="button" class="remove-row" aria-label="Quitar fila">×</button></td>
