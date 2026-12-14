@@ -92,4 +92,19 @@ public class FrioController(FrioApi api) : GestionControllerBase
     /// </summary>
     private async Task<List<(EntregaDto Entrega, string Texto)>> Entregas() => (await api.Todos<EntregaDto>("entregas"))
         .Select(e => (e, string.IsNullOrEmpty(e.PedidoCodigo) ? $"Entrega prevista {Hora.Mostrar(e.FechaPrevista)}" : $"{e.PedidoCodigo} · {e.Cliente}")).ToList();
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var c = (await api.Todos<ControlFrioDto>("controles-frio")).FirstOrDefault(x => x.Id == id);
+        if (c is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el control de frío de {c.Ubicacion} ({Hora.Mostrar(c.Fecha)})", "/Frio",
+            c.Evaluacion == "RECHAZADO" ? "Este control rechazó y bloqueó lotes: queda en la papelera y los lotes siguen bloqueados hasta que se revisen."
+                : "Un control apto u observado no bloqueó nada y se borra definitivamente."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "controles-frio/" + m.Id, "/Frio");
 }

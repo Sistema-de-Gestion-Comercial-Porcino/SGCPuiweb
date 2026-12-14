@@ -19,7 +19,7 @@
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,x.ResponsableId)</td>
 <td>@Hora.Mostrar(x.Fecha)</td>
 <td>@if(x.Anulada){<span class="badge danger">Anulada</span><small>@x.MotivoAnulacion</small>}else{<span class="badge">Vigente</span>}</td>
-<td class="row-actions">@if(!x.Anulada){<a class="danger-text" asp-action="Anular" asp-route-id="@x.Id">Anular</a>}</td>
+<td class="row-actions">@if(!x.Anulada){<a class="danger-text" asp-action="Anular" asp-route-id="@x.Id">Anular</a>}<partial name="_BotonEliminar" model="@($"/Almacen/EliminarEntrada/{x.Id}")"/></td>
 </tr>}</tbody>
 </table>
 </div>}

@@ -5,7 +5,7 @@
 <h1>@o.Codigo <span class="badge @(o.Estado=="ANULADA"||o.Estado=="BLOQUEADA"?"danger":o.Estado=="CONFIRMADA"?"":"muted-badge")">@o.Estado.Replace('_',' ')</span></h1>
 <p>Responsable: @SGCP.Web.Services.Nombres.Responsable(Model.Nombres,o.ResponsableId)@if(Model.Animal is not null){<text> · Animal <a href="/Sanidad/Detalle/@Model.Animal.Id">@Model.Animal.Identificacion</a></text>}</p>
 </div>
-<a class="button secondary" asp-action="Index">Volver al listado</a>
+<div class="actions">@if(o.Estado!="EN_PROCESO"&&User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Produccion/Eliminar/@o.Id">Eliminar orden</a>}<a class="button secondary" asp-action="Index">Volver al listado</a></div>
 </div>
 <section class="card">
 <dl class="facts">

@@ -198,4 +198,16 @@ public class ProduccionController(ProduccionApi api) : GestionControllerBase
         m.Existencias = (await api.Todos<ExistenciaDto>("existencias")).Where(x => x.Disponible > 0).ToList();
         return m;
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var o = (await api.Get<OrdenDetalleDto>("ordenes-produccion/" + id)).Orden;
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la orden {o.Codigo}", "/Produccion",
+            "Una orden en proceso no se puede eliminar: confírmala o anúlala primero. Una planificada o anulada sin consumos se borra con sus previsiones; una confirmada queda en la papelera y sus lotes conservan la trazabilidad."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "ordenes-produccion/" + m.Id, "/Produccion");
 }

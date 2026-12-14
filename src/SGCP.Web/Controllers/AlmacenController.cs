@@ -343,4 +343,75 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         m.Productos = await Nombres.Productos(api);
         return m;
     }
+
+    /// <summary>Confirmación de la eliminación de un lote (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarLote(Guid id)
+    {
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == id);
+        if (lote is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el lote {lote.Codigo}", "/Almacen/Existencias",
+            "Un lote con stock o con reservas activas no se puede eliminar. Si ya tuvo existencia (ahora en cero), queda en la papelera con su trazabilidad.");
+        m.Accion = nameof(EliminarLote);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del lote en la API y vuelve a Existencias con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarLote(ConfirmacionViewModel m) => EliminarRegistro(api, m, "lotes/" + m.Id, "/Almacen/Existencias");
+
+    /// <summary>Confirmación de la eliminación de un pesaje (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarPesaje(Guid id)
+    {
+        var pesaje = (await api.Todos<PesajeDto>("pesajes")).FirstOrDefault(x => x.Id == id);
+        if (pesaje is null)
+            return NotFound();
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == pesaje.LoteId);
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el pesaje de {pesaje.Neto:0.###} {pesaje.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Pesajes",
+            "Un pesaje con su entrada física vigente no se puede eliminar: anula primero la entrada. Sin entrada, se borra y el lote se puede volver a pesar.");
+        m.Accion = nameof(EliminarPesaje);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del pesaje en la API y vuelve a Pesajes con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarPesaje(ConfirmacionViewModel m) => EliminarRegistro(api, m, "pesajes/" + m.Id, "/Almacen/Pesajes");
+
+    /// <summary>Confirmación de la eliminación de una entrada de inventario (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarEntrada(Guid id)
+    {
+        var entrada = (await api.Todos<EntradaInventarioDto>("entradas-inventario")).FirstOrDefault(x => x.Id == id);
+        if (entrada is null)
+            return NotFound();
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == entrada.LoteId);
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"la entrada de {entrada.Cantidad:0.###} {lote?.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Entradas",
+            entrada.Anulada ? "La entrada ya está anulada; queda en la papelera porque su movimiento de stock la nombra."
+                : "La entrada se anula con este motivo (su cantidad sale de la existencia) y queda en la papelera. No se puede si su stock ya se reservó, consumió o despachó.");
+        m.Accion = nameof(EliminarEntrada);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la entrada en la API y vuelve a Entradas con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarEntrada(ConfirmacionViewModel m) => EliminarRegistro(api, m, "entradas-inventario/" + m.Id, "/Almacen/Entradas");
+
+    /// <summary>Confirmación de la eliminación de una reserva. Valor lleva el pedido para volver a su fila.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarReserva(Guid id, Guid pedidoId)
+    {
+        var reserva = (await api.Todos<ReservaDto>("reservas")).FirstOrDefault(x => x.Id == id);
+        if (reserva is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"la reserva de {reserva.Cantidad:0.###}", $"/Almacen/Pedidos#pedido-{pedidoId}",
+            reserva.Estado == "ACTIVA" ? "La reserva se libera con este motivo (la cantidad vuelve a estar disponible y el pedido queda pendiente de preparación) y queda en la papelera."
+                : "Una reserva ya despachada no se puede eliminar. Una liberada queda en la papelera.");
+        m.Accion = nameof(EliminarReserva);
+        m.Valor = pedidoId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la reserva en la API y vuelve al pedido en Pedidos por preparar.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarReserva(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var pedido)
+        ? EliminarRegistro(api, m, "reservas/" + m.Id, $"/Almacen/Pedidos#pedido-{pedido}")
+        : Task.FromResult<IActionResult>(BadRequest());
 }

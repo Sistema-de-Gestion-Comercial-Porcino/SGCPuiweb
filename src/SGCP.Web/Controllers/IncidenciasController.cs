@@ -51,4 +51,18 @@ public class IncidenciasController(InventarioApi api) : GestionControllerBase
         Correcto("Incidencia resuelta. El animal o lote sigue bloqueado.");
         return RedirectToAction(nameof(Index));
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var i = (await api.Todos<IncidenciaDto>("incidencias")).FirstOrDefault(x => x.Id == id);
+        if (i is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la incidencia del {Hora.Mostrar(i.Fecha)}", "/Incidencias?estado=resueltas",
+            "Una incidencia abierta no se puede eliminar: resuélvela primero con lo que se decidió. Una resuelta queda en la papelera, porque explica el bloqueo de su animal o lote."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "incidencias/" + m.Id, "/Incidencias?estado=resueltas");
 }
