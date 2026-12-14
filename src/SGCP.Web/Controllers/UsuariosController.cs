@@ -91,4 +91,17 @@ public class UsuariosController(UsuariosApi api) : GestionControllerBase
         });
     }
     [HttpPost, Authorize(Policy = "usuarios.administrar")] public async Task<IActionResult> Estado(ConfirmacionViewModel m) { if (!await Intentar(async () => await api.Post<object>($"usuarios/{m.Id}/estado", new { estado = m.Valor }))) return View("Confirmacion", m); Correcto("Estado de usuario actualizado."); return RedirectToAction(nameof(Index)); }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var u = await api.Get<UsuarioDto>("usuarios/" + id);
+        if (!AccesoPerfiles.PuedeGestionar(User, u)) return Forbid();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la cuenta «{u.Login}» ({u.Nombre})", "/Usuarios",
+            "Si nunca inició sesión ni tiene operaciones, se borra. Si no, queda deshabilitada y se cierran sus sesiones. No se elimina tu propia cuenta ni el último superadministrador."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "usuarios/" + m.Id, "/Usuarios");
 }
