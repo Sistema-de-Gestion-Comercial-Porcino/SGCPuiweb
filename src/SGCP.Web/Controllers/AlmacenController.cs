@@ -376,4 +376,22 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     /// <summary>Llama al DELETE del pesaje en la API y vuelve a Pesajes con el resultado.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> EliminarPesaje(ConfirmacionViewModel m) => EliminarRegistro(api, m, "pesajes/" + m.Id, "/Almacen/Pesajes");
+
+    /// <summary>Confirmación de la eliminación de una entrada de inventario (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarEntrada(Guid id)
+    {
+        var entrada = (await api.Todos<EntradaInventarioDto>("entradas-inventario")).FirstOrDefault(x => x.Id == id);
+        if (entrada is null)
+            return NotFound();
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == entrada.LoteId);
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"la entrada de {entrada.Cantidad:0.###} {lote?.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Entradas",
+            entrada.Anulada ? "La entrada ya está anulada; queda en la papelera porque su movimiento de stock la nombra."
+                : "La entrada se anula con este motivo (su cantidad sale de la existencia) y queda en la papelera. No se puede si su stock ya se reservó, consumió o despachó.");
+        m.Accion = nameof(EliminarEntrada);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la entrada en la API y vuelve a Entradas con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarEntrada(ConfirmacionViewModel m) => EliminarRegistro(api, m, "entradas-inventario/" + m.Id, "/Almacen/Entradas");
 }
