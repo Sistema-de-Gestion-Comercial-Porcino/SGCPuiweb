@@ -69,6 +69,20 @@ public class TransportesController(RepartoApi api) : GestionControllerBase
             TempData["Error"] = string.Join(" ", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
         return RedirectToAction(nameof(Index));
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var t = (await api.Todos<TransporteDto>("transportes")).FirstOrDefault(x => x.Id == id);
+        if (t is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el transporte {t.Codigo} ({t.Placa})", "/Transportes",
+            "Un transporte que está en una ruta en reparto no se puede eliminar. Si ya tuvo rutas, queda inactivo en la papelera."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "transportes/" + m.Id, "/Transportes");
 }
 
 /// <summary>RF-08 · rutas: transporte, responsable y entregas a domicilio.</summary>
