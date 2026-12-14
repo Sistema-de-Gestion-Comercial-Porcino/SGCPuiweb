@@ -4,10 +4,45 @@ using System.Text.Json;
 using SGCP.Web.Models.Dtos;
 namespace SGCP.Web.Services;
 
+public record DetalleErrorApi(string Campo, string? Valor, string Motivo);
+
 public class ApiException(int estado,
         string codigo,
-        string mensaje) : Exception(mensaje)
-{ public int Estado { get; } = estado; public string Codigo { get; } = codigo; }
+        string mensaje,
+        IReadOnlyList<DetalleErrorApi>? detalles = null) : Exception(mensaje)
+{
+    public int Estado { get; } = estado;
+    public string Codigo { get; } = codigo;
+    public IReadOnlyList<DetalleErrorApi> Detalles { get; } = detalles ?? [];
+
+    public static ApiException DesdeRespuesta(int estado, string texto, string mensajePorDefecto = "No se pudo completar la operación.")
+    {
+        string codigo = "ERROR", mensaje = mensajePorDefecto;
+        List<DetalleErrorApi> detalles = [];
+        try
+        {
+            using var j = JsonDocument.Parse(texto);
+            var r = j.RootElement;
+            if (r.ValueKind == JsonValueKind.Object)
+            {
+                if (r.TryGetProperty("codigo", out var c) && c.ValueKind == JsonValueKind.String) codigo = c.GetString() ?? codigo;
+                if (r.TryGetProperty("mensaje", out var m) && m.ValueKind == JsonValueKind.String) mensaje = m.GetString() ?? mensaje;
+                if (r.TryGetProperty("detalles", out var lista) && lista.ValueKind == JsonValueKind.Array)
+                    foreach (var item in lista.EnumerateArray())
+                    {
+                        if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("campo", out var campo) || campo.ValueKind != JsonValueKind.String) continue;
+                        var motivo = item.TryGetProperty("motivo", out var mt) && mt.ValueKind == JsonValueKind.String ? mt.GetString() : null;
+                        if (motivo is null && item.TryGetProperty("mensajes", out var mensajes) && mensajes.ValueKind == JsonValueKind.Array)
+                            motivo = string.Join(" ", mensajes.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()));
+                        string? valor = item.TryGetProperty("valor", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                        detalles.Add(new(campo.GetString() ?? "", valor, motivo ?? mensaje));
+                    }
+            }
+        }
+        catch (JsonException) { }
+        return new(estado, codigo, mensaje, detalles);
+    }
+}
 public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
 {
     /// <summary>Para clientes que necesitan algo distinto de JSON, como descargar una evidencia.</summary>
@@ -41,12 +76,7 @@ public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
             var texto = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode)
             {
-                string codigo = "ERROR", mensaje = "No se pudo completar la operación.";
-                try
-                { using var j = JsonDocument.Parse(texto); codigo = j.RootElement.GetProperty("codigo").GetString() ?? codigo; mensaje = j.RootElement.GetProperty("mensaje").GetString() ?? mensaje; }
-                catch (JsonException) { }
-                catch (KeyNotFoundException) { }
-                throw new ApiException((int)res.StatusCode, codigo, mensaje);
+                throw ApiException.DesdeRespuesta((int)res.StatusCode, texto);
             }
             return string.IsNullOrWhiteSpace(texto) ? default! : JsonSerializer.Deserialize<T>(texto, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         }
@@ -69,12 +99,7 @@ public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
         {
             if (!res.IsSuccessStatusCode)
             {
-                string codigo = "ERROR", mensaje = "No se pudo generar el archivo.";
-                try
-                { using var j = JsonDocument.Parse(await res.Content.ReadAsStringAsync()); codigo = j.RootElement.GetProperty("codigo").GetString() ?? codigo; mensaje = j.RootElement.GetProperty("mensaje").GetString() ?? mensaje; }
-                catch (JsonException) { }
-                catch (KeyNotFoundException) { }
-                throw new ApiException((int)res.StatusCode, codigo, mensaje);
+                throw ApiException.DesdeRespuesta((int)res.StatusCode, await res.Content.ReadAsStringAsync(), "No se pudo generar el archivo.");
             }
             var nombre = res.Content.Headers.ContentDisposition?.FileNameStar ?? res.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? nombrePorDefecto;
             return (await res.Content.ReadAsByteArrayAsync(), res.Content.Headers.ContentType?.MediaType ?? "application/octet-stream", nombre);
