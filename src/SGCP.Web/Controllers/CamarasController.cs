@@ -59,6 +59,33 @@ public class CamarasController(CamarasApi api) : GestionControllerBase
         return View(m);
     }
 
+    /// <summary>Confirmación para activar o desactivar. Una cámara con stock no se desactiva (CAMARA_CON_STOCK).</summary>
+    [Authorize(Policy = "inventario.administrar")]
+    public async Task<IActionResult> Estado(Guid id, string valor)
+    {
+        var c = await api.Get<CamaraDto>("camaras/" + id);
+        var activar = valor == "true";
+        return View("Confirmacion", new ConfirmacionViewModel
+        {
+            Id = id,
+            Valor = valor,
+            Titulo = activar ? "Activar cámara" : "Desactivar cámara",
+            Mensaje = activar
+                ? $"«{c.Nombre}» ({c.Codigo}) vuelve a aparecer al confirmar entradas y al registrar el frío."
+                : $"«{c.Nombre}» ({c.Codigo}) deja de recibir lotes. Solo se puede desactivar si ya no guarda stock; su historial se conserva.",
+            Volver = "/Camaras"
+        });
+    }
+
+    [HttpPost, Authorize(Policy = "inventario.administrar")]
+    public async Task<IActionResult> Estado(ConfirmacionViewModel m)
+    {
+        if (!await Intentar(async () => await api.Post<object>($"camaras/{m.Id}/estado", new { Activo = m.Valor == "true" })))
+            return View("Confirmacion", m);
+        Correcto(m.Valor == "true" ? "Cámara activada." : "Cámara desactivada. Su historial se conserva.");
+        return RedirectToAction(nameof(Index));
+    }
+
     private static object Cuerpo(CamaraFormViewModel m) => new
     {
         Codigo = m.Codigo.Trim(),

@@ -27,7 +27,7 @@ else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-ma
 <td><div class="ocupacion @(c.Porcentaje>=90?"llena":c.Porcentaje>=70?"alta":"")" role="img" aria-label="Ocupada al @c.Porcentaje.ToString("0.#") %"><span style="width:@(Math.Min(100,c.Porcentaje).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
 <small>@c.KgOcupados.ToString("#,##0.###") kg · @c.Porcentaje.ToString("0.#") % · @c.KgLibres.ToString("#,##0.###") kg libres@(c.Unidades>0?$" · {c.Unidades:0} unidades":"")</small></td>
 <td><span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Activa":"Inactiva")</span></td>
-<td class="row-actions">@if(admin){<a class="text-link" asp-action="Formulario" asp-route-id="@c.Id">Editar</a>}</td>
+<td class="row-actions">@if(admin){<a class="text-link" asp-action="Formulario" asp-route-id="@c.Id">Editar</a><a class="text-link" asp-action="Estado" asp-route-id="@c.Id" asp-route-valor="@((!c.Activa).ToString().ToLowerInvariant())">@(c.Activa?"Desactivar":"Activar")</a>}</td>
 </tr>}</tbody>
 </table>
 </div>}
