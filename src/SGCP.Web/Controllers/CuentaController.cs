@@ -31,7 +31,7 @@ public class CuentaController(AutenticacionApi api) : GestionControllerBase
             return !string.IsNullOrEmpty(m.ReturnUrl)
                 && Url.IsLocalUrl(m.ReturnUrl) ? LocalRedirect(m.ReturnUrl) : RedirectToAction("Index", "Inicio");
         }
-        catch (ApiException e) { ModelState.AddModelError("", e.Message); m.Clave = ""; return View(m); }
+        catch (ApiException e) { ErroresFormulario.Agregar(ModelState, e); m.Clave = ""; ModelState.Remove(nameof(m.Clave)); return View(m); }
     }
     [HttpGet] public IActionResult Registro() => View(new RegistroViewModel());
     [HttpPost]
