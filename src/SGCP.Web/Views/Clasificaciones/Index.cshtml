@@ -32,7 +32,7 @@
 <td>@x.Familia.Replace('_',' ')</td>
 <td><span class="badge">@(x.Activo?"Activo":"Inactivo")</span>
 </td>
-<td class="row-actions"><a asp-action="Formulario" asp-route-id="@x.Id">Editar</a><a asp-action="Estado" asp-route-id="@x.Id" asp-route-valor="@((!x.Activo).ToString().ToLowerInvariant())">@(x.Activo?"Desactivar":"Activar")</a>
+<td class="row-actions"><a asp-action="Formulario" asp-route-id="@x.Id">Editar</a><a asp-action="Estado" asp-route-id="@x.Id" asp-route-valor="@((!x.Activo).ToString().ToLowerInvariant())">@(x.Activo?"Desactivar":"Activar")</a><partial name="_BotonEliminar" model="@($"/Clasificaciones/Eliminar/{x.Id}")"/>
 </td>
 </tr>}</tbody>
 </table>
