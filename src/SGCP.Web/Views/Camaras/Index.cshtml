@@ -7,7 +7,11 @@
 </div>
 </div>
 <section class="card">
-@if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span>
+<form method="get" class="filters">
+<div class="search-field"><label for="busqueda" class="sr-only">Buscar cámara</label><input id="busqueda" name="busqueda" value="@Model.Busqueda" placeholder="Buscar por código o nombre…"/></div><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Buscar</button><a asp-action="Index" class="text-link">Limpiar</a>
+</form>
+@if(Model.Datos.Elementos.Count==0&&Model.Busqueda!=""){<div class="empty"><span class="empty-mark">⌕</span><h3>Sin resultados para «@Model.Busqueda»</h3><p>Prueba con otra parte del código o del nombre.</p></div>}
+else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span>
 <h3>Todavía no hay cámaras</h3>
 <p>Registra la primera cámara para elegirla al confirmar la entrada de un lote o al anotar el control de frío.</p>
 @if(admin){<a class="button" asp-action="Formulario">+ Crear la primera cámara</a>}</div>}else{<div class="table-wrap">

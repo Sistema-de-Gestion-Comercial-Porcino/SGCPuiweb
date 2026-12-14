@@ -9,8 +9,10 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "inventario.consultar")]
 public class CamarasController(CamarasApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20) => View(new ListaViewModel<CamaraDto>
+    /// <summary>Listado con búsqueda por código o nombre (la API no distingue mayúsculas ni tildes).</summary>
+    public async Task<IActionResult> Index(string? busqueda, int pagina = 1, int tamanoPagina = 20) => View(new ListaViewModel<CamaraDto>
     {
-        Datos = await api.Get<Pagina<CamaraDto>>($"camaras?pagina={pagina}&tamanoPagina={tamanoPagina}")
+        Busqueda = busqueda ?? "",
+        Datos = await api.Get<Pagina<CamaraDto>>(Query("camaras", busqueda, null, null, pagina, tamanoPagina))
     });
 }
