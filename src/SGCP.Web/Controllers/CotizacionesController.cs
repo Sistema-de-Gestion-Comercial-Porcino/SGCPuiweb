@@ -178,4 +178,16 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         return RedirectToAction(nameof(Formulario),
             new { id });
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var c = await api.Get<CotizacionDto>("cotizaciones/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la cotización {c.Codigo}", "/Cotizaciones",
+            "Una cotización con un pedido vigente no se puede eliminar: cancela primero el pedido. Un borrador se borra con sus productos; una ya presentada o respondida queda en la papelera."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "cotizaciones/" + m.Id, "/Cotizaciones");
 }
