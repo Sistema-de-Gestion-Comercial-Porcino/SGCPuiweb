@@ -20,7 +20,7 @@
 <td>@t.Conservacion</td>
 <td><span class="badge @(t.Activo?"":"muted-badge")">@(t.Activo?"Activo":"Inactivo")</span></td>
 <td class="row-actions"><a class="text-link" asp-action="Formulario" asp-route-id="@t.Id">Editar</a>
-<form method="post" asp-action="Estado"><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="activo" value="@((!t.Activo).ToString().ToLowerInvariant())"/><button class="text-button" type="submit">@(t.Activo?"Desactivar":"Activar")</button></form></td>
+<form method="post" asp-action="Estado"><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="activo" value="@((!t.Activo).ToString().ToLowerInvariant())"/><button class="text-button" type="submit">@(t.Activo?"Desactivar":"Activar")</button></form><partial name="_BotonEliminar" model="@($"/Transportes/Eliminar/{t.Id}")"/></td>
 </tr>}</tbody>
 </table>
 </div>}
