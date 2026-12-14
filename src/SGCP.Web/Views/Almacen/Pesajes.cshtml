@@ -14,9 +14,15 @@
 <tbody>@foreach(var x in Model.Datos.Elementos){var lote=Model.Lotes.GetValueOrDefault(x.LoteId);<tr>
 <td class="strong">@(lote?.Codigo??"—")</td>
 <td>@(Model.Productos.TryGetValue(x.ProductoId,out var p)?p.Nombre:"—")</td>
+@if(x.Unidad=="unidad"){
+<td class="muted" title="Lote por unidad: se cuenta, no se pesa">—</td>
+<td class="muted">—</td>
+<td class="strong">@x.Neto.ToString("0") @(x.Neto==1?"unidad":"unidades")</td>
+}else{
 <td>@x.PesoBruto.ToString("0.###") @x.Unidad</td>
 <td>@x.Tara.ToString("0.###") @x.Unidad</td>
 <td class="strong">@x.Neto.ToString("0.###") @x.Unidad</td>
+}
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,x.ResponsableId)</td>
 <td>@Hora.Mostrar(x.Fecha)</td>
 <td>@if(Model.ConEntrada.Contains(x.Id)){<span class="badge">Confirmada</span>}else{<a class="button secondary small" asp-action="Entrada" asp-route-pesajeId="@x.Id">Confirmar entrada</a>}</td>
