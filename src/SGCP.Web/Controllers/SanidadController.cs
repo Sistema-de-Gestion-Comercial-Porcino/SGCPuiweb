@@ -124,4 +124,23 @@ public class SanidadController(SanidadApi api) : GestionControllerBase
     /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "animales/" + m.Id, "/Sanidad");
+
+    /// <summary>Confirmación de la eliminación de un control sanitario. Valor lleva el animal para volver a su ficha.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarControl(Guid id, Guid animalId)
+    {
+        var a = await Buscar(animalId);
+        if (a is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"un control sanitario del animal {a.Identificacion}", "/Sanidad/Detalle/" + animalId,
+            "Solo se elimina el último control de un animal sin órdenes; el animal vuelve al estado del control anterior. Un rechazo que abrió una incidencia se conserva.");
+        m.Accion = "EliminarControl";
+        m.Valor = animalId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del control en la API y vuelve a la ficha del animal.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarControl(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var animal)
+        ? EliminarRegistro(api, m, $"animales/{animal}/controles-sanitarios/{m.Id}", "/Sanidad/Detalle/" + animal)
+        : Task.FromResult<IActionResult>(BadRequest());
 }
