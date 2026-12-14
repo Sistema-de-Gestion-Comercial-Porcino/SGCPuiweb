@@ -33,7 +33,7 @@ string Estado(string e)=>e switch{"APTO"=>"Apto para faeneo","BLOQUEADO"=>"Recha
 <td>@x.PesoIngreso.ToString("0.###") kg</td>
 <td>@Hora.Mostrar(x.FechaIngreso)</td>
 <td><span class="badge @(x.Estado=="BLOQUEADO"?"danger":x.Estado=="APTO"?"":"muted-badge")">@Estado(x.Estado)</span></td>
-<td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Ver controles</a>@if(User.HasClaim("permiso","produccion.administrar")&&x.Activo&&x.Estado is "PENDIENTE" or "APTO"){<a asp-action="Control" asp-route-id="@x.Id">Registrar control</a>}</td>
+<td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Ver controles</a>@if(User.HasClaim("permiso","produccion.administrar")&&x.Activo&&x.Estado is "PENDIENTE" or "APTO"){<a asp-action="Control" asp-route-id="@x.Id">Registrar control</a>}<partial name="_BotonEliminar" model="@($"/Sanidad/Eliminar/{x.Id}")"/></td>
 </tr>}</tbody>
 </table>
 </div>}

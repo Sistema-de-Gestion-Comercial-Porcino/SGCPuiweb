@@ -3,7 +3,7 @@
 <div><span class="eyebrow">FICHA COMERCIAL</span>
 <h1>@c.Nombre</h1>
 <p>@c.Tipo · @(c.Activo?"Activo":"Inactivo")</p>
-</div>@if(User.HasClaim("permiso","clientes.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar ficha</a>}</div>
+</div>@if(User.HasClaim("permiso","clientes.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar ficha</a>}@if(User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Clientes/Eliminar/@c.Id">Eliminar cliente</a>}</div>
 <section class="card">
 <dl class="facts">
 <div>

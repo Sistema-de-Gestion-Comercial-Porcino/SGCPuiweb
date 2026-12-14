@@ -27,7 +27,7 @@
 <td>@x.PrecioVenta.ToString("N2")</td>
 <td>Bs @x.Margen.ToString("N2") <small>@((100*x.Margen/x.PrecioVenta).ToString("N1")) % sobre venta</small>
 </td>
-<td class="row-actions">@if(User.HasClaim("permiso","costos.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Corregir</a>@if(x.VigenteHasta is null){<a asp-action="Finalizar" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Finalizar</a>}}</td>
+<td class="row-actions">@if(User.HasClaim("permiso","costos.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Corregir</a>@if(x.VigenteHasta is null){<a asp-action="Finalizar" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Finalizar</a>}}<partial name="_BotonEliminar" model="@($"/Precios/Eliminar/{x.Id}?productoId={Model.Datos.Id}")"/></td>
 </tr>}</tbody>
 </table>
 </div>}<p class="hint">Abrir una nueva vigencia cierra la anterior. Los pedidos conservan los importes acordados.</p>

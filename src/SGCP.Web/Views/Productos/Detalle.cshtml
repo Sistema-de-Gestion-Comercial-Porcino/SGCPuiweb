@@ -4,7 +4,7 @@
 <h1>@p.Nombre</h1>
 <p>@p.Clasificacion.Nombre · @p.Presentacion · @p.UnidadVenta</p>
 </div>
-<div class="actions">@if(User.HasClaim("permiso","catalogo.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@p.Id">Editar producto</a>}@if(User.HasClaim("permiso","costos.consultar")){<a class="button" href="/Precios/Historial/@p.Id">Costos y precios</a>}</div>
+<div class="actions">@if(User.HasClaim("permiso","catalogo.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@p.Id">Editar producto</a>}@if(User.HasClaim("permiso","costos.consultar")){<a class="button" href="/Precios/Historial/@p.Id">Costos y precios</a>}@if(User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Productos/Eliminar/@p.Id">Eliminar producto</a>}</div>
 </div>
 <section class="card">
 <dl class="facts">

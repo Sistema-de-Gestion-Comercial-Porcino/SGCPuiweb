@@ -5,7 +5,7 @@
 <h1>@a.Identificacion <span class="badge @(rechazado?"danger":a.Estado=="APTO"?"":"muted-badge")">@(rechazado?"Rechazado · bloqueado":a.Estado=="APTO"?"Apto para faeneo":a.Estado=="FAENADO"?"Faenado":"Pendiente de control")</span></h1>
 <p>@a.Procedencia · Proveedor: @a.Proveedor</p>
 </div>
-<div class="actions">@if(User.HasClaim("permiso","produccion.administrar")&&a.Activo&&a.Estado is "PENDIENTE" or "APTO"){<a class="button" asp-action="Control" asp-route-id="@a.Id">Registrar control</a>}<a class="button secondary" asp-action="Index">Volver al listado</a></div>
+<div class="actions">@if(User.HasClaim("permiso","produccion.administrar")&&a.Activo&&a.Estado is "PENDIENTE" or "APTO"){<a class="button" asp-action="Control" asp-route-id="@a.Id">Registrar control</a>}@if(User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Sanidad/Eliminar/@a.Id">Eliminar animal</a>}<a class="button secondary" asp-action="Index">Volver al listado</a></div>
 </div>
 @if(rechazado){<div class="notice danger" role="alert"><b>Animal rechazado en el control sanitario.</b> No se puede crear una orden de faeneo sobre él. <a class="text-link" href="/Incidencias?estado=todas">Ver la incidencia</a>@if(ultimo is not null){var aptoAntes=Model.Controles.Any(x=>x.Resultado=="APROBADO"&&x.Fecha<ultimo.Fecha);<br/><span>@(aptoAntes?"Pasó de apto a rechazado":"Motivo del rechazo") el @Hora.Mostrar(ultimo.Fecha): @ultimo.Observacion</span>}</div>}
 else if(a.Estado=="PENDIENTE"){<div class="notice">Pendiente de control sanitario. Hasta aprobarlo no se puede faenar.</div>}
@@ -19,12 +19,13 @@ else if(a.Estado=="PENDIENTE"){<div class="notice">Pendiente de control sanitari
 <h2>Controles sanitarios</h2>
 @if(Model.Controles.Count==0){<p class="muted">Sin controles registrados.</p>}else{<div class="table-wrap">
 <table>
-<thead><tr><th>Fecha</th><th>Resultado</th><th>Responsable</th><th>Observación</th></tr></thead>
+<thead><tr><th>Fecha</th><th>Resultado</th><th>Responsable</th><th>Observación</th><th></th></tr></thead>
 <tbody>@foreach(var c in Model.Controles.OrderByDescending(x=>x.Fecha)){<tr>
 <td>@Hora.Mostrar(c.Fecha)</td>
 <td><span class="badge @(c.Resultado=="RECHAZADO"?"danger":"")">@c.Resultado</span></td>
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,c.ResponsableId)</td>
 <td>@c.Observacion</td>
+<td class="row-actions">@if(c.Id==Model.Controles.MaxBy(x=>x.Fecha)!.Id&&a.Estado!="FAENADO"){<partial name="_BotonEliminar" model="@($"/Sanidad/EliminarControl/{c.Id}?animalId={a.Id}")"/>}</td>
 </tr>}</tbody>
 </table>
 </div>}
