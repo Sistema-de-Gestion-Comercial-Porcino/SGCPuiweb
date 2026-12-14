@@ -394,4 +394,24 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     /// <summary>Llama al DELETE de la entrada en la API y vuelve a Entradas con el resultado.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> EliminarEntrada(ConfirmacionViewModel m) => EliminarRegistro(api, m, "entradas-inventario/" + m.Id, "/Almacen/Entradas");
+
+    /// <summary>Confirmación de la eliminación de una reserva. Valor lleva el pedido para volver a su fila.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarReserva(Guid id, Guid pedidoId)
+    {
+        var reserva = (await api.Todos<ReservaDto>("reservas")).FirstOrDefault(x => x.Id == id);
+        if (reserva is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"la reserva de {reserva.Cantidad:0.###}", $"/Almacen/Pedidos#pedido-{pedidoId}",
+            reserva.Estado == "ACTIVA" ? "La reserva se libera con este motivo (la cantidad vuelve a estar disponible y el pedido queda pendiente de preparación) y queda en la papelera."
+                : "Una reserva ya despachada no se puede eliminar. Una liberada queda en la papelera.");
+        m.Accion = nameof(EliminarReserva);
+        m.Valor = pedidoId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la reserva en la API y vuelve al pedido en Pedidos por preparar.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarReserva(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var pedido)
+        ? EliminarRegistro(api, m, "reservas/" + m.Id, $"/Almacen/Pedidos#pedido-{pedido}")
+        : Task.FromResult<IActionResult>(BadRequest());
 }
