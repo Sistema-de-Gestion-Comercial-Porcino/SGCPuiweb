@@ -378,6 +378,21 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
         m.Rutas = (await api.Todos<RutaDto>("rutas")).Where(x => x.Estado == "PLANIFICADA").OrderBy(x => x.Fecha).ToList();
         return m;
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var e = (await api.Todos<EntregaDto>("entregas")).FirstOrDefault(x => x.Id == id);
+        if (e is null)
+            return NotFound();
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la entrega del pedido {e.PedidoCodigo}", "/Entregas",
+            e.Estado == "PREPARADA" ? "La entrega preparada se borra y el pedido queda sin entrega, con sus reservas, para prepararla otra vez."
+                : "Una entrega despachada, u observada sin resolución, sigue en curso y no se puede eliminar. Una entregada, cancelada u observada ya resuelta queda en la papelera."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "entregas/" + m.Id, "/Entregas");
 }
 
 /// <summary>RNF-01 · revisión humana de los conflictos de sincronización. Nunca se resuelven solos.</summary>

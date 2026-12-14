@@ -221,4 +221,36 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
         return RedirectToAction(nameof(Detalle),
             new { id = m.Id });
     }
+
+    /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + id);
+        return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el pedido {p.Codigo}", "/Pedidos",
+            "Solo se elimina un pedido cancelado o cerrado: uno abierto se cancela primero, con su motivo. Queda en la papelera porque sus cargos, pagos y entrega lo nombran."));
+    }
+    /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "pedidos/" + m.Id, "/Pedidos");
+
+    /// <summary>Confirmación de la eliminación de un cargo. Valor lleva el pedido para volver a su ficha.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarCargo(Guid id, Guid pedidoId)
+    {
+        var c = (await api.Todos<CargoDto>($"cargos?pedidoId={pedidoId}")).FirstOrDefault(x => x.Id == id);
+        if (c is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el cargo «{c.Concepto}»", "/Pedidos/Detalle/" + pedidoId,
+            c.Anulado ? "El cargo ya está anulado; queda en la papelera porque explica el saldo del pedido."
+                : "El cargo se anula con este motivo (sale del saldo del pedido) y queda en la papelera. No se puede si tiene pagos aplicados o si es el producto de un pedido confirmado.");
+        m.Accion = nameof(EliminarCargo);
+        m.Valor = pedidoId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del cargo en la API y vuelve a la ficha del pedido.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarCargo(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var pedido)
+        ? EliminarRegistro(api, m, "cargos/" + m.Id, "/Pedidos/Detalle/" + pedido)
+        : Task.FromResult<IActionResult>(BadRequest());
 }

@@ -27,7 +27,7 @@ else{<div class="table-wrap"><table><thead><tr><th>Cliente y pedido</th><th>Venc
 @if(puedeRegistrar){<td>@if(s.Estado != "CERRADO"){
 @if(s.Estado == "PENDIENTE"){<a class="button secondary small" asp-action="Gestion" asp-route-id="@s.Id" asp-route-clienteId="@s.ClienteId">Registrar gestión</a>}
 <form asp-action="Cerrar" method="post"><input type="hidden" name="id" value="@s.Id"/><input type="hidden" name="clienteId" value="@s.ClienteId"/><button class="button secondary small" type="submit">Cerrar seguimiento</button></form>
-}else{<span class="muted">Finalizado</span>}</td>}
+}else{<span class="muted">Finalizado</span>}@if(s.FechaGestion is null||s.Estado=="CERRADO"){<partial name="_BotonEliminar" model="@($"/Seguimientos/Eliminar/{s.Id}")"/>}</td>}
 </tr>}
 </tbody></table></div>}
 <partial name="_Paginacion"/>

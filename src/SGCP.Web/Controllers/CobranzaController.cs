@@ -204,4 +204,40 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
             Nueva = nueva
         };
     }
+
+    /// <summary>Confirmación de la eliminación de un pago. Valor lleva el cliente para volver a su cobranza.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarPago(Guid id, Guid clienteId)
+    {
+        var pago = (await api.Todos<PagoDto>($"pagos?clienteId={clienteId}")).FirstOrDefault(x => x.Id == id);
+        if (pago is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el pago {pago.ReferenciaUnica} de Bs {pago.Importe:N2}", "/Cobranza?clienteId=" + clienteId,
+            pago.Anulado ? "El pago ya está anulado; queda en la papelera porque sus aplicaciones a cargos lo nombran."
+                : "El pago se anula con este motivo (el saldo de sus cargos vuelve) y queda en la papelera. El pago de una seña se resuelve y se elimina desde Señas.");
+        m.Accion = nameof(EliminarPago);
+        m.Valor = clienteId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del pago en la API y vuelve a la cobranza del cliente.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarPago(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var cliente)
+        ? EliminarRegistro(api, m, "pagos/" + m.Id, "/Cobranza?clienteId=" + cliente)
+        : Task.FromResult<IActionResult>(BadRequest());
+
+    /// <summary>Confirmación de la eliminación de una seña. Valor lleva el pedido para volver a sus señas.</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public IActionResult EliminarSena(Guid id, Guid pedidoId)
+    {
+        var m = ConfirmacionViewModel.ParaEliminar(id, "la seña", "/Cobranza/Senas?pedidoId=" + pedidoId,
+            "Solo se elimina una seña resuelta o ya aplicada: una sin resolver se aplica a un cargo o se registra su acuerdo primero. Queda en la papelera y su pago deja de verse en Cobranza.");
+        m.Accion = nameof(EliminarSena);
+        m.Valor = pedidoId.ToString();
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE de la seña en la API y vuelve a las señas del pedido.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarSena(ConfirmacionViewModel m) => Guid.TryParse(m.Valor, out var pedido)
+        ? EliminarRegistro(api, m, "senas/" + m.Id, "/Cobranza/Senas?pedidoId=" + pedido)
+        : Task.FromResult<IActionResult>(BadRequest());
 }
