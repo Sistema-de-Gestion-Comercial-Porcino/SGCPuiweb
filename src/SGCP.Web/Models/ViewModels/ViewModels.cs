@@ -172,6 +172,15 @@ public class ConfirmacionViewModel
         Volver = volver
     };
 }
+/// <summary>Papelera: filtro por tipo y búsqueda sobre lo eliminado.</summary>
+public class PapeleraViewModel
+{
+    public string? Tipo { get; set; }
+    public string? Busqueda { get; set; }
+    public int TamanoPagina { get; set; } = 20;
+    public List<TipoPapeleraDto> Tipos { get; set; } = [];
+    public Pagina<PapeleraElementoDto> Datos { get; set; } = new();
+}
 public class FichaViewModel<T>
 {
     public T Datos { get; set; } = default!;
