@@ -343,4 +343,20 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         m.Productos = await Nombres.Productos(api);
         return m;
     }
+
+    /// <summary>Confirmación de la eliminación de un lote (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarLote(Guid id)
+    {
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == id);
+        if (lote is null)
+            return NotFound();
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el lote {lote.Codigo}", "/Almacen/Existencias",
+            "Un lote con stock o con reservas activas no se puede eliminar. Si ya tuvo existencia (ahora en cero), queda en la papelera con su trazabilidad.");
+        m.Accion = nameof(EliminarLote);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del lote en la API y vuelve a Existencias con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarLote(ConfirmacionViewModel m) => EliminarRegistro(api, m, "lotes/" + m.Id, "/Almacen/Existencias");
 }
