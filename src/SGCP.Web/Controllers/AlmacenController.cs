@@ -359,4 +359,21 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     /// <summary>Llama al DELETE del lote en la API y vuelve a Existencias con el resultado.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> EliminarLote(ConfirmacionViewModel m) => EliminarRegistro(api, m, "lotes/" + m.Id, "/Almacen/Existencias");
+
+    /// <summary>Confirmación de la eliminación de un pesaje (solo con registros.eliminar).</summary>
+    [HttpGet, Authorize(Policy = "registros.eliminar")]
+    public async Task<IActionResult> EliminarPesaje(Guid id)
+    {
+        var pesaje = (await api.Todos<PesajeDto>("pesajes")).FirstOrDefault(x => x.Id == id);
+        if (pesaje is null)
+            return NotFound();
+        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == pesaje.LoteId);
+        var m = ConfirmacionViewModel.ParaEliminar(id, $"el pesaje de {pesaje.Neto:0.###} {pesaje.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Pesajes",
+            "Un pesaje con su entrada física vigente no se puede eliminar: anula primero la entrada. Sin entrada, se borra y el lote se puede volver a pesar.");
+        m.Accion = nameof(EliminarPesaje);
+        return View("Confirmacion", m);
+    }
+    /// <summary>Llama al DELETE del pesaje en la API y vuelve a Pesajes con el resultado.</summary>
+    [HttpPost, Authorize(Policy = "registros.eliminar")]
+    public Task<IActionResult> EliminarPesaje(ConfirmacionViewModel m) => EliminarRegistro(api, m, "pesajes/" + m.Id, "/Almacen/Pesajes");
 }
