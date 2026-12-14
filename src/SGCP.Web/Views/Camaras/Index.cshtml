@@ -20,7 +20,7 @@ else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-ma
 <thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Rango</th><th>Capacidad</th><th>Ocupación</th><th>Estado</th><th></th></tr></thead>
 <tbody>@foreach(var c in Model.Datos.Elementos){<tr>
 <td class="strong">@c.Codigo</td>
-<td>@c.Nombre</td>
+<td><a class="strong" asp-action="Detalle" asp-route-id="@c.Id">@c.Nombre</a></td>
 <td>@c.TipoTexto</td>
 <td>@c.Rango</td>
 <td>@c.CapacidadKg.ToString("#,##0.###") kg</td>

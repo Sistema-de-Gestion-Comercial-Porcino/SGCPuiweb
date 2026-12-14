@@ -16,6 +16,13 @@ public class CamarasController(CamarasApi api) : GestionControllerBase
         Datos = await api.Get<Pagina<CamaraDto>>(Query("camaras", busqueda, null, null, pagina, tamanoPagina))
     });
 
+    /// <summary>Ficha de la cámara con su ocupación y los lotes que contiene.</summary>
+    public async Task<IActionResult> Detalle(Guid id)
+    {
+        ViewData["Camara"] = await api.Get<CamaraDto>("camaras/" + id);
+        return View(await api.Get<OcupacionCamaraDto>($"camaras/{id}/ocupacion"));
+    }
+
     [Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Formulario(Guid? id)
     {
