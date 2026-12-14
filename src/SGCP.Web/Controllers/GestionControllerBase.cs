@@ -7,21 +7,21 @@ namespace SGCP.Web.Controllers;
 
 public abstract class GestionControllerBase : Controller
 {
-    protected async Task<bool> Intentar(Func<Task> accion)
+    protected async Task<bool> Intentar(Func<Task> accion, Func<ApiException, ApiException>? adaptar = null)
     {
         try
         { await accion(); return true; }
         catch (ApiException e) when (e.Estado != 401
         && e.Estado != 403)
-        { ModelState.AddModelError("", e.Message); return false; }
+        { ErroresFormulario.Agregar(ModelState, adaptar is null ? e : adaptar(e)); return false; }
     }
     /// <summary>Como Intentar, pero devuelve el error de la API para que la pantalla pueda traducir su código.</summary>
-    protected static async Task<ApiException?> IntentarConCodigo(Func<Task> accion)
+    protected async Task<ApiException?> IntentarConCodigo(Func<Task> accion)
     {
         try
         { await accion(); return null; }
         catch (ApiException e) when (e.Estado != 401 && e.Estado != 403)
-        { return e; }
+        { ErroresFormulario.Agregar(ModelState, e, incluirResumen: false); return e; }
     }
     protected void Correcto(string texto) => TempData["Exito"] = texto;
 
