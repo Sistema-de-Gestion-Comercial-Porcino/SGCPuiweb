@@ -22,9 +22,9 @@
 @if(Model.Entregas.Count==0){<p class="muted">No tienes entregas despachadas en este momento. El control de frío en transporte se registra mientras la entrega está en camino.</p>}else{<select data-buscar="" asp-for="EntregaId"><option value="">Seleccionar entrega…</option>@foreach(var e in Model.Entregas){<option value="@e.Key">@e.Value</option>}</select>}
 <span asp-validation-for="EntregaId" class="validation"></span>
 <small class="hint">Si la evalúas como <b>Rechazado</b>, los lotes reservados para ese pedido quedan bloqueados.</small></div>}
-<div class="field"><label asp-for="Temperatura">Temperatura · °C</label><input asp-for="Temperatura" type="number" min="-100" max="100" step="0.01" required/><span asp-validation-for="Temperatura" class="validation"></span></div>
+<div class="field"><label asp-for="Temperatura">Temperatura · °C</label><input asp-for="Temperatura" type="number" min="-100" max="100" step="0.01" required/><span asp-validation-for="Temperatura" class="validation"></span><div class="notice danger" id="aviso-rango" role="status" hidden></div></div>
 <div class="field"><label asp-for="Evaluacion">Evaluación del responsable</label><select asp-for="Evaluacion" required><option value="">Seleccionar…</option><option value="APTO">Apto</option><option value="OBSERVADO">Observado</option><option value="RECHAZADO">Rechazado</option></select><span asp-validation-for="Evaluacion" class="validation"></span></div>
-@if(Model.PuedeLotes){<div class="field" data-para="@FrioFormViewModel.ObjetivoLote @FrioFormViewModel.ObjetivoCamara" hidden="@esEntrega"><label asp-for="CamaraId">Cámara</label><select data-buscar="" asp-for="CamaraId" id="camara-frio"><option value="">Seleccionar cámara…</option>@foreach(var c in Model.Camaras){<option value="@c.Id">@c.Nombre · @c.Rango</option>}</select><span asp-validation-for="CamaraId" class="validation"></span>@if(Model.Camaras.Count==0){<small class="hint">No hay cámaras activas: regístralas en <a href="/Camaras">Cámaras</a>.</small>}</div>}
+@if(Model.PuedeLotes){<div class="field" data-para="@FrioFormViewModel.ObjetivoLote @FrioFormViewModel.ObjetivoCamara" hidden="@esEntrega"><label asp-for="CamaraId">Cámara</label><select data-buscar="" asp-for="CamaraId" id="camara-frio"><option value="">Seleccionar cámara…</option>@foreach(var c in Model.Camaras){<option value="@c.Id" data-min="@c.TemperaturaMinima?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-max="@c.TemperaturaMaxima?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-rango="@c.Rango">@c.Nombre · @c.Rango</option>}</select><small class="hint" id="rango-camara"></small><span asp-validation-for="CamaraId" class="validation"></span>@if(Model.Camaras.Count==0){<small class="hint">No hay cámaras activas: regístralas en <a href="/Camaras">Cámaras</a>.</small>}</div>}
 @if(Model.PuedeEntregas){<div class="field" data-para="@FrioFormViewModel.ObjetivoEntrega" hidden="@(!esEntrega&&Model.PuedeLotes)"><label asp-for="Ubicacion">Dónde va el producto</label><input asp-for="Ubicacion" maxlength="180" placeholder="Vehículo, caja térmica…"/><span asp-validation-for="Ubicacion" class="validation"></span></div>}
 <div class="field"><label asp-for="Fecha">Fecha de la lectura · Bolivia</label><input asp-for="Fecha" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
 <div class="field"><label asp-for="InicioFalla">Fuera de temperatura desde · Bolivia</label><input asp-for="InicioFalla" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"/><small class="hint">Obligatorio al rechazar una cámara. En un lote o una entrega es opcional: si lo dejas vacío, se bloquea por precaución todo derivado que usó ese lote.</small><span asp-validation-for="InicioFalla" class="validation"></span></div>
@@ -38,4 +38,17 @@
 document.querySelectorAll('input[data-objetivo]').forEach(function(r){r.addEventListener('change',function(){
   document.querySelectorAll('[data-para]').forEach(function(z){z.hidden=z.getAttribute('data-para').split(' ').indexOf(r.value)<0;});
 });});
+// Al elegir la cámara se ve su rango y se avisa si la lectura queda fuera. Solo avisa: la evaluación la decide la persona.
+(function(){
+  var camara=document.getElementById('camara-frio'), temp=document.getElementById('Temperatura'), rango=document.getElementById('rango-camara'), aviso=document.getElementById('aviso-rango');
+  if(!camara||!temp) return;
+  function revisar(){
+    var o=camara.selectedOptions[0]; var min=o&&o.dataset.min, max=o&&o.dataset.max;
+    rango.textContent=o&&o.value?'Rango de la cámara: '+o.dataset.rango:'';
+    var t=parseFloat(temp.value); var fuera=o&&o.value&&min!==''&&max!==''&&!isNaN(t)&&(t<parseFloat(min)||t>parseFloat(max));
+    aviso.hidden=!fuera;
+    if(fuera) aviso.textContent=t+' °C está fuera del rango de '+o.textContent.split(' · ')[0]+' ('+o.dataset.rango+'). Revisa la cámara antes de evaluar.';
+  }
+  camara.addEventListener('change',revisar); temp.addEventListener('input',revisar); revisar();
+})();
 </script>}

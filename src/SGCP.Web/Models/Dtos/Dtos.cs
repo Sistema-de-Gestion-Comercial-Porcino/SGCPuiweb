@@ -335,6 +335,12 @@ public class ControlFrioDto
     public string Observacion { get; set; } = "";
     public DateTime Fecha { get; set; }
     public DateTime? InicioFalla { get; set; }
+    /// <summary>Cámara elegida de la lista (null en lecturas anteriores a las cámaras o en transporte).</summary>
+    public Guid? CamaraId { get; set; }
+    public decimal? TemperaturaMinima { get; set; }
+    public decimal? TemperaturaMaxima { get; set; }
+    /// <summary>La API marca si la lectura quedó fuera del rango de su cámara.</summary>
+    public bool FueraDeRango { get; set; }
 }
 public class CargoDto
 {
