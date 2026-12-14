@@ -37,7 +37,7 @@
 @if(verPrecio){<td>@(x.PrecioVigente is null?"Sin vigencia":"Bs "+x.PrecioVigente.PrecioVenta.ToString("N2")+"/"+x.UnidadVenta)</td>}
 <td><span class="badge">@(x.Activo?"Activo":"Inactivo")</span>
 </td>
-<td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Ver</a>@if(User.HasClaim("permiso","catalogo.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id">Editar</a><a asp-action="Estado" asp-route-id="@x.Id" asp-route-valor="@((!x.Activo).ToString().ToLowerInvariant())">@(x.Activo?"Desactivar":"Activar")</a>}</td>
+<td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Ver</a>@if(User.HasClaim("permiso","catalogo.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id">Editar</a><a asp-action="Estado" asp-route-id="@x.Id" asp-route-valor="@((!x.Activo).ToString().ToLowerInvariant())">@(x.Activo?"Desactivar":"Activar")</a>}<partial name="_BotonEliminar" model="@($"/Productos/Eliminar/{x.Id}")"/></td>
 </tr>}</tbody>
 </table>
 </div>}
