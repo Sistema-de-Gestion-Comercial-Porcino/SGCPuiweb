@@ -5,7 +5,7 @@
 <h1>@c.Codigo <span class="badge">@(c.PendienteRevision ? "PENDIENTE DE REVISIÓN" : c.Estado)</span>
 </h1>
 <p>@c.Cliente · @(c.PendienteRevision ? "Solicitud enviada a Ventas" : "Válida hasta " + Hora.Mostrar(c.VigenteHasta))</p>
-</div><a class="button secondary" href="/Cotizaciones">Volver al listado</a>
+</div><div class="actions">@if(User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Cotizaciones/Eliminar/@c.Id">Eliminar cotización</a>}<a class="button secondary" href="/Cotizaciones">Volver al listado</a></div>
 </div>
 @if(c.VersionPosterior is not null){<div class="notice">Existe una versión más reciente: <a href="/Cotizaciones/Detalle/@c.VersionPosterior.Id">@c.VersionPosterior.Codigo · versión @c.VersionPosterior.Version</a>.</div>}
 @if(c.CotizacionOrigenId is not null){<p><a asp-action="Detalle" asp-route-id="@c.CotizacionOrigenId">← Consultar versión anterior</a></p>}

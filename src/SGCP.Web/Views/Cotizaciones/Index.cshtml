@@ -35,7 +35,7 @@
 <td>@Hora.Mostrar(x.VigenteHasta)</td>
 <td><span class="badge">@(x.PendienteRevision ? "PENDIENTE DE REVISIÓN" : x.Estado)</span>
 </td>
-<td><a asp-action="Detalle" asp-route-id="@x.Id">Abrir →</a>
+<td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Abrir →</a><partial name="_BotonEliminar" model="@($"/Cotizaciones/Eliminar/{x.Id}")"/>
 </td>
 </tr>}</tbody>
 </table>
