@@ -1,0 +1,26 @@
+@model CamaraFormViewModel
+@{ViewData["Title"]=Model.Id is null?"Registrar cámara":"Editar cámara";}
+<div class="page-head">
+<div><span class="eyebrow">ALMACÉN · CÁMARAS</span>
+<h1>@ViewData["Title"]</h1>
+<p>La capacidad se mide en kg. El rango de temperatura sirve para avisar cuando una lectura de frío queda fuera.</p>
+</div>
+</div>
+<section class="card form-card">
+<form method="post">
+<div asp-validation-summary="ModelOnly" class="validation" role="alert"></div>
+<input asp-for="Id" type="hidden"/>
+<div class="form-grid">
+<div class="field"><label asp-for="Codigo">Código</label><input asp-for="Codigo" maxlength="20" placeholder="CAM-003" required/><span asp-validation-for="Codigo" class="validation"></span></div>
+<div class="field"><label asp-for="Nombre">Nombre</label><input asp-for="Nombre" maxlength="80" placeholder="Cámara 3" required/><span asp-validation-for="Nombre" class="validation"></span></div>
+<div class="field"><label asp-for="Tipo">Tipo</label><select asp-for="Tipo" id="tipo-camara"><option value="REFRIGERACION">Refrigeración</option><option value="CONGELACION">Congelación</option><option value="AMBIENTE">Ambiente (sin rango)</option></select></div>
+<div class="field"><label asp-for="CapacidadKg">Capacidad · kg</label><input asp-for="CapacidadKg" type="number" min="0.001" step="0.001" required/><span asp-validation-for="CapacidadKg" class="validation"></span></div>
+<div class="field" data-rango><label asp-for="TemperaturaMinima">Temperatura mínima · °C</label><input asp-for="TemperaturaMinima" type="number" min="-100" max="100" step="0.01"/><span asp-validation-for="TemperaturaMinima" class="validation"></span></div>
+<div class="field" data-rango><label asp-for="TemperaturaMaxima">Temperatura máxima · °C</label><input asp-for="TemperaturaMaxima" type="number" min="-100" max="100" step="0.01"/><span asp-validation-for="TemperaturaMaxima" class="validation"></span></div>
+</div>
+<div class="form-actions"><a class="button secondary" asp-action="Index">Cancelar</a><button class="button" type="submit">Guardar cámara</button></div>
+</form>
+</section>
+@section Scripts{<script>
+(() => { const t = document.getElementById('tipo-camara'); const f = () => document.querySelectorAll('[data-rango]').forEach(c => c.hidden = t.value === 'AMBIENTE'); t?.addEventListener('change', f); f(); })();
+</script>}

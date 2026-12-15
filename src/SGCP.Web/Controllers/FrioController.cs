@@ -46,6 +46,11 @@ public class FrioController(FrioApi api) : GestionControllerBase
         if (m.Objetivo == FrioFormViewModel.ObjetivoEntrega && !PuedeEntregas)
             ModelState.AddModelError(nameof(m.Objetivo), "Tu perfil registra frío sobre lotes en cámara, no sobre entregas.");
         var esEntrega = m.Objetivo == FrioFormViewModel.ObjetivoEntrega;
+        // Un lote o una cámara completa se registran sobre una cámara de la lista; una entrega, sobre el lugar escrito.
+        if (!esEntrega && m.CamaraId is null)
+            ModelState.AddModelError(nameof(m.CamaraId), m.Objetivo == FrioFormViewModel.ObjetivoCamara ? "Elige la cámara controlada." : "Elige la cámara donde está el lote.");
+        if (esEntrega && string.IsNullOrWhiteSpace(m.Ubicacion))
+            ModelState.AddModelError(nameof(m.Ubicacion), "Indica dónde va el producto (vehículo, caja térmica).");
         if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("controles-frio", new
         {
             // Se manda uno u otro, nunca los dos: la API lo exige (REFERENCIA_FRIO_INVALIDA).
@@ -55,14 +60,16 @@ public class FrioController(FrioApi api) : GestionControllerBase
             InicioFalla = m.InicioFalla is DateTime inicio ? Hora.Utc(inicio) : (DateTime?)null,
             m.Temperatura,
             m.Evaluacion,
-            m.Ubicacion,
+            // La cámara sale de la lista; el texto solo se escribe para una entrega en transporte.
+            CamaraId = esEntrega ? null : m.CamaraId,
+            Ubicacion = esEntrega ? m.Ubicacion?.Trim() : null,
             Fecha = Hora.Utc(m.Fecha),
             m.Observacion
         })))
         {
             Correcto(m.Evaluacion != "RECHAZADO" ? "Control de frío registrado con su responsable y evaluación."
                 : m.Objetivo == FrioFormViewModel.ObjetivoCamara
-                    ? $"Control registrado. Los lotes que estuvieron en {m.Ubicacion} desde el inicio de la falla quedaron en revisión (bloqueados) con su incidencia; lo que salió antes no se tocó."
+                    ? $"Control registrado. Los lotes que estuvieron en {m.Camaras.FirstOrDefault(c => c.Id == m.CamaraId)?.Nombre ?? "la cámara"} desde el inicio de la falla quedaron en revisión (bloqueados) con su incidencia; lo que salió antes no se tocó."
                     : esEntrega ? "Control registrado. Al ser rechazado, los lotes reservados para ese pedido quedaron bloqueados."
                     : "Control registrado. El lote quedó bloqueado con su incidencia.");
             return RedirectToAction(nameof(Index));
@@ -77,8 +84,8 @@ public class FrioController(FrioApi api) : GestionControllerBase
         // Sin inventario.administrar no se pide GET lotes: la API respondería 403 y la pantalla entera fallaría.
         m.Lotes = PuedeLotes ? (await api.Todos<LoteDto>("lotes")).OrderBy(x => x.Codigo).ToList() : [];
         m.Productos = await Nombres.Productos(api);
-        m.Camaras = PuedeLotes ? (await api.Todos<ExistenciaDto>("existencias")).Select(x => x.Ubicacion.Trim())
-            .Where(x => x != "").Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() : [];
+        // La lista ya no se arma con los textos de las existencias («Cámara 1» y «camara 1 » eran dos): sale de la API de cámaras.
+        m.Camaras = PuedeLotes ? [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos] : [];
         m.Entregas = PuedeEntregas
             ? (await Entregas()).Where(x => x.Entrega.Estado == "DESPACHADA").OrderBy(x => x.Entrega.FechaPrevista)
                 .Select(x => new KeyValuePair<Guid, string>(x.Entrega.Id, x.Texto)).ToList()

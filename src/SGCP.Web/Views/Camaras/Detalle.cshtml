@@ -1,0 +1,32 @@
+@model OcupacionCamaraDto
+@{var c=(CamaraDto)ViewData["Camara"]!;ViewData["Title"]=c.Nombre;}
+<div class="page-head">
+<div><span class="eyebrow">CÁMARA · @c.Codigo</span>
+<h1>@c.Nombre <span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Activa":"Inactiva")</span></h1>
+<p>@c.TipoTexto · @c.Rango · capacidad @c.CapacidadKg.ToString("#,##0.###") kg</p>
+</div>
+<div class="actions">@if(User.HasClaim("permiso","inventario.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar</a>}<a class="button secondary" asp-action="Index">Volver</a></div>
+</div>
+<section class="card">
+<div class="ocupacion @(Model.Porcentaje>=90?"llena":Model.Porcentaje>=70?"alta":"")" role="img" aria-label="Ocupada al @Model.Porcentaje.ToString("0.#") %"><span style="width:@(Math.Min(100,Model.Porcentaje).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+<dl class="facts">
+<div><dt>Ocupado</dt><dd>@Model.KgOcupados.ToString("#,##0.###") kg (@Model.Porcentaje.ToString("0.#") %)</dd></div>
+<div><dt>Libre</dt><dd>@Model.KgLibres.ToString("#,##0.###") kg</dd></div>
+<div><dt>Lotes por unidad</dt><dd>@Model.Unidades.ToString("0") unidades</dd></div>
+<div><dt>Lotes guardados</dt><dd>@Model.CantidadLotes</dd></div>
+</dl>
+<h2>Lotes que contiene</h2>
+@if(Model.Lotes.Count==0){<p class="muted">La cámara está vacía.</p>}else{<div class="table-wrap">
+<table>
+<thead><tr><th>Lote</th><th>Producto</th><th>Cantidad</th><th>Equivale a</th><th>Estado</th><th>Vence</th></tr></thead>
+<tbody>@foreach(var l in Model.Lotes){<tr>
+<td class="strong">@l.Lote</td>
+<td>@l.Producto</td>
+<td>@(l.Unidad=="unidad"?$"{l.Cantidad:0} unidades":$"{l.Cantidad:0.###} {l.Unidad}")</td>
+<td>@(l.Unidad=="unidad"?"No ocupa kg":$"{l.Kg:#,##0.###} kg")</td>
+<td><span class="badge @(l.Estado=="APTO"?"":"danger")">@l.Estado</span></td>
+<td>@Hora.Mostrar(l.Vencimiento)</td>
+</tr>}</tbody>
+</table>
+</div>}
+</section>
