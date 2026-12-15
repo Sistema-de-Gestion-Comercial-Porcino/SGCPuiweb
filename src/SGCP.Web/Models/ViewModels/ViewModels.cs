@@ -192,7 +192,7 @@ public class FichaViewModel<T>
     /// <summary>RF-11: registro de la operación sin comprobante (no hay proveedor fiscal). Null si todavía no se registró.</summary>
     public ComprobanteFiscalDto? Fiscal { get; set; }
 }
-public class ResumenViewModel { public ResumenDto Datos { get; set; } = new(); }
+public class ResumenViewModel { public ResumenDto Datos { get; set; } = new(); public TableroDto? Tablero { get; set; } }
 public static class Hora
 {
     public static string Mostrar(DateTime? utc) => utc is DateTime fecha ? Mostrar(fecha) : "Pendiente de revisión";

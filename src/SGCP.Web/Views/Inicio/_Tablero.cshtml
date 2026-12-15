@@ -1,0 +1,76 @@
+@model TableroDto
+@{
+    var cultura = CultureInfo.GetCultureInfo("es-BO");
+    string Bs(decimal n) => "Bs " + n.ToString("N2", cultura);
+    string Numero(decimal n) => n.ToString("N3", cultura).TrimEnd('0').TrimEnd(',');
+    var op = Model.Operacion;
+}
+<div class="tablero-head page-head">
+    <div><span class="eyebrow">PANORAMA COMERCIAL</span><h1>Tablero del día</h1><p>@Model.Hoy.ToString("dddd dd 'de' MMMM 'de' yyyy", cultura) · Hora de Bolivia (UTC−4)</p></div>
+    <form method="get" class="tablero-fechas" aria-label="Periodo de los gráficos">
+        <div class="field"><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" required /></div>
+        <div class="field"><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" required /></div>
+        <button class="button" type="submit">Aplicar</button>
+    </form>
+</div>
+<div class="tablero-tarjetas">
+    @if (Model.Cobrado is { } cobrado)
+    {
+        <section class="card tablero-kpi cobrado"><h2>Cobrado hoy</h2><strong>@Bs(cobrado.Hoy)</strong><p>Neto del día: entradas menos devoluciones de señas.</p><p>Entradas @Bs(cobrado.Entradas) · Devoluciones @Bs(cobrado.Devoluciones)</p><div class="tablero-chips">@foreach (var medio in cobrado.Medios) { <span>@medio.Medio @Bs(medio.Importe)</span> }</div></section>
+    }
+    @if (Model.Vendido is { } vendido)
+    {
+        <section class="card tablero-kpi vendido"><h2>Vendido hoy</h2><strong>@Bs(vendido.Hoy)</strong><p>Cargos de @vendido.Pedidos pedido(s), sin cancelados.</p><div class="tablero-chips"><span>Local @Bs(vendido.RetiroLocal)</span><span>Domicilio @Bs(vendido.Domicilio)</span><span>Sin entrega @Bs(vendido.SinEntrega)</span></div></section>
+    }
+    @if (Model.PorCobrar is { } saldo)
+    {
+        <section class="card tablero-kpi deuda"><h2>Por cobrar</h2><strong>@Bs(saldo.Total)</strong><p>@saldo.Clientes clientes · @saldo.ClientesVencidos con atraso.</p><div class="tablero-chips"><span>Vencido @Bs(saldo.Vencido)</span></div></section>
+    }
+    @if (Model.Senas is { } senas)
+    {
+        <section class="card tablero-kpi senas"><h2>Señas de hoy</h2><strong>@Bs(senas.Hoy)</strong><p>Incluidas en Cobrado · @senas.Cantidad seña(s).</p><div class="tablero-chips"><span>@senas.SinResolver por resolver</span></div></section>
+    }
+</div>
+<div class="tablero-operacion">
+    @if (op.PedidosHoy is { } pedidos) { <section class="card"><h2>Pedidos para hoy</h2><strong>@pedidos</strong><p>@op.SinPreparar sin preparar</p></section> }
+    @if (op.EntregasPendientes is { } pendientes) { <section class="card"><h2>Entregas pendientes</h2><strong>@pendientes</strong><p>Preparadas o despachadas</p></section> }
+    @if (op.EntregasObservadas is { } observadas) { <section class="card"><h2>Entregas observadas</h2><strong>@observadas</strong><p>Pendientes de resolución</p></section> }
+    @if (Model.Inventario is { } stock)
+    {
+        <section class="card"><h2>Lotes bloqueados</h2><strong>@stock.LotesBloqueados</strong><p>Requieren revisión del responsable</p></section>
+        <section class="card"><h2>Stock disponible</h2><strong>@Numero(stock.KgDisponibles) <small>kg</small></strong><p>@Numero(stock.UnidadesDisponibles) unidades · @stock.LotesConStock lotes con stock</p></section>
+    }
+</div>
+<div class="tablero-graficos">
+    @if (Model.Serie is not null)
+    {
+        <section class="card tablero-serie"><h2>@(Model.Cobrado is not null && Model.Vendido is not null ? "Cobrado y vendido por día" : Model.Cobrado is not null ? "Cobrado por día" : "Vendido por día")</h2><p>Del @Model.Desde.ToString("dd/MM/yyyy") al @Model.Hasta.ToString("dd/MM/yyyy") · Bs por día. Cobrado descuenta las devoluciones en su fecha real.</p>
+            <div class="chart-frame"><canvas id="grafico-diario" role="img" aria-label="Evolución diaria de cobrado y vendido">Consulta los importes en la tabla de datos.</canvas></div>
+            <details class="tablero-datos"><summary>Ver importes por día</summary><div class="table-wrap"><table><thead><tr><th>Día</th>@if (Model.Cobrado is not null) { <th>Cobrado</th> }@if (Model.Vendido is not null) { <th>Vendido</th> }</tr></thead><tbody>@foreach (var dia in Model.Serie) { <tr><td>@dia.Fecha.ToString("dd/MM/yyyy")</td>@if (dia.Cobrado is { } c) { <td>@Bs(c)</td> }@if (dia.Vendido is { } v) { <td>@Bs(v)</td> }</tr> }</tbody></table></div></details>
+        </section>
+    }
+    @if (Model.PedidosPorEstado is { } estados)
+    {
+        <section class="card"><h2>Pedidos por estado</h2><p>@estados.Sum(x => x.Cantidad) pedidos creados en el periodo</p><div class="chart-frame chart-dona"><canvas id="grafico-estados" role="img" aria-label="Pedidos por estado operativo">Consulta las cantidades en la leyenda.</canvas></div><ul class="tablero-leyenda">@foreach (var estado in estados) { <li><span>@estado.Estado.Replace('_', ' ')</span><strong>@estado.Cantidad</strong></li> }</ul></section>
+    }
+</div>
+<div class="tablero-detalles">
+    @if (Model.ClientesConSaldo is { } clientes)
+    {
+        <section class="card"><div class="card-head"><h2>Clientes con mayor saldo</h2><a href="/Cobranza" class="text-link">Ver cobranza →</a></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Saldo</th><th>Atraso</th></tr></thead><tbody>@foreach (var cliente in clientes) { <tr><td>@cliente.Nombre</td><td class="strong">@Bs(cliente.Saldo)</td><td><span class="badge @(cliente.DiasAtraso > 0 ? "tablero-atraso" : "")">@(cliente.DiasAtraso > 0 ? cliente.DiasAtraso + " días" : "Al día")</span></td></tr> }</tbody></table></div>@if (clientes.Count == 0) { <p class="empty">No hay saldos pendientes.</p> }</section>
+    }
+    @if (Model.EntregasPorRepartidor is { } repartidores)
+    {
+        <section class="card"><h2>Entregas de hoy por repartidor</h2>@if (repartidores.Count > 0) { <div class="chart-frame chart-repartidores"><canvas id="grafico-repartidores" role="img" aria-label="Entregas, pendientes y observadas por repartidor">Consulta los datos en la tabla.</canvas></div><details class="tablero-datos"><summary>Ver cantidades</summary><div class="table-wrap"><table><thead><tr><th>Responsable</th><th>Entregadas</th><th>Pendientes</th><th>Observadas</th></tr></thead><tbody>@foreach (var r in repartidores) { <tr><td>@r.Nombre</td><td>@r.Entregadas</td><td>@r.Pendientes</td><td>@r.Observadas</td></tr> }</tbody></table></div></details> } else { <p class="empty">Sin entregas previstas para hoy.</p> }</section>
+    }
+    @if (Model.Alertas is { } alertas)
+    {
+        <section class="card"><h2>Alertas de inventario y frío</h2><ul class="tablero-alertas">@foreach (var alerta in alertas) { <li class="@alerta.Gravedad"><a href="@alerta.Ruta">@alerta.Titulo</a><p>@alerta.Detalle</p></li> }</ul>@if (alertas.Count == 0) { <p>Sin alertas de inventario o frío.</p> }@if (!Model.CamarasDisponibles) { <p class="hint">Las alertas de temperatura y ocupación estarán disponibles al habilitar la gestión de cámaras.</p> }</section>
+    }
+</div>
+@if (Model.Cobrado is null && Model.Vendido is null && Model.Inventario is null && Model.EntregasPorRepartidor is null)
+{
+    <section class="card"><p>Tu perfil no tiene bloques del tablero habilitados. Utiliza las opciones de tu menú para consultar tus operaciones.</p></section>
+}
+<p class="tablero-nota">Las tarjetas muestran el día de hoy y los saldos actuales. El filtro cambia los gráficos del periodo. Cada bloque se muestra según tus permisos.</p>
+<script type="application/json" id="datos-tablero">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)))</script>

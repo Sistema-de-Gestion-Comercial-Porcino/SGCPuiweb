@@ -247,3 +247,30 @@ document.addEventListener('change', evento => {
     document.getElementById('responsable')?.dispatchEvent(new Event('change'));
   }
 });
+// Los errores del servidor se vinculan al nombre real del control, también en filas dinámicas.
+(() => {
+  const fuente = document.getElementById('errores-formulario');
+  if (!fuente) return;
+  let errores;
+  try { errores = JSON.parse(fuente.textContent); } catch { return; }
+  if (document.querySelector('.form-error-summary')) document.querySelectorAll('[data-valmsg-summary]').forEach(x => { x.hidden = true; });
+  let primero = null;
+  for (const [nombre, mensajes] of Object.entries(errores)) {
+    const controles = [...document.querySelectorAll('[name]')].filter(x => x.name.toLowerCase() === nombre.toLowerCase());
+    const original = controles.find(x => x.type !== 'hidden') || controles[0];
+    if (!original) continue;
+    const control = original.matches('select[data-buscar]') && original.hidden
+      ? original.nextElementSibling?.querySelector('input') || original : original;
+    original.classList.add('input-validation-error');
+    original.setAttribute('aria-invalid', 'true');
+    control.classList.add('input-validation-error');
+    control.setAttribute('aria-invalid', 'true');
+    let aviso = [...document.querySelectorAll('[data-valmsg-for]')].find(x => x.dataset.valmsgFor === nombre);
+    if (!aviso) { aviso = document.createElement('span'); aviso.className = 'field-validation-error validation'; control.insertAdjacentElement('afterend', aviso); }
+    aviso.textContent = mensajes.join(' ');
+    if (!aviso.id) aviso.id = `error-campo-${document.querySelectorAll('.field-validation-error').length}-${Math.random().toString(36).slice(2, 7)}`;
+    control.setAttribute('aria-describedby', [...new Set([...(control.getAttribute('aria-describedby') || '').split(' ').filter(Boolean), aviso.id])].join(' '));
+    if (!primero && !control.disabled && control.type !== 'hidden' && control.getClientRects().length) primero = control;
+  }
+  if (primero) { primero.focus(); primero.scrollIntoView({ block: 'center', behavior: 'auto' }); }
+})();

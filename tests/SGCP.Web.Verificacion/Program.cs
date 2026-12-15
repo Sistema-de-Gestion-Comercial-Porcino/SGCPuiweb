@@ -143,5 +143,38 @@ Check(!SGCP.Web.Services.PoliticaSesion.SoloHttps(false, "false") && !SGCP.Web.S
     "Publicada con Sesion:SoloHttps=false: la cookie anda por http en una red local");
 Check(!SGCP.Web.Services.PoliticaSesion.SoloHttps(true, null) && !SGCP.Web.Services.PoliticaSesion.SoloHttps(true, "true"),
     "Development sigue igual que antes: no exige https");
+var errorCampos = SGCP.Web.Services.ApiException.DesdeRespuesta(409, """{"codigo":"CANTIDAD_INVALIDA","mensaje":"Revisa la cantidad del producto Lomo.","detalles":[{"campo":"previsiones[1].productoId","valor":"Lomo","motivo":"Selecciona un producto activo."}]}""");
+var estadoCampos = new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary();
+SGCP.Web.Services.ErroresFormulario.Agregar(estadoCampos, errorCampos);
+Check(errorCampos.Detalles.Count == 1 && estadoCampos["Previsiones[1].ProductoId"]!.Errors[0].ErrorMessage == "Selecciona un producto activo.",
+    "Un error de una fila dinámica llega a su índice y campo correctos");
+var prefijoCampos = new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary();
+prefijoCampos.SetModelValue("Nueva.Importe", "500", "500");
+SGCP.Web.Services.ErroresFormulario.Agregar(prefijoCampos, new(400, "SENA", "Revisa la seña.", [new("importe", null, "Supera el saldo.")]));
+Check(prefijoCampos["Nueva.Importe"]!.Errors.Count == 1, "Los errores respetan Bind(Prefix=Nueva)");
+var reordenado = SGCP.Web.Services.ErroresFormulario.ReordenarAplicaciones(new(409, "SALDO", "Revisa el importe.", [new("Aplicaciones[0].Importe", "250", "Supera el saldo.")]), [2, 4]);
+Check(reordenado.Detalles[0].Campo == "Aplicaciones[2].Importe", "Un pago con filas vacías conserva el campo de la fila original");
+Check(SGCP.Web.Services.ApiException.DesdeRespuesta(502, "<html>Error de proxy</html>").Estado == 502
+    && SGCP.Web.Services.ApiException.DesdeRespuesta(400, """{"codigo":"X","detalles":["legado"]}""").Detalles.Count == 0,
+    "Un error antiguo o no JSON conserva el mensaje general sin romper la pantalla");
+var tableroContrato = JsonSerializer.Deserialize<TableroDto>("""{"hoy":"2026-12-12","desde":"2026-12-01","hasta":"2026-12-12","cobrado":null,"vendido":null,"porCobrar":null,"senas":null,"inventario":{"kgDisponibles":12.5,"unidadesDisponibles":3,"lotesConStock":2,"lotesBloqueados":0},"serie":null,"pedidosPorEstado":null,"clientesConSaldo":null,"entregasPorRepartidor":null,"alertas":[],"camarasDisponibles":false}""", jsonWeb)!;
+Check(tableroContrato.Cobrado is null && tableroContrato.Inventario!.KgDisponibles == 12.5m && tableroContrato.Inventario.UnidadesDisponibles == 3,
+    "Contrato del tablero de Almacén sin información financiera y con unidades separadas");
+var senaDevuelta = JsonSerializer.Deserialize<SenaDto>("""{"estado":"RESUELTA","resueltaEn":"2026-12-12T16:00:00Z","importeDevuelto":25,"fechaDevolucion":"2026-12-12T15:30:00Z","medioDevolucion":"Transferencia","referenciaDevolucion":"DEV-01","responsableDevolucion":"Ventas"}""", jsonWeb)!;
+Check(senaDevuelta.Situacion(null) == "Con devolución registrada" && !senaDevuelta.PuedeAplicar(null) && senaDevuelta.ImporteDevuelto == 25, "Una devolución conserva sus datos y no ofrece aplicar la seña");
+Check(new PagoDto { Tipo = "SENA", EstadoSena = "RESUELTA", ImporteDevuelto = 25 }.EstadoTexto == senaDevuelta.Situacion(null), "Cobranza y señas muestran la misma devolución");
+Check(new SenaDto { ResueltaEn = DateTime.UtcNow }.Situacion(null) == "Con acuerdo de resolución", "Una seña anterior sin importe devuelto mantiene su situación");
+var neto = JsonSerializer.Deserialize<CobradoTablero>("""{"hoy":-25,"medios":[{"medio":"Transferencia","importe":-25}],"entradas":0,"devoluciones":25}""", jsonWeb)!;
+Check(neto.Hoy == -25 && neto.Devoluciones == 25 && neto.Entradas == 0, "El tablero admite netos negativos y separa las devoluciones");
+var devolucionForm = new ResolucionSenaViewModel { Motivo = "Acuerdo sin devolución" };
+var validacionesDevolucion = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devolucionForm, new(devolucionForm), validacionesDevolucion, true), "Un acuerdo sin devolución no exige datos de dinero");
+devolucionForm.RegistrarDevolucion = true;
+validacionesDevolucion.Clear();
+Check(!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devolucionForm, new(devolucionForm), validacionesDevolucion, true)
+    && validacionesDevolucion.SelectMany(v => v.MemberNames).Contains("ImporteDevuelto") && validacionesDevolucion.SelectMany(v => v.MemberNames).Contains("ReferenciaDevolucion"), "Una devolución exige importe y comprobante en el formulario");
+devolucionForm.ImporteDevuelto = 25; devolucionForm.MedioDevolucion = "QR"; devolucionForm.ReferenciaDevolucion = "REC-01";
+validacionesDevolucion.Clear();
+Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devolucionForm, new(devolucionForm), validacionesDevolucion, true), "Formulario completo de devolución válido");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
