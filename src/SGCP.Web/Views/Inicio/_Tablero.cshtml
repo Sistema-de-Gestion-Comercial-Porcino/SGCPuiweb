@@ -65,7 +65,7 @@
     }
     @if (Model.Alertas is { } alertas)
     {
-        <section class="card"><h2>Alertas de inventario y frío</h2><ul class="tablero-alertas">@foreach (var alerta in alertas) { <li class="@alerta.Gravedad"><a href="@alerta.Ruta">@alerta.Titulo</a><p>@alerta.Detalle</p></li> }</ul>@if (alertas.Count == 0) { <p>Sin alertas de lotes por vencimiento.</p> }@if (!Model.CamarasDisponibles) { <p class="hint">Las alertas de temperatura y ocupación estarán disponibles al habilitar la gestión de cámaras.</p> }</section>
+        <section class="card"><h2>Alertas de inventario y frío</h2><ul class="tablero-alertas">@foreach (var alerta in alertas) { <li class="@alerta.Gravedad"><a href="@alerta.Ruta">@alerta.Titulo</a><p>@alerta.Detalle</p></li> }</ul>@if (alertas.Count == 0) { <p>Sin alertas de inventario o frío.</p> }@if (!Model.CamarasDisponibles) { <p class="hint">Las alertas de temperatura y ocupación estarán disponibles al habilitar la gestión de cámaras.</p> }</section>
     }
 </div>
 @if (Model.Cobrado is null && Model.Vendido is null && Model.Inventario is null && Model.EntregasPorRepartidor is null)
