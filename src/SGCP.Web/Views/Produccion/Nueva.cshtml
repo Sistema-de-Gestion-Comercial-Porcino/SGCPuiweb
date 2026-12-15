@@ -17,13 +17,15 @@
 <div class="field wide"><label asp-for="Observacion">Observación</label><textarea asp-for="Observacion" rows="2" maxlength="1000"></textarea></div>
 </div>
 <div class="section-heading"><h2>Productos previstos <small class="muted">(opcional)</small></h2><button type="button" class="button secondary small" data-agregar-fila="previsiones">+ Agregar producto</button></div>
+<div class="notice danger" id="sin-productos" role="status" hidden><span></span> <a asp-controller="Productos" asp-action="Index">Ir a Productos</a></div>
+<div class="notice" id="aviso-previsiones" role="status" hidden></div>
 <div class="table-wrap">
 <table class="detail-editor">
 <thead><tr><th>Producto</th><th>Cantidad estimada</th><th>Unidad</th><th></th></tr></thead>
 <tbody id="previsiones" data-filas="Previsiones">
 @{var filas=Model.Previsiones.Count==0?new List<PrevisionFormViewModel>{new()}:Model.Previsiones;}
 @for(var i=0;i<filas.Count;i++){<tr>
-<td><select data-buscar="" name="Previsiones[@i].ProductoId" data-prop="ProductoId" aria-label="Producto previsto"><option value="">Sin previsión…</option>@foreach(var p in Model.Productos){<option value="@p.Id" data-unidad="@p.UnidadVenta" selected="@(filas[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
+<td><select data-buscar="" name="Previsiones[@i].ProductoId" data-prop="ProductoId" aria-label="Producto previsto"><option value="">Sin previsión…</option>@foreach(var p in Model.Productos){<option value="@p.Id" data-unidad="@p.UnidadVenta" data-familia="@p.Clasificacion.Familia" selected="@(filas[i].ProductoId==p.Id)">@p.Nombre · @p.Clasificacion.Nombre</option>}</select></td>
 <td><input name="Previsiones[@i].CantidadEstimada" data-prop="CantidadEstimada" type="number" min="0.001" step="0.001" value="@filas[i].CantidadEstimada.ToString(CultureInfo.InvariantCulture)" aria-label="Cantidad estimada"/></td>
 <td><input name="Previsiones[@i].Unidad" data-prop="Unidad" value="@filas[i].Unidad" aria-label="Unidad" readonly/></td>
 <td><button type="button" class="remove-row" aria-label="Quitar fila">×</button></td>
@@ -35,3 +37,48 @@
 <div class="form-actions"><a class="button secondary" asp-action="Index">Cancelar</a><button class="button" type="submit">Planificar orden</button></div>
 </form>
 </section>
+@section Scripts{<script>
+// S-D: faeneo solo prevé carne fresca y fabricación solo derivados; los insumos nunca son previsión.
+(() => {
+  const tipo = document.getElementById('tipo-orden'), cuerpo = document.getElementById('previsiones');
+  if (!tipo || !cuerpo) return;
+  const familiaDe = { FAENEO: 'CARNE_FRESCA', FABRICACION: 'DERIVADO' };
+  const nombreFamilia = { CARNE_FRESCA: 'carne fresca', DERIVADO: 'derivados' };
+  const aviso = document.getElementById('aviso-previsiones');
+  // Al cambiar el tipo, las filas con un producto de otra familia se vacían y se avisa cuáles se quitaron.
+  function limpiar() {
+    const familia = familiaDe[tipo.value], quitados = [];
+    cuerpo.querySelectorAll('select[data-prop="ProductoId"]').forEach(select => {
+      const opcion = select.selectedOptions[0];
+      if (!opcion || !opcion.value || opcion.dataset.familia === familia) return;
+      quitados.push(opcion.text.split(' · ')[0]);
+      select.value = '';
+      const fila = select.closest('tr');
+      fila.querySelector('[data-prop="Unidad"]').value = '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    if (!aviso) return;
+    aviso.hidden = quitados.length === 0;
+    aviso.textContent = quitados.length === 0 ? '' :
+      `Se quitaron de las previsiones porque una orden de ${tipo.value === 'FAENEO' ? 'faeneo' : 'fabricación'} solo admite ${nombreFamilia[familia]}: ${quitados.join(', ')}.`;
+  }
+  const sinProductos = document.getElementById('sin-productos');
+  function filtrar() {
+    const familia = familiaDe[tipo.value];
+    let hay = false;
+    cuerpo.querySelectorAll('select[data-prop="ProductoId"] option[value]:not([value=""])').forEach(o => {
+      const fuera = o.dataset.familia !== familia;
+      o.hidden = fuera; o.disabled = fuera;
+      hay ||= !fuera;
+    });
+    // Sin productos de la familia la previsión no se puede llenar: se dice cuál falta y dónde crearlo.
+    if (sinProductos) {
+      sinProductos.hidden = hay;
+      sinProductos.querySelector('span').textContent = hay ? '' : `No hay productos de ${nombreFamilia[familia]} activos. Créalos en Productos.`;
+    }
+  }
+  tipo.addEventListener('change', () => { limpiar(); filtrar(); });
+  document.querySelector('[data-agregar-fila="previsiones"]')?.addEventListener('click', filtrar);
+  filtrar();
+})();
+</script>}
