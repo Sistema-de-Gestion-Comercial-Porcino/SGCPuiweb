@@ -316,11 +316,14 @@ public class PesajeFormViewModel
     [Range(typeof(decimal), "0.001", "9999999.999",
         ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "El peso bruto debe ser mayor a cero, con hasta tres decimales.")]
-    public decimal PesoBruto { get; set; }
+    public decimal? PesoBruto { get; set; }
     [Range(typeof(decimal), "0", "9999999.999",
         ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "La tara no puede ser negativa.")]
-    public decimal Tara { get; set; }
+    public decimal? Tara { get; set; }
+    /// <summary>Solo para lotes por unidad: cuántas piezas se contaron (entero mayor que cero).</summary>
+    public decimal? Cantidad { get; set; }
+    public bool PorUnidad => Unidad == "unidad";
     [Required(ErrorMessage = "Indica la unidad del pesaje."), MaxLength(20)]
     public string Unidad { get; set; } = "kg";
     [MaxLength(1000)]
