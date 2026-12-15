@@ -6,7 +6,7 @@ using SGCP.Web.Services;
 namespace SGCP.Web.Controllers;
 
 [Authorize(Policy = "pedidos.consultar")]
-public class PedidosController(PedidosApi api) : GestionControllerBase
+public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : GestionControllerBase
 {
     public async Task<IActionResult> Index(string? busqueda,
             string? filtro,
@@ -38,6 +38,12 @@ public class PedidosController(PedidosApi api) : GestionControllerBase
         {
             try
             { m.Fiscal = await api.Get<ComprobanteFiscalDto>($"pedidos/{id}/registro-fiscal"); }
+            catch (ApiException e) when (e.Estado == 404) { }
+        }
+        if (m.Datos.EstadoEntrega == "ENTREGADA")
+        {
+            try
+            { ViewBag.NotaVenta = await cobranzaApi.Get<NotaVentaDto>($"pedidos/{id}/nota-venta"); }
             catch (ApiException e) when (e.Estado == 404) { }
         }
         return View(m);
