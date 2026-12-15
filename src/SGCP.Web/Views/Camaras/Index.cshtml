@@ -1,0 +1,34 @@
+@model ListaViewModel<CamaraDto>
+@{ViewData["Title"]="Cámaras";ViewData["Pagina"]=Model.Datos.PaginaNumero;ViewData["TotalPaginas"]=Model.Datos.TotalPaginas;ViewData["TotalRegistros"]=Model.Datos.TotalRegistros;var admin=User.HasClaim("permiso","inventario.administrar");}
+<div class="page-head">
+<div><span class="eyebrow">ALMACÉN · CÁMARAS</span>
+<h1>Cámaras y lugares de almacén</h1>
+<p>Capacidad en kg y rango de temperatura de cada cámara. Los lotes por unidad no ocupan kg y se cuentan aparte.</p>
+</div>
+<div class="actions">@if(admin){<a class="button" asp-action="Formulario">+ Registrar cámara</a>}</div>
+</div>
+<section class="card">
+<form method="get" class="filters">
+<div class="search-field"><label for="busqueda" class="sr-only">Buscar cámara</label><input id="busqueda" name="busqueda" value="@Model.Busqueda" placeholder="Buscar por código o nombre…"/></div><label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.Datos.TamanoPagina==n)">@n por página</option>}</select><button class="button secondary small">Buscar</button><a asp-action="Index" class="text-link">Limpiar</a>
+</form>
+@if(Model.Datos.Elementos.Count==0&&Model.Busqueda!=""){<div class="empty"><span class="empty-mark">⌕</span><h3>Sin resultados para «@Model.Busqueda»</h3><p>Prueba con otra parte del código o del nombre.</p></div>}
+else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span>
+<h3>Todavía no hay cámaras</h3>
+<p>Registra la primera cámara para elegirla al confirmar la entrada de un lote o al anotar el control de frío.</p>
+@if(admin){<a class="button" asp-action="Formulario">+ Crear la primera cámara</a>}</div>}else{<div class="table-wrap">
+<table>
+<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Rango</th><th>Capacidad</th><th>Ocupación</th><th>Estado</th><th></th></tr></thead>
+<tbody>@foreach(var c in Model.Datos.Elementos){<tr>
+<td class="strong">@c.Codigo</td>
+<td><a class="strong" asp-action="Detalle" asp-route-id="@c.Id">@c.Nombre</a></td>
+<td>@c.TipoTexto</td>
+<td>@c.Rango</td>
+<td>@c.CapacidadKg.ToString("#,##0.###") kg</td>
+<td><div class="ocupacion @(c.Porcentaje>=90?"llena":c.Porcentaje>=70?"alta":"")" role="img" aria-label="Ocupada al @c.Porcentaje.ToString("0.#") %"><span style="width:@(Math.Min(100,c.Porcentaje).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+<small>@c.KgOcupados.ToString("#,##0.###") kg · @c.Porcentaje.ToString("0.#") % · @c.KgLibres.ToString("#,##0.###") kg libres@(c.Unidades>0?$" · {c.Unidades:0} unidades":"")</small></td>
+<td><span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Activa":"Inactiva")</span></td>
+<td class="row-actions">@if(admin){<a class="text-link" asp-action="Formulario" asp-route-id="@c.Id">Editar</a><a class="text-link" asp-action="Estado" asp-route-id="@c.Id" asp-route-valor="@((!c.Activa).ToString().ToLowerInvariant())">@(c.Activa?"Desactivar":"Activar")</a>}<partial name="_BotonEliminar" model="@($"/Camaras/Eliminar/{c.Id}")"/></td>
+</tr>}</tbody>
+</table>
+</div>}
+<partial name="_Paginacion"/></section>

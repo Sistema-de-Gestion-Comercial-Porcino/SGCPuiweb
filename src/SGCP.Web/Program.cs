@@ -50,6 +50,7 @@ builder.Services.AddHttpClient<FrioApi>(Configurar);
 builder.Services.AddHttpClient<CobranzaApi>(Configurar);
 builder.Services.AddHttpClient<RepartoApi>(Configurar);
 builder.Services.AddHttpClient<ReportesApi>(Configurar);
+builder.Services.AddHttpClient<CamarasApi>(Configurar);
 // 05-12-2026 · Sesion:SoloHttps (ver PoliticaSesion). Sin la llave, igual que antes.
 var soloHttps = PoliticaSesion.SoloHttps(builder.Environment.IsDevelopment(), builder.Configuration["Sesion:SoloHttps"]);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

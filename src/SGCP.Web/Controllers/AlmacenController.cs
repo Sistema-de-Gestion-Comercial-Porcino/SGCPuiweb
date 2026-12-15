@@ -12,9 +12,12 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "inventario.consultar")]
 public class AlmacenController(InventarioApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Existencias(Guid? productoId, int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Existencias(Guid? productoId, Guid? camaraId, int pagina = 1, int tamanoPagina = 20)
     {
-        var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId);
+        var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId)
+            + (camaraId is null ? "" : "&camaraId=" + camaraId);
+        ViewData["Camaras"] = (await api.Get<Pagina<CamaraDto>>("camaras?tamanoPagina=100")).Elementos;
+        ViewData["CamaraId"] = camaraId?.ToString() ?? "";
         ViewData["Nombres"] = await Nombres.Usuarios(api, User);
         return View(new ListaViewModel<ExistenciaDto>
         {
@@ -42,18 +45,30 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpPost, Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Pesar(PesajeFormViewModel m)
     {
-        if (m.Tara >= m.PesoBruto)
-            ModelState.AddModelError(nameof(m.Tara), "La tara debe ser menor al peso bruto.");
-        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("pesajes", new
+        // Un lote por unidad envía solo la cantidad; uno en kg o g, bruto y tara. Nunca los tres.
+        object cuerpo;
+        string neto;
+        if (m.PorUnidad)
         {
-            m.LoteId,
-            m.PesoBruto,
-            m.Tara,
-            m.Unidad,
-            m.Observacion
-        })))
+            if (m.Cantidad is not { } cantidad || cantidad <= 0 || cantidad != decimal.Truncate(cantidad))
+                ModelState.AddModelError(nameof(m.Cantidad), "Escribe una cantidad entera mayor que cero (por ejemplo 5, no 5,5).");
+            cuerpo = new { m.LoteId, m.Unidad, m.Observacion, m.Cantidad };
+            neto = $"{m.Cantidad:0} {(m.Cantidad == 1 ? "unidad" : "unidades")}";
+        }
+        else
         {
-            Correcto($"Pesaje registrado: neto {(m.PesoBruto - m.Tara).ToString("0.###")} {m.Unidad}. La existencia todavía no cambió; falta confirmar la entrada física.");
+            if (m.PesoBruto is null)
+                ModelState.AddModelError(nameof(m.PesoBruto), "Escribe el peso bruto.");
+            if (m.Tara is null)
+                ModelState.AddModelError(nameof(m.Tara), "Escribe la tara (0 si no hay envase).");
+            if (m.PesoBruto is not null && m.Tara is not null && m.Tara >= m.PesoBruto)
+                ModelState.AddModelError(nameof(m.Tara), "La tara debe ser menor al peso bruto.");
+            cuerpo = new { m.LoteId, m.PesoBruto, m.Tara, m.Unidad, m.Observacion };
+            neto = $"neto {(m.PesoBruto - m.Tara)?.ToString("0.###")} {m.Unidad}";
+        }
+        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("pesajes", cuerpo)))
+        {
+            Correcto($"Pesaje registrado: {neto}. La existencia todavía no cambió; falta confirmar la entrada física.");
             return RedirectToAction(nameof(Pesajes));
         }
         return View(await Completar(m));
@@ -78,11 +93,21 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     {
         if (!ModelState.IsValid)
             return View(await Completar(m));
-        var error = await IntentarConCodigo(async () => await api.Post<CreadoDto>("entradas-inventario", new { m.PesajeId, m.Ubicacion }));
+        var error = await IntentarConCodigo(async () => await api.Post<CreadoDto>("entradas-inventario", new { m.PesajeId, m.CamaraId, Ubicacion = m.Ubicacion?.Trim() }));
         if (error is null)
         {
             Correcto("Entrada física confirmada. El stock del lote ya está disponible en Existencias.");
             return RedirectToAction(nameof(Existencias));
+        }
+        if (error.Codigo is "CAMARA_SIN_ESPACIO" or "CAMARA_INACTIVA" or "CAMARA_NO_ENCONTRADA")
+        {
+            // El error va junto a la cámara y debajo se listan las cámaras activas con lugar para este pesaje.
+            ModelState.AddModelError(nameof(m.CamaraId), error.Message);
+            await Completar(m);
+            var pesaje = m.Pesajes.FirstOrDefault(x => x.Id == m.PesajeId);
+            var kg = pesaje is null ? 0 : pesaje.Unidad switch { "kg" => pesaje.Neto, "g" => pesaje.Neto / 1000m, _ => 0m };
+            m.Sugeridas = [.. m.Camaras.Where(c => c.Id != m.CamaraId && c.KgLibres >= kg).OrderByDescending(c => c.KgLibres)];
+            return View(m);
         }
         ModelState.AddModelError("", error.Codigo == "ENTRADA_YA_REGISTRADA" ? await YaRegistrada(m.PesajeId!.Value) : error.Message);
         return View(await Completar(m));
@@ -341,6 +366,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
             .OrderByDescending(x => x.Fecha).ToList();
         m.Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id);
         m.Productos = await Nombres.Productos(api);
+        m.Camaras = [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos];
         return m;
     }
 

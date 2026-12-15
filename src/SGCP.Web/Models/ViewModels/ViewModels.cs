@@ -316,11 +316,14 @@ public class PesajeFormViewModel
     [Range(typeof(decimal), "0.001", "9999999.999",
         ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "El peso bruto debe ser mayor a cero, con hasta tres decimales.")]
-    public decimal PesoBruto { get; set; }
+    public decimal? PesoBruto { get; set; }
     [Range(typeof(decimal), "0", "9999999.999",
         ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "La tara no puede ser negativa.")]
-    public decimal Tara { get; set; }
+    public decimal? Tara { get; set; }
+    /// <summary>Solo para lotes por unidad: cuántas piezas se contaron (entero mayor que cero).</summary>
+    public decimal? Cantidad { get; set; }
+    public bool PorUnidad => Unidad == "unidad";
     [Required(ErrorMessage = "Indica la unidad del pesaje."), MaxLength(20)]
     public string Unidad { get; set; } = "kg";
     [MaxLength(1000)]
@@ -340,9 +343,15 @@ public class EntradaFormViewModel
 {
     [Required(ErrorMessage = "Selecciona el pesaje que respalda la entrada.")]
     public Guid? PesajeId { get; set; }
-    [Required(ErrorMessage = "Indica la ubicación en almacén."), MaxLength(180)]
-    public string Ubicacion { get; set; } = "";
+    [Required(ErrorMessage = "Elige la cámara donde se guarda el lote.")]
+    public Guid? CamaraId { get; set; }
+    /// <summary>Detalle opcional dentro de la cámara (estante o nivel).</summary>
+    [MaxLength(90)]
+    public string? Ubicacion { get; set; }
     public List<PesajeDto> Pesajes { get; set; } = [];
+    public List<CamaraDto> Camaras { get; set; } = [];
+    /// <summary>Cámaras activas con espacio para este pesaje, cuando la elegida no lo tiene.</summary>
+    public List<CamaraDto> Sugeridas { get; set; } = [];
     public Dictionary<Guid, LoteDto> Lotes { get; set; } = [];
     public Dictionary<Guid, ProductoDto> Productos { get; set; } = [];
 }
@@ -364,8 +373,10 @@ public class FrioFormViewModel : IValidatableObject
     public string Objetivo { get; set; } = ObjetivoLote;
     /// <summary>Desde cuándo estuvo fuera de temperatura, según el registro de la cámara. Obligatorio al rechazar una cámara.</summary>
     public DateTime? InicioFalla { get; set; }
-    /// <summary>Ubicaciones con existencias, para elegir la cámara.</summary>
-    public List<string> Camaras { get; set; } = [];
+    /// <summary>Cámaras activas de la API de cámaras, para elegir de la lista.</summary>
+    public List<CamaraDto> Camaras { get; set; } = [];
+    /// <summary>Cámara del lote o de la cámara completa controlada.</summary>
+    public Guid? CamaraId { get; set; }
     public Guid? LoteId { get; set; }
     public Guid? EntregaId { get; set; }
     [Range(typeof(decimal), "-100", "100",
@@ -374,8 +385,9 @@ public class FrioFormViewModel : IValidatableObject
     public decimal Temperatura { get; set; }
     [Required(ErrorMessage = "Selecciona la evaluación del responsable.")]
     public string Evaluacion { get; set; } = "";
-    [Required(ErrorMessage = "Indica la ubicación (cámara, mostrador, vehículo)."), MaxLength(180)]
-    public string Ubicacion { get; set; } = "";
+    /// <summary>Lugar escrito a mano: solo para una entrega en transporte (vehículo, caja térmica).</summary>
+    [MaxLength(180)]
+    public string? Ubicacion { get; set; }
     public DateTime Fecha { get; set; } = Hora.Local(DateTime.UtcNow);
     [Required(ErrorMessage = "Registra la observación."), MaxLength(1000)]
     public string Observacion { get; set; } = "";

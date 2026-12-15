@@ -56,6 +56,7 @@
                 {
                     ("/Almacen/Existencias", "Existencias", User.HasClaim("permiso", "inventario.consultar"), "Almacen", "layers"),
                     ("/Almacen/Pesajes", "Pesajes y entradas", User.HasClaim("permiso", "inventario.administrar"), "Almacen", "scale"),
+                    ("/Camaras", "Cámaras", User.HasClaim("permiso", "inventario.consultar"), "Camaras", "box"),
                     ("/Almacen/Pedidos", "Pedidos por preparar", User.HasClaim("permiso", "inventario.consultar") && User.HasClaim("permiso", "operacion.consultar"), "Almacen", "cart"),
                     ("/Frio", "Control de frío", User.HasClaim("permiso", "frio.administrar"), "Frio", "snow")
                 }.Where(x => x.Ver).ToList();

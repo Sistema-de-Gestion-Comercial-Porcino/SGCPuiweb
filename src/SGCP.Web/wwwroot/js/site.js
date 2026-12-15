@@ -69,8 +69,32 @@
     const valor = Number(bruto.value) - Number(tara.value);
     neto.textContent = `${valor.toFixed(3)} ${unidad?.value || ''}`; neto.style.color = valor <= 0 ? '#a83a38' : '#285c49';
   }
-  lote?.addEventListener('change', () => { const u = lote.selectedOptions[0]?.dataset.unidad; if (u && unidad) unidad.value = u; actualizarNeto(); });
+  // S-B: un lote por unidad no se pesa, se cuenta. Se ocultan bruto, tara y neto y aparece la cantidad entera.
+  const campoCantidad = document.getElementById('campo-cantidad'), cantidad = document.getElementById('cantidad-pesaje');
+  function formaDePesaje() {
+    if (!campoCantidad || !cantidad) return;
+    const porUnidad = unidad?.value === 'unidad';
+    campoCantidad.hidden = !porUnidad; cantidad.disabled = !porUnidad; cantidad.required = porUnidad;
+    document.querySelectorAll('[data-solo-peso]').forEach(c => {
+      c.hidden = porUnidad;
+      c.querySelectorAll('input').forEach(i => { i.disabled = porUnidad; });
+    });
+  }
+  lote?.addEventListener('change', () => { const u = lote.selectedOptions[0]?.dataset.unidad; if (u && unidad) unidad.value = u; formaDePesaje(); actualizarNeto(); });
   if (lote && unidad && lote.selectedOptions[0]?.dataset.unidad) unidad.value = lote.selectedOptions[0].dataset.unidad;
+  formaDePesaje();
+  // El mismo texto que la API (PESAJE_CANTIDAD_INVALIDA), junto al campo y antes de enviar.
+  const avisoCantidad = document.querySelector('[data-valmsg-for="Cantidad"]');
+  function revisarCantidad() {
+    if (!cantidad || cantidad.disabled) return;
+    const valor = cantidad.value.trim().replace(',', '.');
+    const mal = valor !== '' && (!/^\d+$/.test(valor) || Number(valor) < 1);
+    const texto = mal ? 'Este lote se cuenta por unidad: escribe una cantidad entera mayor que cero (por ejemplo 5, no 5,5).' : '';
+    cantidad.setCustomValidity(texto);
+    if (avisoCantidad) avisoCantidad.textContent = texto;
+  }
+  cantidad?.addEventListener('input', revisarCantidad);
+  cantidad?.form?.addEventListener('submit', e => { revisarCantidad(); if (cantidad && !cantidad.disabled && !cantidad.checkValidity()) { e.preventDefault(); cantidad.focus(); } });
   bruto?.addEventListener('input', actualizarNeto); tara?.addEventListener('input', actualizarNeto); actualizarNeto();
   const tipo = document.getElementById('tipo-orden'), campoAnimal = document.getElementById('campo-animal');
   function mostrarAnimal() { if (tipo && campoAnimal) campoAnimal.hidden = tipo.value !== 'FAENEO'; }
