@@ -56,7 +56,7 @@
 <td>@x.Medio</td>
 <td class="nowrap">Bs @x.Importe.ToString("N2")</td>
 <td>@if(x.Anulado){<span class="badge muted-badge">Anulado</span><small>@x.MotivoAnulacion</small>}else{<span class="badge @(x.EstadoTexto is "Vigente" or "Registrada"?"":"muted-badge")">@x.EstadoTexto</span>}</td>
-<td class="row-actions">@if(!x.Anulado&&x.Tipo=="PAGO"){<a class="text-link" href="/Cobranza/Anular/@x.Id?clienteId=@Model.Cliente.Id">Anular</a>}@if(x.Tipo=="PAGO"){<partial name="_BotonEliminar" model="@($"/Cobranza/EliminarPago/{x.Id}?clienteId={Model.Cliente.Id}")"/>}</td>
+<td class="row-actions"><a class="text-link" asp-controller="Recibos" asp-action="Detalle" asp-route-id="@x.Id">Recibo</a> | <a class="text-link" asp-controller="Recibos" asp-action="Pdf" asp-route-id="@x.Id">PDF</a>@if(!x.Anulado&&x.Tipo=="PAGO"){<a class="text-link" href="/Cobranza/Anular/@x.Id?clienteId=@Model.Cliente.Id">Anular</a>}@if(x.Tipo=="PAGO"){<partial name="_BotonEliminar" model="@($"/Cobranza/EliminarPago/{x.Id}?clienteId={Model.Cliente.Id}")"/>}</td>
 </tr>}</tbody>
 </table>
 </div>}

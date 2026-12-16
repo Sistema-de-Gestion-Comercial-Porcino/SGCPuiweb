@@ -176,5 +176,8 @@ Check(!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devoluc
 devolucionForm.ImporteDevuelto = 25; devolucionForm.MedioDevolucion = "QR"; devolucionForm.ReferenciaDevolucion = "REC-01";
 validacionesDevolucion.Clear();
 Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devolucionForm, new(devolucionForm), validacionesDevolucion, true), "Formulario completo de devolución válido");
+var notaVenta = JsonSerializer.Deserialize<NotaVentaDto>("""{"id":"098e7092-907e-4956-9d67-6ed5f294e43d","numero":1,"codigo":"NV-000001","pedidoId":"deaf9920-0ddc-4593-9eef-67fad8531710","clienteId":"3a5d8f5d-3ef1-4cbe-a6be-a6e0d994c2d1","nombreCliente":"Cliente prueba","total":114,"importeEnLetras":"CIENTO CATORCE 00/100 BOLIVIANOS","pagado":100,"saldo":14,"anulada":false,"lineas":[{"orden":1,"cantidad":1,"unidad":"servicio","concepto":"Faeneo","precioUnitario":114,"subtotal":114}]}""", jsonWeb)!;
+Check(notaVenta.Codigo == "NV-000001" && notaVenta.Lineas.Single().Subtotal == 114m && notaVenta.ImporteEnLetras == "CIENTO CATORCE 00/100 BOLIVIANOS",
+    "JSON de nota de venta conserva código, líneas e importe en letras");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

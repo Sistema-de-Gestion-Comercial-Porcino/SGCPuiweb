@@ -1,0 +1,57 @@
+@model NotaVentaDto
+@{
+    ViewData["Title"] = $"Nota de venta {Model.Codigo}";
+}
+<div class="page-head document-head">
+    <div>
+        <span class="eyebrow">DOCUMENTO SIN VALOR FISCAL</span>
+        <h1>Nota de venta <span class="badge">@Model.Codigo</span></h1>
+        <p>@Model.NombreCliente · @Hora.Mostrar(Model.Fecha)</p>
+    </div>
+    <div class="actions no-print">
+        @if (User.HasClaim("permiso", "pagos.administrar"))
+        {
+            <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="row-actions">
+                <input name="motivo" maxlength="200" placeholder="Motivo de anulación" required />
+                <button class="button secondary danger-text" type="submit">Anular</button>
+            </form>
+        }
+        <a class="button secondary" asp-action="Pdf" asp-route-id="@Model.Id">Descargar PDF</a>
+        <button class="button" type="button" onclick="window.print()">Imprimir</button>
+    </div>
+</div>
+<section class="card document-note">
+    @if (Model.Anulada)
+    {
+        <div class="notice danger-text"><b>ANULADA</b> · @Model.MotivoAnulacion</div>
+    }
+    <p><b>Documento sin valor fiscal. No reemplaza a la factura.</b></p>
+    <dl class="facts">
+        <div><dt>Señor(es)</dt><dd>@Model.NombreCliente</dd></div>
+        <div><dt>NIT/CI</dt><dd>@(string.IsNullOrWhiteSpace(Model.DocumentoCliente) ? "S/N" : Model.DocumentoCliente)</dd></div>
+        <div><dt>Dirección</dt><dd>@(string.IsNullOrWhiteSpace(Model.DireccionCliente) ? "—" : Model.DireccionCliente)</dd></div>
+    </dl>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Cant.</th><th>Unidad</th><th>Concepto</th><th>P. unit.</th><th>Subtotal</th></tr></thead>
+            <tbody>
+            @foreach (var linea in Model.Lineas.OrderBy(x => x.Orden))
+            {
+                <tr>
+                    <td>@linea.Cantidad.ToString("0.###")</td>
+                    <td>@linea.Unidad</td>
+                    <td>@linea.Concepto</td>
+                    <td>Bs @linea.PrecioUnitario.ToString("N2")</td>
+                    <td>Bs @linea.Subtotal.ToString("N2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="total-row"><span>Total</span><strong>Bs @Model.Total.ToString("N2")</strong></div>
+    <p><b>Son:</b> @Model.ImporteEnLetras</p>
+    <dl class="facts">
+        <div><dt>Pagado a la fecha</dt><dd>Bs @Model.Pagado.ToString("N2")</dd></div>
+        <div><dt>Saldo</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
+    </dl>
+</section>
