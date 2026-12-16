@@ -9,13 +9,6 @@
         <p>@Model.NombreCliente · @Hora.Mostrar(Model.Fecha)</p>
     </div>
     <div class="actions no-print">
-        @if (User.HasClaim("permiso", "pagos.administrar"))
-        {
-            <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="row-actions">
-                <input name="motivo" maxlength="200" placeholder="Motivo de anulación" required />
-                <button class="button secondary danger-text" type="submit">Anular</button>
-            </form>
-        }
         <a class="button secondary" asp-action="Pdf" asp-route-id="@Model.Id">Descargar PDF</a>
         <button class="button" type="button" onclick="window.print()">Imprimir</button>
     </div>
@@ -54,4 +47,20 @@
         <div><dt>Pagado a la fecha</dt><dd>Bs @Model.Pagado.ToString("N2")</dd></div>
         <div><dt>Saldo</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
     </dl>
+    <div class="firmas">
+        <div><span></span>Entregué conforme</div>
+        <div><span></span>Recibí conforme</div>
+    </div>
 </section>
+@if (!Model.Anulada && User.HasClaim("permiso", "pagos.administrar"))
+{
+    @* El formulario de anulación va aparte: en la cabecera quedaba tapado por «Descargar PDF». *@
+    <section class="card no-print">
+        <div class="section-heading"><h2>Anular la nota</h2></div>
+        <p class="hint">Una nota anulada no se borra: conserva su número y se puede emitir otra para el mismo pedido.</p>
+        <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="filters">
+            <label>Motivo de la anulación <input name="motivo" maxlength="500" required /></label>
+            <button class="button secondary danger-text" type="submit">Anular nota @Model.Codigo</button>
+        </form>
+    </section>
+}
