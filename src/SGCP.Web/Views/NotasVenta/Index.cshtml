@@ -1,15 +1,18 @@
 @model Pagina<NotaVentaDto>
 @{
     ViewData["Title"] = "Notas de venta";
+    ViewData["Pagina"] = Model.PaginaNumero; ViewData["TotalPaginas"] = Model.TotalPaginas; ViewData["TotalRegistros"] = Model.TotalRegistros;
+    var clientes = ViewBag.Clientes as List<ClienteDto> ?? [];
 }
 <div class="page-head">
     <div><span class="eyebrow">COBRANZA</span><h1>Notas de venta</h1></div>
 </div>
+@if (ViewBag.ErrorFiltro is string errorFiltro){<div class="notice danger" role="alert">@errorFiltro</div>}
 <section class="card">
     <form method="get" class="filters">
-        <label>Cliente<input name="clienteId" value="@(ViewBag.ClienteId?.ToString())" placeholder="ID del cliente" /></label>
-        <label>Desde<input name="desde" type="date" /></label>
-        <label>Hasta<input name="hasta" type="date" /></label>
+        <div class="field"><label for="clienteId">Cliente</label><select data-buscar="" id="clienteId" name="clienteId"><option value="">Todos los clientes</option>@foreach (var c in clientes){<option value="@c.Id" selected="@(c.Id == ViewBag.ClienteId)">@c.Nombre</option>}</select></div>
+        <div class="field"><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@ViewBag.Desde" /></div>
+        <div class="field"><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@ViewBag.Hasta" /></div>
         <label><input name="incluirAnuladas" type="checkbox" value="true" checked="@ViewBag.IncluirAnuladas" /> Incluir anuladas</label>
         <button class="button secondary" type="submit">Filtrar</button>
     </form>
@@ -28,7 +31,9 @@
                     <td><a class="text-link" asp-action="Detalle" asp-route-id="@nota.Id">Ver</a></td>
                 </tr>
             }
+            @if (Model.Elementos.Count == 0){<tr><td colspan="6" class="empty">No hay notas de venta con estos filtros.</td></tr>}
             </tbody>
         </table>
     </div>
+    <partial name="_Paginacion" />
 </section>
