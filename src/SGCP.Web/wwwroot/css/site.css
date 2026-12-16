@@ -650,3 +650,10 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 @media (max-width: 1000px) { .tablero-graficos { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .tablero-tarjetas, .tablero-operacion, .tablero-detalles { grid-template-columns: 1fr; } .tablero-fechas { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); } .tablero-fechas .field { min-width: 0; } .tablero-fechas input { width: 100%; } .tablero-fechas .button { grid-column: 1 / -1; } .tablero-graficos .card, .tablero-detalles .card { padding: 18px; } .chart-frame { height: 255px; } .tablero-head h1 { font-size: 36px; } }
 .ocupacion{height:8px;border-radius:4px;background:#e8ece4;overflow:hidden;min-width:120px;margin-bottom:4px}.ocupacion span{display:block;height:100%;background:#4f8a5b}.ocupacion.alta span{background:#c58c4c}.ocupacion.llena span{background:#a83a38}.camaras-ocupacion{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px}.camaras-ocupacion .card{padding:12px 14px;margin:0}.sugerencias{margin:6px 0 0;padding-left:18px;font-size:13px}
+@media print {
+    .sidebar, .topbar, .footer, .no-print, .actions, .filters { display: none !important; }
+    .workspace, main, .document-note { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    .document-note { border: 0; box-shadow: none; }
+    table { break-inside: auto; }
+    tr { break-inside: avoid; break-after: auto; }
+}
