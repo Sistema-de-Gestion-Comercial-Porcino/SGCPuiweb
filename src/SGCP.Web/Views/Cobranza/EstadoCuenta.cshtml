@@ -1,22 +1,81 @@
 @model EstadoCuentaDto
 @{
     ViewData["Title"] = "Estado de cuenta";
+    var comprador = User.IsInRole("COMPRADOR");
+    var desde = Model.Desde.ToString("yyyy-MM-dd");
+    var hasta = Model.Hasta.ToString("yyyy-MM-dd");
 }
 <div class="page-head document-head">
-    <div><span class="eyebrow">DOCUMENTO SIN VALOR FISCAL</span><h1>Estado de cuenta</h1><p>@Model.Cliente · @Model.Desde a @Model.Hasta</p></div>
-    <div class="actions no-print"><a class="button secondary" asp-controller="EstadoCuenta" asp-action="Pdf" asp-route-clienteId="@ViewBag.ClienteId" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta">Descargar PDF</a><button class="button" type="button" onclick="window.print()">Imprimir</button></div>
+    <div>
+        <span class="eyebrow">DOCUMENTO SIN VALOR FISCAL</span>
+        <h1>@(comprador ? "Mi estado de cuenta" : "Estado de cuenta")</h1>
+        <p>@Model.Cliente · NIT/CI @(string.IsNullOrWhiteSpace(Model.DocumentoCliente) ? "S/N" : Model.DocumentoCliente) · del @Model.Desde.ToString("dd/MM/yyyy") al @Model.Hasta.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="actions no-print">
+        <a class="button secondary" asp-controller="EstadoCuenta" asp-action="Pdf" asp-route-clienteId="@ViewBag.ClienteId" asp-route-desde="@desde" asp-route-hasta="@hasta">Descargar PDF</a>
+        <button class="button" type="button" onclick="window.print()">Imprimir</button>
+    </div>
 </div>
-<section class="card document-note">
-    <form method="get" asp-action="Index" class="filters no-print">
-        <input type="hidden" name="clienteId" value="@ViewBag.ClienteId" />
-        <label>Desde <input name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" /></label>
-        <label>Hasta <input name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" /></label>
+<section class="card document-note estado-cuenta">
+    @* El comprador filtra solo por fechas: su cliente sale de la sesión, no se puede elegir otro. *@
+    <form method="get" asp-controller="EstadoCuenta" asp-action="@(comprador ? "Mio" : "Index")" class="filters no-print">
+        @if (!comprador) { <input type="hidden" name="clienteId" value="@ViewBag.ClienteId" /> }
+        <label>Desde <input name="desde" type="date" value="@desde" /></label>
+        <label>Hasta <input name="hasta" type="date" value="@hasta" /></label>
         <button class="button secondary" type="submit">Filtrar</button>
     </form>
+    <p><b>Documento sin valor fiscal. No reemplaza a la factura.</b></p>
     <div class="table-wrap">
-        <table><thead><tr><th>Fecha</th><th>Documento</th><th>Concepto</th><th>Debe</th><th>Haber</th><th>Saldo</th></tr></thead>
-        <tbody>@foreach (var m in Model.Movimientos) { <tr><td>@Hora.Mostrar(m.Fecha)</td><td>@m.Documento</td><td>@m.Concepto</td><td>Bs @m.Debe.ToString("N2")</td><td>Bs @m.Haber.ToString("N2")</td><td>Bs @m.Saldo.ToString("N2")</td></tr> }</tbody></table>
+        <table>
+            <thead><tr><th>Fecha</th><th>Documento</th><th>Concepto</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo</th></tr></thead>
+            <tbody>
+            @if (Model.Movimientos.Count == 0)
+            {
+                <tr><td colspan="6" class="muted">Sin movimientos en el periodo.</td></tr>
+            }
+            @foreach (var m in Model.Movimientos)
+            {
+                if (m.EsSaldoAnterior)
+                {
+                    <tr class="saldo-anterior"><td></td><td></td><td><b>Saldo anterior</b></td><td></td><td></td><td class="num"><b>Bs @m.Saldo.ToString("N2")</b></td></tr>
+                    continue;
+                }
+                <tr>
+                    <td>@Hora.Local(m.Fecha).ToString("dd/MM/yyyy")</td>
+                    <td>@m.Documento</td>
+                    <td>@m.Concepto</td>
+                    <td class="num">@(m.Debe == 0 ? "" : "Bs " + m.Debe.ToString("N2"))</td>
+                    <td class="num">@(m.Haber == 0 ? "" : "Bs " + m.Haber.ToString("N2"))</td>
+                    <td class="num">Bs @m.Saldo.ToString("N2")</td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3"><b>Totales del periodo</b></td><td class="num"><b>Bs @Model.TotalDebe.ToString("N2")</b></td><td class="num"><b>Bs @Model.TotalHaber.ToString("N2")</b></td><td></td></tr>
+            </tfoot>
+        </table>
     </div>
     <div class="total-row"><span>Saldo a la fecha</span><strong>Bs @Model.Saldo.ToString("N2")</strong></div>
-    <p>Documento sin valor fiscal.</p>
+    <p><b>Son:</b> @Model.SaldoEnLetras</p>
+
+    @if (Model.Pedidos.Count > 0)
+    {
+        <h2>Pedidos con saldo pendiente</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Pedido</th><th class="num">Saldo</th><th>Vencimiento</th><th>Situación</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Pedidos)
+                {
+                    <tr class="@(p.Vencido ? "vencido" : "")">
+                        <td>@p.Pedido@(p.NotaVenta is null ? "" : " · " + p.NotaVenta)</td>
+                        <td class="num">Bs @p.Saldo.ToString("N2")</td>
+                        <td>@(p.Vencimiento is { } v ? Hora.Local(v).ToString("dd/MM/yyyy") : "Sin vencimiento acordado")</td>
+                        <td>@if (p.Vencido) { <span class="badge danger"><b>Vencido</b> · @p.DiasAtraso día@(p.DiasAtraso == 1 ? "" : "s") de atraso</span> } else { <span>Al día</span> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>
