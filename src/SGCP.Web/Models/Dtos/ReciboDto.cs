@@ -25,6 +25,8 @@ public class ReciboDto
     public DateTime? FechaDevolucion { get; set; }
     public string? MedioDevolucion { get; set; }
     public string? ReferenciaDevolucion { get; set; }
+    /// <summary>Código del pedido de la seña (PED-…), para no mostrar su identificador interno.</summary>
+    public string? PedidoCodigo { get; set; }
     public decimal SaldoActualCliente { get; set; }
     public List<AplicacionReciboDto> Aplicaciones { get; set; } = [];
 }
