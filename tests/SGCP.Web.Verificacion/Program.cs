@@ -179,5 +179,19 @@ Check(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(devoluci
 var notaVenta = JsonSerializer.Deserialize<NotaVentaDto>("""{"id":"098e7092-907e-4956-9d67-6ed5f294e43d","numero":1,"codigo":"NV-000001","pedidoId":"deaf9920-0ddc-4593-9eef-67fad8531710","clienteId":"3a5d8f5d-3ef1-4cbe-a6be-a6e0d994c2d1","nombreCliente":"Cliente prueba","total":114,"importeEnLetras":"CIENTO CATORCE 00/100 BOLIVIANOS","pagado":100,"saldo":14,"anulada":false,"lineas":[{"orden":1,"cantidad":1,"unidad":"servicio","concepto":"Faeneo","precioUnitario":114,"subtotal":114}]}""", jsonWeb)!;
 Check(notaVenta.Codigo == "NV-000001" && notaVenta.Lineas.Single().Subtotal == 114m && notaVenta.ImporteEnLetras == "CIENTO CATORCE 00/100 BOLIVIANOS",
     "JSON de nota de venta conserva código, líneas e importe en letras");
+var recibo = JsonSerializer.Deserialize<ReciboDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"VIC-QR","fecha":"2026-12-15T20:00:00Z","medio":"QR","importe":50,"importeEnLetras":"CINCUENTA 00/100 BOLIVIANOS","tipo":"SENA","nombreCliente":"Cliente prueba","anulado":false,"aplicaciones":[],"saldoActualCliente":100,"pedidoId":"da7fc06d-2ef0-4ad3-a520-6a13d6d9b763","pedidoCodigo":"PED-001","importeDevuelto":20,"fechaDevolucion":"2026-12-15T21:00:00Z","medioDevolucion":"Efectivo","referenciaDevolucion":"DEV-01"}""", jsonWeb)!;
+Check(recibo.Tipo == "SENA" && recibo.PedidoCodigo == "PED-001" && recibo.ImporteDevuelto == 20m && recibo.ReferenciaDevolucion == "DEV-01",
+    "JSON de recibo de seña conserva el código del pedido (PED-…) y la devolución");
+var estadoCuenta = JsonSerializer.Deserialize<EstadoCuentaDto>("""{"clienteId":"3a5d8f5d-3ef1-4cbe-a6be-a6e0d994c2d1","cliente":"Cliente prueba","documentoCliente":"","desde":"2026-12-17","hasta":"2026-12-31","saldoAnterior":200,"movimientos":[{"fecha":"2026-12-17T04:00:00Z","documento":"—","concepto":"Saldo anterior","debe":0,"haber":0,"saldo":200},{"fecha":"2026-12-18T15:00:00Z","documento":"REC-01","concepto":"Pago · Efectivo","debe":0,"haber":100,"saldo":100}],"totalDebe":0,"totalHaber":100,"saldo":100,"saldoEnLetras":"CIEN 00/100 BOLIVIANOS","pedidos":[{"pedidoId":"da7fc06d-2ef0-4ad3-a520-6a13d6d9b763","pedido":"PED-001","notaVenta":"NV-000001","saldo":100,"vencimiento":"2026-12-10T12:00:00Z","vencido":true,"diasAtraso":8}]}""", jsonWeb)!;
+Check(estadoCuenta.Movimientos[0].EsSaldoAnterior && !estadoCuenta.Movimientos[1].EsSaldoAnterior && estadoCuenta.SaldoAnterior == 200m && estadoCuenta.Saldo == 100m,
+    "JSON de estado de cuenta: la primera línea es «Saldo anterior» y el saldo sigue desde ahí");
+Check(estadoCuenta.Pedidos.Single() is { Vencido: true, DiasAtraso: 8, NotaVenta: "NV-000001" }, "JSON de estado de cuenta trae los pedidos vencidos con sus días de atraso");
+var culturaPrevia = System.Globalization.CultureInfo.CurrentCulture;
+System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("es-BO");
+var rango = (string)typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMethod("Rango", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+    .Invoke(null, [new DateOnly?(new DateOnly(2026, 12, 17)), new DateOnly?(new DateOnly(2026, 12, 31))])!;
+System.Globalization.CultureInfo.CurrentCulture = culturaPrevia;
+Check(rango == "?desde=2026-12-17&hasta=2026-12-31", "El estado de cuenta envía las fechas a la API como yyyy-MM-dd aunque la cultura sea es-BO");
+Check(typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMethod("Mio") is not null, "Existe «Mi estado de cuenta» para el comprador");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

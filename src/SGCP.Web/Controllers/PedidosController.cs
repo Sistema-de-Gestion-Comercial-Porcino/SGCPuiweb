@@ -40,7 +40,8 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
             { m.Fiscal = await api.Get<ComprobanteFiscalDto>($"pedidos/{id}/registro-fiscal"); }
             catch (ApiException e) when (e.Estado == 404) { }
         }
-        if (m.Datos.EstadoEntrega == "ENTREGADA")
+        // La nota se consulta solo con permiso para verla: un perfil sin saldos.consultar no ve el bloque.
+        if (m.Datos.EstadoEntrega == "ENTREGADA" && (User.HasClaim("permiso", "saldos.consultar") || User.IsInRole("COMPRADOR")))
         {
             try
             { ViewBag.NotaVenta = await cobranzaApi.Get<NotaVentaDto>($"pedidos/{id}/nota-venta"); }

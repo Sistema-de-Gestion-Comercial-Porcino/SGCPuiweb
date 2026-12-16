@@ -7,14 +7,25 @@
     <div class="actions no-print"><a class="button secondary" asp-action="Pdf" asp-route-id="@Model.Id">Descargar PDF</a><button class="button" type="button" onclick="window.print()">Imprimir</button></div>
 </div>
 <section class="card document-note">
-    @if (Model.Anulado) { <div class="notice danger-text"><b>ANULADO</b> · @Model.MotivoAnulacion</div> }
+    @if (Model.Anulado) { <div class="notice danger-text"><b>ANULADO</b> · Motivo: @Model.MotivoAnulacion</div> }
     <p><b>Recibí de:</b> @Model.NombreCliente</p>
     <p><b>La suma de:</b> Bs @Model.Importe.ToString("N2") (@Model.ImporteEnLetras)</p>
     <p><b>Por concepto de:</b></p>
     <ul>@foreach (var a in Model.Aplicaciones) { <li>@a.Pedido · @a.Concepto: Bs @a.Importe.ToString("N2")</li> }</ul>
     <p><b>Medio:</b> @Model.Medio</p>
-    @if (Model.Tipo == "SENA" && Model.PedidoId is not null) { <p><b>Anticipo del pedido:</b> @Model.PedidoId</p> }
-    @if (Model.ImporteDevuelto is not null) { <div class="notice"><b>Devolución:</b> Bs @Model.ImporteDevuelto.Value.ToString("N2") · @Model.MedioDevolucion · @Model.ReferenciaDevolucion</div> }
+    @if (Model.Tipo == "SENA" && !string.IsNullOrWhiteSpace(Model.PedidoCodigo)) { <p><b>Anticipo del pedido @Model.PedidoCodigo</b></p> }
+    @if (Model.ImporteDevuelto is not null)
+    {
+        <div class="notice">
+            <b>Devolución de la seña</b>
+            <dl class="facts">
+                <div><dt>Importe</dt><dd>Bs @Model.ImporteDevuelto.Value.ToString("N2")</dd></div>
+                <div><dt>Fecha</dt><dd>@(Model.FechaDevolucion is { } f ? Hora.Mostrar(f) : "—")</dd></div>
+                <div><dt>Medio</dt><dd>@(string.IsNullOrWhiteSpace(Model.MedioDevolucion) ? "—" : Model.MedioDevolucion)</dd></div>
+                <div><dt>Referencia</dt><dd>@(string.IsNullOrWhiteSpace(Model.ReferenciaDevolucion) ? "—" : Model.ReferenciaDevolucion)</dd></div>
+            </dl>
+        </div>
+    }
     <p>Documento sin valor fiscal.</p>
-    <p><b>Saldo actual:</b> Bs @Model.SaldoActualCliente.ToString("N2")</p>
+    <p><b>Saldo actual del cliente:</b> Bs @Model.SaldoActualCliente.ToString("N2")</p>
 </section>

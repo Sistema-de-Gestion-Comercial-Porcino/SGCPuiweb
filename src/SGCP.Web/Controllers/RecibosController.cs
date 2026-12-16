@@ -5,7 +5,7 @@ using SGCP.Web.Services;
 
 namespace SGCP.Web.Controllers;
 
-[Authorize(Policy = "saldos.consultar")]
+[Authorize(Policy = "documentos.comerciales")]
 public class RecibosController(CobranzaApi api) : GestionControllerBase
 {
     public async Task<IActionResult> Detalle(Guid id) =>
