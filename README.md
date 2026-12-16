@@ -148,6 +148,7 @@ Más reciente arriba.
 
 | Versión | Fecha | Sprint | Cambio | Autor |
 |---|---|---|---|---|
+| v5.1.33 | 2026-12-16 | 5 | Correcciones de los documentos comerciales en la web: «Estado de cuenta» ya no da error 500 (ruta de la vista) y filtra por fechas (van a la API como yyyy-MM-dd); muestra «Saldo anterior», totales, saldo en letras y pedidos vencidos con días de atraso; el COMPRADOR ve su nota, su recibo y «Mi estado de cuenta» (política `documentos.comerciales`); el recibo de seña dice «Anticipo del pedido PED-…» y muestra la devolución; la nota tiene la anulación en una sección propia (el botón quedaba tapado) y las dos firmas; enlace «Estado de cuenta» en la ficha del cliente; la impresión muestra la tabla completa. Verificador web: 6 comprobaciones nuevas. | Dario Haziel Tambo Parra |
 | v5.3.7 | 2026-12-15 | 5 | Estado de cuenta en la web: DTO y consulta por cliente y rango, tabla con saldo corrido, enlace desde Cobranza y la ficha del cliente, PDF e impresión sin menú ni botones. | Sofia Cuellar Roca |
 | v5.3.6 | 2026-12-15 | 5 | Recibo de pago y seña en la web: DTO, enlace «Recibo» y «PDF» en Cobranza, enlace de seña en su ficha y detalle imprimible reutilizando el documento sin valor fiscal. Requiere la API v5.3.6. | Sofia Cuellar Roca |
 | v5.3.5 | 2026-12-15 | 5 | Nota de venta en la web: DTO y cliente para emitir, consultar, listar, anular y descargar PDF; bloque en la ficha del pedido, vista imprimible, listado en Cobranza y acceso del comprador a su propia nota. Requiere la API v5.3.5. | Sofia Cuellar Roca |
