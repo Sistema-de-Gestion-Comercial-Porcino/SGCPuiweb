@@ -24,6 +24,10 @@
         <label>Hasta <input name="hasta" type="date" value="@hasta" /></label>
         <button class="button secondary" type="submit">Filtrar</button>
     </form>
+    @if (ViewBag.ErrorFiltro is string errorFiltro)
+    {
+        <div class="notice danger no-print" role="alert">@errorFiltro</div>
+    }
     <p><b>Documento sin valor fiscal. No reemplaza a la factura.</b></p>
     <div class="table-wrap">
         <table>
