@@ -3,7 +3,7 @@
 <div class="page-head">
 <div><span class="eyebrow">COBRANZA · RF-05</span>
 <h1>Condición de pago @p?.Codigo</h1>
-<p>@p?.Cliente · Total del pedido Bs @p?.Total.ToString("N2"). Se acuerda por operación: no hay plazo por defecto.</p>
+<p>@p?.Cliente · Productos Bs @p?.Total.ToString("N2")@if(Model.Saldo is decimal saldo&&saldo!=p?.Total){<text> · saldo del pedido con servicios y ajustes Bs @saldo.ToString("N2")</text>}. Se acuerda por operación: no hay plazo por defecto.</p>
 </div><a class="button secondary" href="/Pedidos/Detalle/@Model.PedidoId">Volver al pedido</a>
 </div>
 <div class="notice" role="note">Autorizar crédito <b>no cobra ni liquida</b> la deuda: solo permite despachar con saldo pendiente hasta el vencimiento acordado.</div>

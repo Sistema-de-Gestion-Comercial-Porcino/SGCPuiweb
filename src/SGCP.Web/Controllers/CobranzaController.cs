@@ -207,6 +207,8 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     {
         m.Pedido = await api.Get<PedidoDto>($"pedidos/{m.PedidoId}");
         m.Historial = await api.Get<List<CondicionPagoDto>>($"pedidos/{m.PedidoId}/condiciones-pago");
+        // Recorrido web 15 dic: el encabezado mostraba solo los productos (677) y el crédito se rechazaba contra el saldo (697).
+        m.Saldo = (await api.Get<SaldosDto>($"saldos?pedidoId={m.PedidoId}")).Total;
         return m;
     }
 
