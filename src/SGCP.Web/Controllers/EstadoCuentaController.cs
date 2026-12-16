@@ -5,9 +5,18 @@ using SGCP.Web.Services;
 
 namespace SGCP.Web.Controllers;
 
-[Authorize(Policy = "saldos.consultar")]
+[Authorize(Policy = "documentos.comerciales")]
 public class EstadoCuentaController(CobranzaApi api) : Controller
 {
+    /// <summary>«Mi estado de cuenta» del comprador: siempre su propio cliente, sin poder elegir otro.</summary>
+    [Authorize(Roles = "COMPRADOR")]
+    public async Task<IActionResult> Mio(DateOnly? desde, DateOnly? hasta)
+    {
+        var yo = await api.Get<PerfilDto>("auth/yo");
+        if (yo.ClienteId is not { } clienteId) return RedirectToAction("SinPermiso", "Cuenta");
+        return await Index(clienteId, desde, hasta);
+    }
+
     public async Task<IActionResult> Index(Guid clienteId, DateOnly? desde, DateOnly? hasta)
     {
         var ruta = $"clientes/{clienteId}/estado-cuenta?desde={desde}&hasta={hasta}";

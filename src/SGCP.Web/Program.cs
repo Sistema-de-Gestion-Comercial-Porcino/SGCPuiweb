@@ -90,6 +90,9 @@ builder.Services.AddAuthorization(o =>
         "registros.eliminar" })
         o.AddPolicy(permiso, p => p.RequireAuthenticatedUser().RequireClaim("permiso",
         permiso));
+    // Nota de venta, recibo y estado de cuenta: saldos.consultar, o el COMPRADOR (la API limita a su cliente).
+    o.AddPolicy("documentos.comerciales", p => p.RequireAuthenticatedUser().RequireAssertion(c =>
+        c.User.HasClaim("permiso", "saldos.consultar") || c.User.IsInRole("COMPRADOR")));
 });
 builder.Services.Configure<RequestLocalizationOptions>(o => { var boliviano = new[] { new CultureInfo("es-BO") }; o.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(boliviano[0]); o.SupportedCultures = boliviano; o.SupportedUICultures = boliviano; o.RequestCultureProviders.Clear(); });
 var app = builder.Build();

@@ -5,7 +5,7 @@ using SGCP.Web.Services;
 
 namespace SGCP.Web.Controllers;
 
-[Authorize(Policy = "saldos.consultar")]
+[Authorize(Policy = "documentos.comerciales")]
 public class NotasVentaController(CobranzaApi api) : GestionControllerBase
 {
     [Authorize(Policy = "pagos.administrar")]
@@ -39,6 +39,7 @@ public class NotasVentaController(CobranzaApi api) : GestionControllerBase
         return RedirectToAction(nameof(Detalle), new { id });
     }
 
+    [Authorize(Policy = "saldos.consultar")]
     public async Task<IActionResult> Index(Guid? clienteId, DateOnly? desde, DateOnly? hasta, bool incluirAnuladas = false, int pagina = 1)
     {
         var ruta = $"notas-venta?clienteId={clienteId}&desde={desde}&hasta={hasta}&incluirAnuladas={incluirAnuladas}&pagina={pagina}&tamanoPagina=20";

@@ -62,12 +62,13 @@
 </div><p class="hint">La deuda (cobranza) y la entrega (reparto) avanzan por separado: pagar no marca la entrega y entregar no cobra.</p>}
 @if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"){<div class="notice" role="note"><b>Emisión fiscal no habilitada.</b> No hay modalidad ni proveedor fiscal confirmados, así que el sistema no emite comprobantes: la operación comercial se registra igual, sin comprobante fiscal, y la venta sigue su curso.
 @if(User.HasClaim("permiso","fiscal.administrar")){if(Model.Fiscal is null){<form method="post" asp-action="RegistroFiscal" asp-route-id="@p.Id" class="row-actions"><button class="button secondary small" type="submit">Registrar operación sin comprobante</button></form>}else{<br/><span>Registrada el @Hora.Mostrar(Model.Fiscal.Fecha) · referencia <b>@Model.Fiscal.ReferenciaUnica</b> · estado @Model.Fiscal.Estado.Replace('_',' '). No es un número fiscal.</span>}}</div>}
-@if(p.EstadoEntrega=="ENTREGADA"){
+@{var veNota=User.HasClaim("permiso","saldos.consultar")||User.IsInRole("COMPRADOR");}
+@if(veNota&&p.EstadoEntrega=="ENTREGADA"){
 <section class="card no-print">
 <div class="section-heading"><h2>Nota de venta</h2></div>
 @if(ViewBag.NotaVenta is NotaVentaDto nota){<p><b>@nota.Codigo</b> · Bs @nota.Total.ToString("N2")</p><div class="actions"><a class="button secondary" asp-controller="NotasVenta" asp-action="Detalle" asp-route-id="@nota.Id">Ver nota de venta @nota.Codigo</a><a class="button" asp-controller="NotasVenta" asp-action="Pdf" asp-route-id="@nota.Id">Descargar PDF</a></div>}else if(User.HasClaim("permiso","pagos.administrar")){<form method="post" asp-controller="NotasVenta" asp-action="Emitir" asp-route-pedidoId="@p.Id"><button class="button" type="submit">Emitir nota de venta</button></form>}else{<p class="hint">La nota de venta todavía no ha sido emitida.</p>}
 </section>
-}else{<p class="hint">La nota de venta se emite al entregar el pedido.</p>}
+}else if(veNota){<p class="hint">La nota de venta se emite al entregar el pedido.</p>}
 <div class="actions wrap">@if(EstadoPedido.PuedeCancelar(p)&&User.HasClaim("permiso","pedidos.administrar")){<a class="button secondary danger-text" asp-action="Cancelar" asp-route-id="@p.Id">Cancelar pedido</a>}@if(p.EstadoComercial=="CONFIRMADO"&&User.HasClaim("permiso","inventario.administrar")&&User.HasClaim("permiso","operacion.consultar")){<a class="button secondary" href="/Almacen/Pedidos?soloPendientes=false#pedido-@p.Id">Revisar reservas</a>}@if(User.HasClaim("permiso","entregas.administrar")){<a class="button secondary" href="/Entregas">Ver despacho</a>}@if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"&&User.HasClaim("permiso","saldos.consultar")){<a class="button secondary" href="/Constancias/Pedido/@p.Id">Constancia de entrega (PDF)</a>}
 </div>
 <p class="hint">Las reservas de este pedido se revisan en Almacén · Pedidos por preparar. La preparación se sigue desde Entregas.</p>
