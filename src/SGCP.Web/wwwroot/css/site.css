@@ -661,6 +661,9 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 .estado-cuenta tfoot td { border-top: 2px solid currentColor; }
 .estado-cuenta tr.vencido td { font-weight: 600; }
 .estado-cuenta h2 { margin-top: 1.5rem; }
+/* En el celular la tabla conserva su ancho y se desplaza de lado dentro de su caja, en vez de partir cada documento en renglones. */
+.estado-cuenta table { min-width: 760px; }
+.estado-cuenta td:nth-child(1), .estado-cuenta td:nth-child(2) { white-space: nowrap; }
 
 @media print {
     .sidebar, .topbar, .footer, .no-print, .actions, .filters { display: none !important; }
@@ -670,6 +673,7 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
     tfoot { display: table-row-group; }
     .estado-cuenta, .estado-cuenta * { color: #000 !important; background: #fff !important; }
     .estado-cuenta .badge { border: 1px solid #000; }
+    .estado-cuenta table { min-width: 0 !important; }
     .workspace, main, .document-note { margin: 0 !important; padding: 0 !important; max-width: none !important; }
     .document-note { border: 0; box-shadow: none; }
     table { break-inside: auto; }
