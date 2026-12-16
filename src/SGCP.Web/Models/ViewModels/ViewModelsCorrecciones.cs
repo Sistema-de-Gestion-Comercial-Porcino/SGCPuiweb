@@ -32,11 +32,16 @@ public class ResolucionFormViewModel : IValidatableObject
             yield return new("Elige qué se acordó con el cliente.", [nameof(Tipo)]);
         if (Tipo == Descontar && Importe is null)
             yield return new("Indica el importe a descontar.", [nameof(Importe)]);
-        if (Tipo == Descontar && Importe > Saldo)
-            yield return new($"El descuento no puede superar el saldo del pedido (Bs {Saldo:N2}).", [nameof(Importe)]);
         if (Tipo == AnularCargo && CargoId is null)
             yield return new("Elige el cargo del producto que se anula.", [nameof(CargoId)]);
     }
+
+    /// <summary>
+    /// El saldo no viaja en el formulario: Validate corre al enlazar, cuando todavía vale 0, y rechazaba todo descuento.
+    /// El controlador carga el saldo real y después aplica esta regla.
+    /// </summary>
+    public string? ErrorDescuento() =>
+        Tipo == Descontar && Importe > Saldo ? $"El descuento no puede superar el saldo del pedido (Bs {Saldo:N2})." : null;
 
     /// <summary>Lo que se manda a la API: el importe solo al descontar y el cargo solo al anular.</summary>
     public object Peticion() => new
