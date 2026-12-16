@@ -1,0 +1,22 @@
+@model EstadoCuentaDto
+@{
+    ViewData["Title"] = "Estado de cuenta";
+}
+<div class="page-head document-head">
+    <div><span class="eyebrow">DOCUMENTO SIN VALOR FISCAL</span><h1>Estado de cuenta</h1><p>@Model.Cliente · @Model.Desde a @Model.Hasta</p></div>
+    <div class="actions no-print"><a class="button secondary" asp-controller="EstadoCuenta" asp-action="Pdf" asp-route-clienteId="@ViewBag.ClienteId" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta">Descargar PDF</a><button class="button" type="button" onclick="window.print()">Imprimir</button></div>
+</div>
+<section class="card document-note">
+    <form method="get" asp-action="Index" class="filters no-print">
+        <input type="hidden" name="clienteId" value="@ViewBag.ClienteId" />
+        <label>Desde <input name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" /></label>
+        <label>Hasta <input name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" /></label>
+        <button class="button secondary" type="submit">Filtrar</button>
+    </form>
+    <div class="table-wrap">
+        <table><thead><tr><th>Fecha</th><th>Documento</th><th>Concepto</th><th>Debe</th><th>Haber</th><th>Saldo</th></tr></thead>
+        <tbody>@foreach (var m in Model.Movimientos) { <tr><td>@Hora.Mostrar(m.Fecha)</td><td>@m.Documento</td><td>@m.Concepto</td><td>Bs @m.Debe.ToString("N2")</td><td>Bs @m.Haber.ToString("N2")</td><td>Bs @m.Saldo.ToString("N2")</td></tr> }</tbody></table>
+    </div>
+    <div class="total-row"><span>Saldo a la fecha</span><strong>Bs @Model.Saldo.ToString("N2")</strong></div>
+    <p>Documento sin valor fiscal.</p>
+</section>
