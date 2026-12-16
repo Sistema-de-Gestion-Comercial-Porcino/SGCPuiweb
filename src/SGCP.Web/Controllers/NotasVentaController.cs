@@ -29,14 +29,18 @@ public class NotasVentaController(CobranzaApi api) : GestionControllerBase
 
     [Authorize(Policy = "pagos.administrar")]
     [HttpPost]
-    public async Task<IActionResult> Anular(Guid id, string motivo)
+    public async Task<IActionResult> Anular(Guid id, string? motivo)
     {
-        if (await Intentar(async () => await api.Post<object>($"notas-venta/{id}/anular", new { Motivo = motivo })))
+        // Recorrido web 15 dic: el rechazo se perdía al redirigir y la pantalla no decía nada. Ahora vuelve con el
+        // mensaje junto al campo y el motivo escrito.
+        if (string.IsNullOrWhiteSpace(motivo))
+            ModelState.AddModelError("motivo", "Escribe el motivo de la anulación.");
+        else if (await Intentar(async () => await api.Post<object>($"notas-venta/{id}/anular", new { Motivo = motivo.Trim() })))
         {
             Correcto("La nota de venta fue anulada.");
             return RedirectToAction(nameof(Detalle), new { id });
         }
-        return RedirectToAction(nameof(Detalle), new { id });
+        return View(nameof(Detalle), await api.Get<NotaVentaDto>($"notas-venta/{id}"));
     }
 
     [Authorize(Policy = "saldos.consultar")]

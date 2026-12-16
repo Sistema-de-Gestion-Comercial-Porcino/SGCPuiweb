@@ -59,7 +59,8 @@
         <div class="section-heading"><h2>Anular la nota</h2></div>
         <p class="hint">Una nota anulada no se borra: conserva su número y se puede emitir otra para el mismo pedido.</p>
         <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="filters">
-            <label>Motivo de la anulación <input name="motivo" maxlength="500" required /></label>
+            @Html.ValidationSummary(true, "", new { @class = "validation", role = "alert" })
+            <div class="field"><label for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" maxlength="500" required value="@ViewContext.ModelState["motivo"]?.AttemptedValue" />@Html.ValidationMessage("motivo", new { @class = "validation" })</div>
             <button class="button secondary danger-text" type="submit">Anular nota @Model.Codigo</button>
         </form>
     </section>
