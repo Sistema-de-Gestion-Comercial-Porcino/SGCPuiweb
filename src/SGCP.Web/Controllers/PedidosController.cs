@@ -261,7 +261,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
     [Authorize(Policy = "cargos.administrar")]
     public async Task<IActionResult> AnularCargo(Guid id, Guid pedidoId)
     {
-        var cargo = (await api.Todos<CargoDto>($"cargos?pedidoId={pedidoId}")).FirstOrDefault(x => x.Id == id);
+        var cargo = await api.Uno<CargoDto>($"cargos?pedidoId={pedidoId}", id);
         if (cargo is null)
             return NotFound();
         if (cargo.Tipo != "SERVICIO" || cargo.Anulado)
@@ -340,7 +340,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarCargo(Guid id, Guid pedidoId)
     {
-        var c = (await api.Todos<CargoDto>($"cargos?pedidoId={pedidoId}")).FirstOrDefault(x => x.Id == id);
+        var c = await api.Uno<CargoDto>($"cargos?pedidoId={pedidoId}", id);
         if (c is null)
             return NotFound();
         var m = ConfirmacionViewModel.ParaEliminar(id, $"el cargo «{c.Concepto}»", "/Pedidos/Detalle/" + pedidoId,

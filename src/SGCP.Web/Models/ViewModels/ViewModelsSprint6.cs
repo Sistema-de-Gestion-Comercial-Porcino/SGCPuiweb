@@ -23,7 +23,8 @@ public class VentaRapidaViewModel
     [Range(0, 9999999999.99, ErrorMessage = "El pago no puede ser negativo.")]
     public decimal? PagoImporte { get; set; }
     public string PagoMedio { get; set; } = "Efectivo";
-    public string? PagoReferencia { get; set; }
+    [MaxLength(80, ErrorMessage = "El comprobante tiene hasta 80 caracteres.")]
+    public string? PagoComprobante { get; set; }
     public string? GarantiaTipo { get; set; }
     [Range(0, 9999999999.99, ErrorMessage = "La garantía no puede ser negativa.")]
     public decimal? GarantiaImporte { get; set; }
@@ -53,7 +54,7 @@ public class VentaRapidaViewModel
         Modalidad,
         FechaEntrega = FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,
         Vencimiento = Modalidad == "CREDITO_ACORDADO" && Vencimiento is DateTime v ? Hora.Utc(v) : (DateTime?)null,
-        Pago = PagoImporte is > 0 ? new { Importe = PagoImporte.Value, Medio = string.IsNullOrWhiteSpace(PagoMedio) ? "Efectivo" : PagoMedio.Trim(), Referencia = PagoReferencia?.Trim() } : null,
+        Pago = PagoImporte is > 0 ? new { Importe = PagoImporte.Value, Medio = string.IsNullOrWhiteSpace(PagoMedio) ? "Efectivo" : PagoMedio.Trim(), Comprobante = string.IsNullOrWhiteSpace(PagoComprobante) ? null : PagoComprobante.Trim() } : null,
         Garantia = Modalidad == "CREDITO_ACORDADO" && GarantiaImporte is > 0
             ? new { Tipo = GarantiaTipo ?? "CHEQUE", Importe = GarantiaImporte.Value, Descripcion = GarantiaDescripcion?.Trim() ?? "", Referencia = GarantiaReferencia?.Trim() }
             : null,

@@ -87,7 +87,7 @@ public class SeguimientosController(CobranzaApi api) : GestionControllerBase
     }
 
     private async Task<SeguimientoCobroDto?> Buscar(Guid id, Guid clienteId) =>
-        (await api.Todos<SeguimientoCobroDto>($"seguimientos-cobro?clienteId={clienteId}")).SingleOrDefault(x => x.Id == id);
+        await api.Uno<SeguimientoCobroDto>($"seguimientos-cobro?clienteId={clienteId}", id);
 
     private async Task<GestionCobroViewModel?> Completar(GestionCobroViewModel m)
     {
@@ -101,7 +101,7 @@ public class SeguimientosController(CobranzaApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var s = (await api.Todos<SeguimientoCobroDto>("seguimientos-cobro")).FirstOrDefault(x => x.Id == id);
+        var s = await api.Uno<SeguimientoCobroDto>("seguimientos-cobro", id);
         if (s is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el seguimiento de cobro del pedido {s.Pedido}", "/Seguimientos",

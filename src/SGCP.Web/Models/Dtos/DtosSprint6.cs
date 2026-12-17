@@ -140,3 +140,20 @@ public class VentaRapidaRealizadaDto
     public bool Completo { get; set; }
     public List<LineaReservadaDto> Lineas { get; set; } = [];
 }
+
+/// <summary>Respuesta de POST pagos: el número del pago lo pone el sistema.</summary>
+public class PagoRegistradoDto
+{
+    public Guid Id { get; set; }
+    public string Referencia { get; set; } = "";
+    public decimal Importe { get; set; }
+    public bool Repetido { get; set; }
+}
+
+public class SenaRegistradaDto
+{
+    public Guid Id { get; set; }
+    public Guid PagoId { get; set; }
+    public string Referencia { get; set; } = "";
+    public bool Repetido { get; set; }
+}

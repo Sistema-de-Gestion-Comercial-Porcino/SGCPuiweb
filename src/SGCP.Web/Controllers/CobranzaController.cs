@@ -35,27 +35,40 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     // ---------- Pagos ----------
 
     [Authorize(Policy = "pagos.administrar")]
-    public async Task<IActionResult> Pago(Guid clienteId) => View(await CompletarPago(new PagoFormViewModel { ClienteId = clienteId }));
+    public async Task<IActionResult> Pago(Guid clienteId, Guid? pedidoId)
+    {
+        var m = await CompletarPago(new PagoFormViewModel { ClienteId = clienteId, PedidoId = pedidoId });
+        // Desde un pedido se propone cobrar todo lo que debe: un clic si el cliente paga completo.
+        if (pedidoId is not null && m.Deuda > 0)
+            m.ImporteRecibido = m.Deuda;
+        return View(m);
+    }
 
     [HttpPost, Authorize(Policy = "pagos.administrar")]
     public async Task<IActionResult> Pago(PagoFormViewModel m)
     {
         var indicesOriginales = m.Aplicaciones.Select((x, i) => new { x.Importe, Indice = i }).Where(x => x.Importe is > 0).Select(x => x.Indice).ToArray();
         var aplicaciones = m.Aplicaciones.Where(x => x.Importe is > 0).Select(x => new { x.CargoId, Importe = x.Importe!.Value }).ToList();
-        if (aplicaciones.Count == 0)
-            ModelState.AddModelError("", "Indica cuánto se aplica a al menos un cargo.");
-        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("pagos", new
+        var aMano = aplicaciones.Sum(x => x.Importe);
+        if (aplicaciones.Count == 0 && m.ImporteRecibido is null)
+            ModelState.AddModelError(nameof(m.ImporteRecibido), "Escribe cuánto se recibió.");
+        if (aplicaciones.Count > 0 && m.ImporteRecibido is { } recibido && recibido != aMano)
+            ModelState.AddModelError(nameof(m.ImporteRecibido), $"Repartiste Bs {aMano:N2} a mano pero el importe recibido es Bs {recibido:N2}. Corrige uno de los dos o deja el reparto vacío.");
+        PagoRegistradoDto? r = null;
+        if (ModelState.IsValid && await Intentar(async () => r = await api.Post<PagoRegistradoDto>("pagos", new
         {
             m.ClienteId,
-            ReferenciaUnica = m.ReferenciaUnica.Trim(),
-            Importe = aplicaciones.Sum(x => x.Importe),
+            m.PedidoId,
+            Importe = aplicaciones.Count > 0 ? aMano : m.ImporteRecibido!.Value,
             Fecha = Hora.Utc(m.Fecha),
             Medio = m.Medio.Trim(),
-            Aplicaciones = aplicaciones
+            Comprobante = string.IsNullOrWhiteSpace(m.Comprobante) ? null : m.Comprobante.Trim(),
+            m.ClaveOperacion,
+            Aplicaciones = aplicaciones.Count > 0 ? aplicaciones : null
         }), error => ErroresFormulario.ReordenarAplicaciones(error, indicesOriginales)))
         {
-            Correcto($"Pago de Bs {aplicaciones.Sum(x => x.Importe):N2} registrado y aplicado. El estado de las entregas no cambia.");
-            return RedirectToAction(nameof(Index), new { clienteId = m.ClienteId });
+            Correcto($"Pago {r!.Referencia} de Bs {r.Importe:N2} registrado{(r.Repetido ? " (ya estaba registrado: no se cobró dos veces)" : "")}. El estado de las entregas no cambia.");
+            return m.PedidoId is { } pedido ? Redirect("/Pedidos/Detalle/" + pedido) : RedirectToAction(nameof(Index), new { clienteId = m.ClienteId });
         }
         var importes = m.Aplicaciones.ToDictionary(x => x.CargoId, x => x.Importe);
         var completo = await CompletarPago(m);
@@ -118,16 +131,18 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     [HttpPost, Authorize(Policy = "pagos.administrar")]
     public async Task<IActionResult> Senas([Bind(Prefix = "Nueva")] SenaFormViewModel m)
     {
-        if (ModelState.IsValid && await Intentar(async () => await api.Post<CreadoDto>("senas", new
+        SenaRegistradaDto? r = null;
+        if (ModelState.IsValid && await Intentar(async () => r = await api.Post<SenaRegistradaDto>("senas", new
         {
             m.PedidoId,
-            ReferenciaUnica = m.ReferenciaUnica.Trim(),
             m.Importe,
             Fecha = Hora.Utc(m.Fecha),
-            Medio = m.Medio.Trim()
+            Medio = m.Medio.Trim(),
+            Comprobante = string.IsNullOrWhiteSpace(m.Comprobante) ? null : m.Comprobante.Trim(),
+            m.ClaveOperacion
         })))
         {
-            Correcto("Seña registrada con dinero recibido. Se aplica una sola vez a un cargo del pedido.");
+            Correcto($"Seña {r!.Referencia} registrada con dinero recibido. Se aplica una sola vez a un cargo del pedido.");
             return RedirectToAction(nameof(Senas), new { pedidoId = m.PedidoId });
         }
         return View(await CompletarSenas(m.PedidoId, m));
@@ -183,15 +198,21 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
         return true;
     }
 
+    // Rendimiento: antes se traían todos los pedidos del sistema para quedarse con los de un cliente.
     private async Task<Dictionary<Guid, PedidoDto>> PedidosDe(Guid clienteId) =>
-        (await api.Todos<PedidoDto>("pedidos")).Where(x => x.ClienteId == clienteId).ToDictionary(x => x.Id);
+        (await api.Todos<PedidoDto>($"pedidos?clienteId={clienteId}")).ToDictionary(x => x.Id);
 
     private async Task<PagoFormViewModel> CompletarPago(PagoFormViewModel m)
     {
-        var clientes = await api.Todos<ClienteDto>("clientes");
-        m.Cliente = clientes.FirstOrDefault(x => x.Id == m.ClienteId)?.Nombre ?? "Cliente";
-        var pedidos = await PedidosDe(m.ClienteId);
-        var saldos = await api.Get<SaldosDto>($"saldos?clienteId={m.ClienteId}");
+        // Rendimiento: tres consultas a la vez y solo las de este cliente (antes, todos los clientes y todos los pedidos).
+        var cliente = api.Get<ClienteDto>($"clientes/{m.ClienteId}");
+        var pedidosTarea = PedidosDe(m.ClienteId);
+        var saldosTarea = api.Get<SaldosDto>(m.PedidoId is null ? $"saldos?clienteId={m.ClienteId}" : $"saldos?pedidoId={m.PedidoId}");
+        m.Cliente = (await cliente).Nombre;
+        var pedidos = await pedidosTarea;
+        var saldos = await saldosTarea;
+        m.PedidoCodigo = m.PedidoId is { } pid && pedidos.TryGetValue(pid, out var elegido) ? elegido.Codigo : null;
+        m.Deuda = saldos.Total;
         m.Aplicaciones = saldos.Cargos.Where(x => x.Saldo > 0).Select(x => new AplicacionFila
         {
             CargoId = x.CargoId,
@@ -214,13 +235,16 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
 
     private async Task<SenasViewModel> CompletarSenas(Guid pedidoId, SenaFormViewModel nueva)
     {
-        var pedido = await api.Get<PedidoDto>($"pedidos/{pedidoId}");
+        var pedidoTarea = api.Get<PedidoDto>($"pedidos/{pedidoId}");
+        var senasTarea = api.Todos<SenaDto>($"senas?pedidoId={pedidoId}");
+        var cargosTarea = api.Get<SaldosDto>($"saldos?pedidoId={pedidoId}");
+        var pedido = await pedidoTarea;
         return new SenasViewModel
         {
             Pedido = pedido,
-            Senas = await api.Todos<SenaDto>($"senas?pedidoId={pedidoId}"),
+            Senas = await senasTarea,
             Pagos = (await api.Todos<PagoDto>($"pagos?clienteId={pedido.ClienteId}")).ToDictionary(x => x.Id),
-            Cargos = (await api.Get<SaldosDto>($"saldos?pedidoId={pedidoId}")).Cargos,
+            Cargos = (await cargosTarea).Cargos,
             Nueva = nueva
         };
     }
@@ -229,7 +253,7 @@ public class CobranzaController(CobranzaApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarPago(Guid id, Guid clienteId)
     {
-        var pago = (await api.Todos<PagoDto>($"pagos?clienteId={clienteId}")).FirstOrDefault(x => x.Id == id);
+        var pago = await api.Uno<PagoDto>("pagos", id);
         if (pago is null)
             return NotFound();
         var m = ConfirmacionViewModel.ParaEliminar(id, $"el pago {pago.ReferenciaUnica} de Bs {pago.Importe:N2}", "/Cobranza?clienteId=" + clienteId,

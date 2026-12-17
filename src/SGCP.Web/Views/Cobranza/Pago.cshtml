@@ -1,33 +1,43 @@
 @model PagoFormViewModel
-@{ViewData["Title"]="Registrar pago";}
+@{ViewData["Title"]="Registrar pago";var inv=System.Globalization.CultureInfo.InvariantCulture;}
 <div class="page-head">
-<div><span class="eyebrow">COBRANZA · @Model.Cliente</span>
+<div><span class="eyebrow">COBRANZA · @Model.Cliente@(Model.PedidoCodigo is null ? "" : " · " + Model.PedidoCodigo)</span>
 <h1>Registrar pago</h1>
-<p>Distribuye el dinero recibido entre los cargos con saldo. El total del pago es la suma de lo que apliques.</p>
+<p>Escribe cuánto se recibió: el sistema lo aplica a lo que se debe@(Model.PedidoCodigo is null ? ", del más antiguo al más nuevo" : " en " + Model.PedidoCodigo) y le pone el número de recibo.</p>
 </div>
 </div>
 <section class="card form-card">
-<form method="post">
+<form method="post" id="form-pago">
 <div asp-validation-summary="All" class="validation" role="alert"></div>
-<input asp-for="ClienteId" type="hidden"/>
+<input asp-for="ClienteId" type="hidden"/><input asp-for="PedidoId" type="hidden"/><input asp-for="PedidoCodigo" type="hidden"/><input asp-for="ClaveOperacion" type="hidden"/>
+@if(Model.Aplicaciones.Count==0||Model.Deuda<=0){<p class="muted">@(Model.PedidoCodigo is null ? "Este cliente" : "Este pedido") no tiene saldo pendiente.</p>}else{
 <div class="form-grid">
-<div class="field"><label asp-for="ReferenciaUnica">Referencia (recibo o comprobante)</label><input asp-for="ReferenciaUnica" maxlength="80" required/><span asp-validation-for="ReferenciaUnica" class="validation"></span></div>
-<div class="field"><label asp-for="Medio">Medio</label><input asp-for="Medio" maxlength="80" list="medios" required/><datalist id="medios"><option value="Efectivo"></option><option value="Transferencia"></option><option value="QR"></option></datalist></div>
+<div class="field"><label asp-for="ImporteRecibido">Importe recibido · Bs</label>
+<input asp-for="ImporteRecibido" type="number" min="0.01" max="@Model.Deuda.ToString(inv)" step="0.01" value="@Model.ImporteRecibido?.ToString(inv)" autofocus/>
+<span asp-validation-for="ImporteRecibido" class="validation"></span>
+<small class="hint">Debe Bs @Model.Deuda.ToString("N2"). <button type="button" class="text-link" data-cobrar-todo="@Model.Deuda.ToString(inv)">Cobrar todo</button></small></div>
+<div class="field"><label asp-for="Medio">Medio</label><select asp-for="Medio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option></select></div>
+<div class="field"><label asp-for="Comprobante">N.º de transferencia, QR o cheque (opcional)</label><input asp-for="Comprobante" maxlength="80" autocomplete="off"/><span asp-validation-for="Comprobante" class="validation"></span><small class="hint">En efectivo, déjalo vacío.</small></div>
 <div class="field"><label asp-for="Fecha">Fecha del pago · Bolivia</label><input asp-for="Fecha" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
 </div>
-@if(Model.Aplicaciones.Count==0){<p class="muted">Este cliente no tiene cargos con saldo pendiente.</p>}else{<div class="table-wrap">
+<details @(Model.Aplicaciones.Any(x=>x.Importe is > 0) ? "open" : "")>
+<summary>Repartir a mano entre los cargos (opcional)</summary>
+<p class="hint">Si escribes importes aquí, se aplican así y su suma debe ser el importe recibido.</p>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Pedido</th><th>Concepto</th><th>Tipo</th><th>Saldo</th><th>Aplicar · Bs</th></tr></thead>
 <tbody>@for(var i=0;i<Model.Aplicaciones.Count;i++){var a=Model.Aplicaciones[i];<tr>
-<td>@a.Pedido<input type="hidden" name="Aplicaciones[@i].CargoId" value="@a.CargoId"/><input type="hidden" name="Aplicaciones[@i].Pedido" value="@a.Pedido"/><input type="hidden" name="Aplicaciones[@i].Concepto" value="@a.Concepto"/><input type="hidden" name="Aplicaciones[@i].Tipo" value="@a.Tipo"/><input type="hidden" name="Aplicaciones[@i].Saldo" value="@a.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)"/></td>
+<td>@a.Pedido<input type="hidden" name="Aplicaciones[@i].CargoId" value="@a.CargoId"/><input type="hidden" name="Aplicaciones[@i].Pedido" value="@a.Pedido"/><input type="hidden" name="Aplicaciones[@i].Concepto" value="@a.Concepto"/><input type="hidden" name="Aplicaciones[@i].Tipo" value="@a.Tipo"/><input type="hidden" name="Aplicaciones[@i].Saldo" value="@a.Saldo.ToString(inv)"/></td>
 <td>@a.Concepto</td>
 <td>@(a.Tipo switch{"SERVICIO"=>"Servicio","AJUSTE"=>"Descuento acordado",_=>"Producto"})</td>
 <td>Bs @a.Saldo.ToString("N2")</td>
-<td><input type="number" name="Aplicaciones[@i].Importe" value="@(a.Importe?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="@a.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" aria-label="Importe aplicado a @a.Concepto"/></td>
+<td><input type="number" name="Aplicaciones[@i].Importe" value="@(a.Importe?.ToString(inv))" min="0" max="@a.Saldo.ToString(inv)" step="0.01" aria-label="Importe aplicado a @a.Concepto"/></td>
 </tr>}</tbody>
 </table>
-</div>}
+</div>
+</details>
+}
 <p class="hint">Registrar un pago no cambia el estado de ninguna entrega.</p>
-<div class="form-actions"><a class="button secondary" href="/Cobranza?clienteId=@Model.ClienteId">Cancelar</a><button class="button" type="submit">Registrar pago</button></div>
+<div class="form-actions"><a class="button secondary" href="@(Model.PedidoId is null ? "/Cobranza?clienteId=" + Model.ClienteId : "/Pedidos/Detalle/" + Model.PedidoId)">Cancelar</a>@if(Model.Aplicaciones.Count>0&&Model.Deuda>0){<button class="button" type="submit">Registrar pago</button>}</div>
 </form>
 </section>

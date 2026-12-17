@@ -9,13 +9,19 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "produccion.consultar")]
 public class ProduccionController(ProduccionApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20) =>
-        View(new OrdenListaViewModel
+    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
+    {
+        // Rendimiento: solo los animales de las órdenes de esta página (antes, todos los animales registrados).
+        var datos = await api.Get<Pagina<OrdenProduccionDto>>($"ordenes-produccion?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var animales = api.Varios<AnimalDto>("animales", datos.Elementos.Where(x => x.AnimalId is not null).Select(x => x.AnimalId!.Value));
+        var nombres = Nombres.Usuarios(api, User);
+        return View(new OrdenListaViewModel
         {
-            Datos = await api.Get<Pagina<OrdenProduccionDto>>($"ordenes-produccion?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-            Animales = (await api.Todos<AnimalDto>("animales")).ToDictionary(x => x.Id, x => x.Identificacion),
-            Nombres = await Nombres.Usuarios(api, User)
+            Datos = datos,
+            Animales = (await animales).ToDictionary(x => x.Id, x => x.Identificacion),
+            Nombres = await nombres
         });
+    }
 
     public async Task<IActionResult> Detalle(Guid id)
     {
@@ -25,7 +31,7 @@ public class ProduccionController(ProduccionApi api) : GestionControllerBase
         {
             Detalle = detalle,
             Animal = detalle.Orden.AnimalId is null ? null
-                : (await api.Todos<AnimalDto>("animales")).FirstOrDefault(x => x.Id == detalle.Orden.AnimalId),
+                : await api.Uno<AnimalDto>("animales", detalle.Orden.AnimalId.Value),
             Productos = await Nombres.Productos(api),
             Existencias = existencias.ToDictionary(x => x.Id),
             Nombres = await Nombres.Usuarios(api, User)
@@ -116,19 +122,16 @@ public class ProduccionController(ProduccionApi api) : GestionControllerBase
     [HttpPost, Authorize(Policy = "produccion.administrar")]
     public async Task<IActionResult> Confirmar(ConfirmarProduccionViewModel m)
     {
-        m.Resultados = m.Resultados.Where(x => x.ProductoId is not null || !string.IsNullOrWhiteSpace(x.CodigoLote)).ToList();
+        m.Resultados = m.Resultados.Where(x => x.ProductoId is not null).ToList();
         if (m.Resultados.Count == 0)
             ModelState.AddModelError("", "Registra al menos un producto resultante.");
-        if (m.Resultados.Any(x => x.ProductoId is null))
-            ModelState.AddModelError("", "Cada fila necesita su producto.");
-        if (m.Resultados.GroupBy(x => x.CodigoLote.Trim().ToUpperInvariant()).Any(g => g.Count() > 1))
-            ModelState.AddModelError("", "Cada producto resultante va en su propio lote: no repitas el código.");
         if (ModelState.IsValid && await Intentar(async () => await api.Post<object>($"ordenes-produccion/{m.OrdenId}/confirmar", new
         {
-            Resultados = m.Resultados.Select(x => new { x.ProductoId, CodigoLote = x.CodigoLote.Trim(), Vencimiento = Hora.Utc(x.Vencimiento) })
+            // El código de cada lote (LOT-…) lo pone la API.
+            Resultados = m.Resultados.Select(x => new { x.ProductoId, Vencimiento = Hora.Utc(x.Vencimiento) })
         })))
         {
-            Correcto($"Orden confirmada con {m.Resultados.Count} lote(s). Falta pesarlos y confirmar su entrada en almacén.");
+            Correcto($"Orden confirmada con {m.Resultados.Count} lote(s), numerados por el sistema. Falta pesarlos y confirmar su entrada en almacén.");
             return RedirectToAction(nameof(Detalle), new { id = m.OrdenId });
         }
         m.Productos = await Activos();
@@ -171,7 +174,7 @@ public class ProduccionController(ProduccionApi api) : GestionControllerBase
     // ANIMAL_RECHAZADO llega con un texto técnico; el personal necesita saber qué animal y por qué.
     private async Task<string> MotivoRechazo(Guid animalId)
     {
-        var animal = (await api.Todos<AnimalDto>("animales")).FirstOrDefault(x => x.Id == animalId);
+        var animal = await api.Uno<AnimalDto>("animales", animalId);
         var controles = await api.Get<List<ControlSanitarioDto>>($"animales/{animalId}/controles-sanitarios");
         var ultimo = controles.OrderByDescending(x => x.Fecha).FirstOrDefault();
         var nombre = animal?.Identificacion ?? "seleccionado";

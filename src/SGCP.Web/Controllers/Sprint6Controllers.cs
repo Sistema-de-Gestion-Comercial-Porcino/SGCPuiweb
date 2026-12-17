@@ -53,13 +53,23 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
     private async Task<VentaRapidaViewModel> Completar(VentaRapidaViewModel m)
     {
         m.CompletarFilas();
-        m.Clientes = (await api.Todos<ClienteDto>("clientes")).Where(x => x.Activo).OrderBy(x => x.Nombre).ToList();
-        m.Productos = (await api.Todos<ProductoDto>("productos")).Where(x => x.Activo && x.PrecioVigente is not null).OrderBy(x => x.Nombre).ToList();
-        try { m.Disponibilidad = (await api.Get<List<DisponibilidadDto>>("disponibilidad")).ToDictionary(x => x.ProductoId); }
-        catch (ApiException e) when (e.Estado is 403 or 404) { }
-        try { m.Fieles = (await api.Get<List<ClienteFielDto>>("clientes-fieles?soloElegibles=true")).ToDictionary(x => x.ClienteId); }
-        catch (ApiException e) when (e.Estado is 403 or 404) { }
+        // Las cuatro consultas van a la vez; disponibilidad y fieles son opcionales según el perfil.
+        var clientes = api.Todos<ClienteDto>("clientes");
+        var productos = api.Todos<ProductoDto>("productos");
+        var disponibilidad = Opcional(api.Get<List<DisponibilidadDto>>("disponibilidad"));
+        var fieles = Opcional(api.Get<List<ClienteFielDto>>("clientes-fieles?soloElegibles=true"));
+        await Task.WhenAll(clientes, productos, disponibilidad, fieles);
+        m.Clientes = clientes.Result.Where(x => x.Activo).OrderBy(x => x.Nombre).ToList();
+        m.Productos = productos.Result.Where(x => x.Activo && x.PrecioVigente is not null).OrderBy(x => x.Nombre).ToList();
+        if (disponibilidad.Result is { } d) m.Disponibilidad = d.ToDictionary(x => x.ProductoId);
+        if (fieles.Result is { } f) m.Fieles = f.ToDictionary(x => x.ClienteId);
         return m;
+    }
+
+    private static async Task<T?> Opcional<T>(Task<T> consulta) where T : class
+    {
+        try { return await consulta; }
+        catch (ApiException e) when (e.Estado is 403 or 404) { return null; }
     }
 }
 
@@ -88,12 +98,12 @@ public class PorProducirController(ProduccionApi api) : GestionControllerBase
 [Authorize(Policy = "clientes.consultar")]
 public class FidelidadController(ClientesApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(bool soloElegibles = false) => View(new FidelidadViewModel
+    public async Task<IActionResult> Index(bool soloElegibles = false)
     {
-        Regla = await api.Get<FidelidadDto>("fidelidad"),
-        Clientes = await api.Get<List<ClienteFielDto>>("clientes-fieles" + (soloElegibles ? "?soloElegibles=true" : "")),
-        SoloElegibles = soloElegibles
-    });
+        var regla = api.Get<FidelidadDto>("fidelidad");
+        var clientes = api.Get<List<ClienteFielDto>>("clientes-fieles" + (soloElegibles ? "?soloElegibles=true" : ""));
+        return View(new FidelidadViewModel { Regla = await regla, Clientes = await clientes, SoloElegibles = soloElegibles });
+    }
 
     [HttpPost, Authorize(Policy = "costos.administrar")]
     public async Task<IActionResult> Index([Bind(Prefix = "Regla")] FidelidadDto regla)

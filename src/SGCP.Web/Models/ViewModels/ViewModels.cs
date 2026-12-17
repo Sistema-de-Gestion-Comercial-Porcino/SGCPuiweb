@@ -288,8 +288,6 @@ public class ConsumoFormViewModel
 public class ResultadoFormViewModel
 {
     public Guid? ProductoId { get; set; }
-    [Required(ErrorMessage = "Escribe el código de lote."), MaxLength(80)]
-    public string CodigoLote { get; set; } = "";
     public DateTime Vencimiento { get; set; } = Hora.Local(DateTime.UtcNow.AddDays(7));
 }
 public class ConfirmarProduccionViewModel

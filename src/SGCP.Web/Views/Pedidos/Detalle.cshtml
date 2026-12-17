@@ -61,7 +61,7 @@
 </div>}
 @if(p.EstadoComercial=="CANCELADO"){<div class="notice"><b>Motivo de cancelación:</b> @p.MotivoCancelacion</div>}
 @if(p.EstadoComercial=="CONFIRMADO"&&(User.HasClaim("permiso","pagos.administrar")||User.HasClaim("permiso","entregas.atender"))){<div class="actions wrap">
-@if(User.HasClaim("permiso","pagos.administrar")){<a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Garantias?pedidoId=@p.Id">Garantías</a><a class="button secondary" href="/Cobranza/Senas?pedidoId=@p.Id">Señas</a><a class="button secondary" href="/Cobranza?clienteId=@p.ClienteId">Saldo del cliente</a>}
+@if(User.HasClaim("permiso","pagos.administrar")){<a class="button" href="/Cobranza/Pago?clienteId=@p.ClienteId&amp;pedidoId=@p.Id">Cobrar</a><a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Garantias?pedidoId=@p.Id">Garantías</a><a class="button secondary" href="/Cobranza/Senas?pedidoId=@p.Id">Señas</a><a class="button secondary" href="/Cobranza?clienteId=@p.ClienteId">Saldo del cliente</a>}
 @if(User.HasClaim("permiso","entregas.atender")&&EstadoPedido.PuedePrepararEntrega(p)){<a class="button secondary" href="/Entregas/Preparar?pedidoId=@p.Id">Preparar entrega</a>}
 @if(User.HasClaim("permiso","cargos.administrar")&&EstadoPedido.PuedeResolver(p)){<a class="button" asp-action="Resolver" asp-route-id="@p.Id">Resolver entrega</a>}
 </div>}

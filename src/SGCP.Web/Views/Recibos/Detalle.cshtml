@@ -12,7 +12,7 @@
     <p><b>La suma de:</b> Bs @Model.Importe.ToString("N2") (@Model.ImporteEnLetras)</p>
     <p><b>Por concepto de:</b></p>
     <ul>@foreach (var a in Model.Aplicaciones) { <li>@a.Pedido · @a.Concepto: Bs @a.Importe.ToString("N2")</li> }</ul>
-    <p><b>Medio:</b> @Model.Medio</p>
+    <p><b>Medio:</b> @Model.Medio@if (!string.IsNullOrWhiteSpace(Model.Comprobante)) { <text> · comprobante <b>@Model.Comprobante</b></text> }</p>
     @if (Model.Tipo == "SENA" && !string.IsNullOrWhiteSpace(Model.PedidoCodigo)) { <p><b>Anticipo del pedido @Model.PedidoCodigo</b></p> }
     @if (Model.ImporteDevuelto is not null)
     {

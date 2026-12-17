@@ -274,3 +274,9 @@ document.addEventListener('change', evento => {
   }
   if (primero) { primero.focus(); primero.scrollIntoView({ block: 'center', behavior: 'auto' }); }
 })();
+
+// Sprint 6 · «Cobrar todo» llena el importe recibido con lo que se debe.
+document.querySelectorAll('[data-cobrar-todo]').forEach(boton => boton.addEventListener('click', () => {
+  const campo = boton.closest('.field')?.querySelector('input[type="number"]');
+  if (campo) { campo.value = boton.dataset.cobrarTodo; campo.focus(); }
+}));

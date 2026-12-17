@@ -79,16 +79,28 @@ public class AplicacionFila
     public decimal? Importe { get; set; }
 }
 
+/// <summary>Sprint 6: el número del pago (REC-…) lo pone el sistema. Se escribe cuánto se recibió y el sistema lo reparte
+/// entre lo que se debe, del más antiguo al más nuevo; repartirlo a mano es opcional.</summary>
 public class PagoFormViewModel
 {
     public Guid ClienteId { get; set; }
     public string Cliente { get; set; } = "";
-    [Required(ErrorMessage = "Escribe la referencia del pago (recibo, comprobante o transferencia)."), MaxLength(80)]
-    public string ReferenciaUnica { get; set; } = "";
-    [Required(ErrorMessage = "Escribe el medio de pago."), MaxLength(80)]
+    /// <summary>Si se entra desde un pedido, el pago va a ese pedido.</summary>
+    public Guid? PedidoId { get; set; }
+    public string? PedidoCodigo { get; set; }
+    [Range(typeof(decimal), "0.01", "9999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
+        ErrorMessage = "El importe recibido debe ser mayor a cero.")]
+    public decimal? ImporteRecibido { get; set; }
+    [Required(ErrorMessage = "Elige el medio de pago."), MaxLength(80)]
     public string Medio { get; set; } = "Efectivo";
+    [MaxLength(80, ErrorMessage = "El comprobante tiene hasta 80 caracteres.")]
+    public string? Comprobante { get; set; }
     public DateTime Fecha { get; set; } = Hora.Local(DateTime.UtcNow);
+    /// <summary>Se genera al abrir el formulario y viaja oculta: si el envío llega dos veces, la API registra un solo pago.</summary>
+    public Guid ClaveOperacion { get; set; } = Guid.NewGuid();
     public List<AplicacionFila> Aplicaciones { get; set; } = [];
+    /// <summary>Lo que se debe, con los descuentos ya restados: es el máximo que acepta la API.</summary>
+    public decimal Deuda { get; set; }
 }
 
 public class SenasViewModel
@@ -103,8 +115,10 @@ public class SenasViewModel
 public class SenaFormViewModel
 {
     public Guid PedidoId { get; set; }
-    [Required(ErrorMessage = "Escribe la referencia de la seña."), MaxLength(80)]
-    public string ReferenciaUnica { get; set; } = "";
+    /// <summary>Número de la transferencia, del QR o del cheque. Opcional: el número de recibo lo pone el sistema.</summary>
+    [MaxLength(80, ErrorMessage = "El comprobante tiene hasta 80 caracteres.")]
+    public string? Comprobante { get; set; }
+    public Guid ClaveOperacion { get; set; } = Guid.NewGuid();
     [Range(typeof(decimal), "0.01", "9999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "La seña debe ser mayor a cero.")]
     public decimal Importe { get; set; }

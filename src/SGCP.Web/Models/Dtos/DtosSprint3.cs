@@ -40,7 +40,10 @@ public class PagoDto
 {
     public Guid Id { get; set; }
     public Guid ClienteId { get; set; }
+    /// <summary>Número del recibo (REC-…), puesto por el sistema desde el Sprint 6.</summary>
     public string ReferenciaUnica { get; set; } = "";
+    /// <summary>Número de la transferencia, del QR o del cheque, si lo hay.</summary>
+    public string? Comprobante { get; set; }
     public decimal Importe { get; set; }
     public DateTime Fecha { get; set; }
     public string Medio { get; set; } = "";

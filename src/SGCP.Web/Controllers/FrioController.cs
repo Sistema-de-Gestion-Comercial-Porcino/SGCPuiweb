@@ -18,11 +18,14 @@ public class FrioController(FrioApi api) : GestionControllerBase
 
     public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
     {
-        var entregas = PuedeEntregas ? await Entregas() : [];
+        var datos = await api.Get<Pagina<ControlFrioDto>>($"controles-frio?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var entregas = PuedeEntregas ? Texto(await api.Varios<EntregaDto>("entregas", datos.Elementos.Where(x => x.EntregaId is not null).Select(x => x.EntregaId!.Value))) : [];
         return View(new FrioListaViewModel
         {
-            Datos = await api.Get<Pagina<ControlFrioDto>>($"controles-frio?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-            Lotes = User.HasClaim("permiso", "inventario.consultar") ? (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id) : [],
+            Datos = datos,
+            // Rendimiento: solo los lotes de las lecturas de esta página.
+            Lotes = User.HasClaim("permiso", "inventario.consultar")
+                ? (await api.Varios<LoteDto>("lotes", datos.Elementos.Where(x => x.LoteId is not null).Select(x => x.LoteId!.Value))).ToDictionary(x => x.Id) : [],
             Entregas = entregas.ToDictionary(x => x.Entrega.Id, x => x.Texto),
             Productos = await Nombres.Productos(api),
             Nombres = await Nombres.Usuarios(api, User)
@@ -87,7 +90,7 @@ public class FrioController(FrioApi api) : GestionControllerBase
         // La lista ya no se arma con los textos de las existencias («Cámara 1» y «camara 1 » eran dos): sale de la API de cámaras.
         m.Camaras = PuedeLotes ? [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos] : [];
         m.Entregas = PuedeEntregas
-            ? (await Entregas()).Where(x => x.Entrega.Estado == "DESPACHADA").OrderBy(x => x.Entrega.FechaPrevista)
+            ? Texto(await api.Todos<EntregaDto>("entregas?estado=DESPACHADA")).OrderBy(x => x.Entrega.FechaPrevista)
                 .Select(x => new KeyValuePair<Guid, string>(x.Entrega.Id, x.Texto)).ToList()
             : [];
         return m;
@@ -97,14 +100,14 @@ public class FrioController(FrioApi api) : GestionControllerBase
     /// Entregas visibles para el usuario (la API ya filtra: gestión global ve todas; el responsable, las suyas) con un texto legible.
     /// Desde la API v5.1.8, GET entregas trae el código del pedido y el cliente, sin consultar pedidos.
     /// </summary>
-    private async Task<List<(EntregaDto Entrega, string Texto)>> Entregas() => (await api.Todos<EntregaDto>("entregas"))
+    private static List<(EntregaDto Entrega, string Texto)> Texto(IEnumerable<EntregaDto> entregas) => entregas
         .Select(e => (e, string.IsNullOrEmpty(e.PedidoCodigo) ? $"Entrega prevista {Hora.Mostrar(e.FechaPrevista)}" : $"{e.PedidoCodigo} · {e.Cliente}")).ToList();
 
     /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var c = (await api.Todos<ControlFrioDto>("controles-frio")).FirstOrDefault(x => x.Id == id);
+        var c = await api.Uno<ControlFrioDto>("controles-frio", id);
         if (c is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el control de frío de {c.Ubicacion} ({Hora.Mostrar(c.Fecha)})", "/Frio",

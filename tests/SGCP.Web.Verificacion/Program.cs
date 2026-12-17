@@ -226,5 +226,15 @@ Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?
 var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",
     Lineas = [new() { Producto = "Costilla", Unidad = "kg", Falta = 0m }] });
 Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta rápida resume pago, crédito y reserva");
+// Sprint 6 · Numeración automática
+var registrado = JsonSerializer.Deserialize<PagoRegistradoDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"REC-007","importe":120,"aplicaciones":[],"repetido":true}""", jsonWeb)!;
+Check(registrado.Referencia == "REC-007" && registrado.Importe == 120m && registrado.Repetido, "La respuesta del pago trae el número de recibo REC generado por el sistema");
+var reciboConComprobante = JsonSerializer.Deserialize<ReciboDto>("""{"referencia":"REC-008","medio":"QR","comprobante":"QR-55","importe":10,"aplicaciones":[]}""", jsonWeb)!;
+Check(reciboConComprobante.Referencia == "REC-008" && reciboConComprobante.Comprobante == "QR-55", "El recibo separa el número del sistema y el comprobante del banco");
+var formPago1 = new PagoFormViewModel(); var formPago2 = new PagoFormViewModel();
+Check(formPago1.ClaveOperacion != Guid.Empty && formPago1.ClaveOperacion != formPago2.ClaveOperacion && formPago1.Medio == "Efectivo" && formPago1.Comprobante is null,
+    "Cada formulario de pago lleva su propia clave para que un doble clic no cobre dos veces");
+Check(typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ReferenciaUnica") is null && typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ClaveOperacion") is not null,
+    "La seña ya no pide escribir la referencia a mano");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

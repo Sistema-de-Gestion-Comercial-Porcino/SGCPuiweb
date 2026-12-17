@@ -37,8 +37,8 @@
 <div class="field"><label asp-for="Modalidad">Modalidad</label><select asp-for="Modalidad"><option value="CONTADO">Contado</option>@if(cobra){<option value="CREDITO_ACORDADO">Crédito acordado</option>}</select></div>
 @if(cobra){
 <div class="field"><label asp-for="PagoImporte">Paga ahora · Bs (opcional)</label><input asp-for="PagoImporte" type="number" min="0" step="0.01" value="@Model.PagoImporte?.ToString(inv)"/><span asp-validation-for="PagoImporte" class="validation"></span></div>
-<div class="field"><label asp-for="PagoMedio">Medio de pago</label><select asp-for="PagoMedio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option></select></div>
-<div class="field"><label asp-for="PagoReferencia">Referencia del pago (opcional)</label><input asp-for="PagoReferencia" maxlength="80"/><small class="hint">Sin referencia se usa «VR-» y el código del pedido.</small></div>
+<div class="field"><label asp-for="PagoMedio">Medio de pago</label><select asp-for="PagoMedio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option></select></div>
+<div class="field"><label asp-for="PagoComprobante">N.º de transferencia, QR o cheque (opcional)</label><input asp-for="PagoComprobante" maxlength="80" autocomplete="off"/><small class="hint">El número del recibo (REC-…) lo pone el sistema. En efectivo, déjalo vacío.</small></div>
 }else{<p class="hint">Tu perfil registra ventas al contado sin cobro; el pago lo registra Finanzas o Ventas.</p>}
 </div>
 @if(cobra){
@@ -48,7 +48,7 @@
 <div class="field"><label asp-for="GarantiaTipo">Garantía</label><select asp-for="GarantiaTipo"><option value="CHEQUE">Cheque</option><option value="DEPOSITO">Depósito</option><option value="PAGARE">Pagaré</option><option value="PRENDA">Prenda</option></select></div>
 <div class="field"><label asp-for="GarantiaImporte">Importe de la garantía · Bs</label><input asp-for="GarantiaImporte" type="number" min="0" step="0.01" value="@Model.GarantiaImporte?.ToString(inv)"/></div>
 <div class="field"><label asp-for="GarantiaDescripcion">Descripción</label><input asp-for="GarantiaDescripcion" maxlength="300" placeholder="Banco y número del cheque, bien prendado…"/><span asp-validation-for="GarantiaDescripcion" class="validation"></span></div>
-<div class="field"><label asp-for="GarantiaReferencia">Referencia (opcional)</label><input asp-for="GarantiaReferencia" maxlength="80"/></div>
+<div class="field"><label asp-for="GarantiaReferencia">N.º del cheque o pagaré (opcional)</label><input asp-for="GarantiaReferencia" maxlength="80"/></div>
 </fieldset>
 <p class="hint">Si el cliente tiene un crédito vencido sin pagar, el sistema no le da otro: puede comprar al contado.</p>
 }
