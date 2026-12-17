@@ -1,0 +1,147 @@
+using System.ComponentModel.DataAnnotations;
+using SGCP.Web.Models.Dtos;
+namespace SGCP.Web.Models.ViewModels;
+
+// Sprint 6 · Observaciones de la defensa.
+
+public class LineaVentaRapidaViewModel
+{
+    public Guid? ProductoId { get; set; }
+    public decimal? Cantidad { get; set; }
+}
+
+/// <summary>Venta rápida: cliente, productos y cómo paga en una sola pantalla.</summary>
+public class VentaRapidaViewModel
+{
+    public const int Filas = 6;
+    [Required(ErrorMessage = "Elige el cliente.")]
+    public Guid? ClienteId { get; set; }
+    public string Canal { get; set; } = "LOCAL";
+    public string Modalidad { get; set; } = "CONTADO";
+    public DateTime? FechaEntrega { get; set; }
+    public DateTime? Vencimiento { get; set; }
+    [Range(0, 9999999999.99, ErrorMessage = "El pago no puede ser negativo.")]
+    public decimal? PagoImporte { get; set; }
+    public string PagoMedio { get; set; } = "Efectivo";
+    public string? PagoReferencia { get; set; }
+    public string? GarantiaTipo { get; set; }
+    [Range(0, 9999999999.99, ErrorMessage = "La garantía no puede ser negativa.")]
+    public decimal? GarantiaImporte { get; set; }
+    public string? GarantiaDescripcion { get; set; }
+    public string? GarantiaReferencia { get; set; }
+    public List<LineaVentaRapidaViewModel> Lineas { get; set; } = [];
+
+    public List<ClienteDto> Clientes { get; set; } = [];
+    public List<ProductoDto> Productos { get; set; } = [];
+    public Dictionary<Guid, DisponibilidadDto> Disponibilidad { get; set; } = [];
+    public Dictionary<Guid, ClienteFielDto> Fieles { get; set; } = [];
+
+    public void CompletarFilas()
+    {
+        while (Lineas.Count < Filas)
+            Lineas.Add(new());
+    }
+
+    public List<LineaVentaRapidaViewModel> LineasCargadas() =>
+        Lineas.Where(x => x.ProductoId is not null && x.Cantidad is > 0).ToList();
+
+    /// <summary>Cuerpo para POST ventas-rapidas. Las horas de la pantalla son de Bolivia.</summary>
+    public object Peticion() => new
+    {
+        ClienteId,
+        Canal,
+        Modalidad,
+        FechaEntrega = FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,
+        Vencimiento = Modalidad == "CREDITO_ACORDADO" && Vencimiento is DateTime v ? Hora.Utc(v) : (DateTime?)null,
+        Pago = PagoImporte is > 0 ? new { Importe = PagoImporte.Value, Medio = string.IsNullOrWhiteSpace(PagoMedio) ? "Efectivo" : PagoMedio.Trim(), Referencia = PagoReferencia?.Trim() } : null,
+        Garantia = Modalidad == "CREDITO_ACORDADO" && GarantiaImporte is > 0
+            ? new { Tipo = GarantiaTipo ?? "CHEQUE", Importe = GarantiaImporte.Value, Descripcion = GarantiaDescripcion?.Trim() ?? "", Referencia = GarantiaReferencia?.Trim() }
+            : null,
+        Lineas = LineasCargadas().Select(x => new { ProductoId = x.ProductoId!.Value, Cantidad = x.Cantidad!.Value }).ToList()
+    };
+}
+
+public class AjusteLineaViewModel
+{
+    public Guid DetallePedidoId { get; set; }
+    public string Producto { get; set; } = "";
+    public string Unidad { get; set; } = "";
+    public decimal Actual { get; set; }
+    public decimal Reservado { get; set; }
+    [Range(0, 999999.999, ErrorMessage = "La cantidad no puede ser negativa.")]
+    public decimal Cantidad { get; set; }
+}
+
+/// <summary>Ajuste de un pedido confirmado: cada línea baja a su nueva cantidad o sale del pedido (0).</summary>
+public class AjustePedidoViewModel
+{
+    public Guid PedidoId { get; set; }
+    public string Codigo { get; set; } = "";
+    public string Cliente { get; set; } = "";
+    [Required(ErrorMessage = "Escribe el motivo acordado con el cliente.")]
+    public string Motivo { get; set; } = "";
+    public List<AjusteLineaViewModel> Lineas { get; set; } = [];
+}
+
+public class GarantiasViewModel
+{
+    public PedidoDto Pedido { get; set; } = new();
+    public decimal Saldo { get; set; }
+    public List<GarantiaDto> Garantias { get; set; } = [];
+    public GarantiaFormViewModel Nueva { get; set; } = new();
+    public decimal Vigentes => Garantias.Where(x => x.Estado == "VIGENTE").Sum(x => x.Importe);
+    /// <summary>La regla de la API: 30 % del crédito. Se muestra sobre el saldo, que es el crédito máximo.</summary>
+    public decimal MinimaParaSaldo => Math.Round(Saldo * 0.30m, 2, MidpointRounding.AwayFromZero);
+}
+
+public class GarantiaFormViewModel
+{
+    public Guid PedidoId { get; set; }
+    public string Tipo { get; set; } = "CHEQUE";
+    [Required(ErrorMessage = "Indica el importe de la garantía."), Range(0.01, 9999999999.99, ErrorMessage = "La garantía debe ser mayor que cero.")]
+    public decimal? Importe { get; set; }
+    [Required(ErrorMessage = "Describe la garantía: banco y número del cheque, bien prendado, etc."), StringLength(300)]
+    public string Descripcion { get; set; } = "";
+    [StringLength(80)]
+    public string? Referencia { get; set; }
+}
+
+public class FidelidadViewModel
+{
+    public FidelidadDto Regla { get; set; } = new();
+    public List<ClienteFielDto> Clientes { get; set; } = [];
+    public bool SoloElegibles { get; set; }
+}
+
+public static class TextosSprint6
+{
+    public static string Garantia(string tipo) => tipo switch
+    {
+        "DEPOSITO" => "Depósito",
+        "CHEQUE" => "Cheque",
+        "PAGARE" => "Pagaré",
+        "PRENDA" => "Prenda",
+        _ => tipo
+    };
+
+    public static string EstadoGarantia(string estado) => estado switch
+    {
+        "VIGENTE" => "Vigente",
+        "DEVUELTA" => "Devuelta",
+        "EJECUTADA" => "Ejecutada",
+        _ => estado
+    };
+
+    /// <summary>Enlace de WhatsApp para un teléfono boliviano: 8 dígitos llevan el 591 delante.</summary>
+    public static string? WhatsApp(string? telefono, string mensaje = "")
+    {
+        var digitos = new string((telefono ?? "").Where(char.IsDigit).ToArray());
+        if (digitos.Length == 8)
+            digitos = "591" + digitos;
+        if (digitos.Length is < 10 or > 15)
+            return null;
+        return "https://wa.me/" + digitos + (mensaje.Length == 0 ? "" : "?text=" + Uri.EscapeDataString(mensaje));
+    }
+
+    public static string Cantidad(decimal valor) => valor.ToString("0.###");
+}

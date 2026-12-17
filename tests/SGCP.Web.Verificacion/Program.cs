@@ -198,5 +198,33 @@ var rango = (string)typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMetho
 System.Globalization.CultureInfo.CurrentCulture = culturaPrevia;
 Check(rango == "?desde=2026-12-17&hasta=2026-12-31", "El estado de cuenta envía las fechas a la API como yyyy-MM-dd aunque la cultura sea es-BO");
 Check(typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMethod("Mio") is not null, "Existe «Mi estado de cuenta» para el comprador");
+// Sprint 6 · Observaciones de la defensa
+var pedidoS6 = JsonSerializer.Deserialize<PedidoDto>("""{"id":"da7fc06d-2ef0-4ad3-a520-6a13d6d9b763","codigo":"PED-009","descuentoFidelidad":5,"detalles":[{"id":"3a5d8f5d-3ef1-4cbe-a6be-a6e0d994c2d1","productoId":"098e7092-907e-4956-9d67-6ed5f294e43d","producto":"Pierna","cantidadConfirmada":10,"cantidadAcordada":10,"reservado":4,"falta":6,"unidad":"kg","estado":"PENDIENTE"}]}""", jsonWeb)!;
+Check(pedidoS6.DescuentoFidelidad == 5m && pedidoS6.Detalles[0].Reservado == 4m && pedidoS6.Detalles[0].Falta == 6m && pedidoS6.Detalles[0].Id != Guid.Empty,
+    "JSON del pedido trae lo reservado, lo que falta y el descuento por fidelidad");
+var quitada = new DetalleOperativoDto { Id = Guid.NewGuid(), Producto = "Pierna", CantidadConfirmada = 2m, Unidad = "kg", Estado = "CANCELADO" };
+var colaS6 = PedidoPorPreparar.Armar([new PedidoOperativoDto { Id = Guid.NewGuid(), Codigo = "PED-010", Detalles = [detB, quitada] }],
+    [new() { DetallePedidoId = detB.Id, Cantidad = 2.5m, Estado = "ACTIVA" }]);
+Check(colaS6[0].Detalles.Count == 1 && colaS6[0].Completo, "Una línea quitada del pedido no se prepara ni impide que el pedido esté completo");
+var confirmado = new PedidoConfirmadoDto { Codigo = "PED-011", DescuentoFidelidad = 5m, Lineas = [new() { Producto = "Pierna", Unidad = "kg", Falta = 6m }, new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] };
+var textoConfirmado = SGCP.Web.Controllers.PedidosController.MensajeConfirmado(confirmado);
+Check(textoConfirmado.Contains("Queda por producir: Pierna 6 kg") && !textoConfirmado.Contains("Lomo") && textoConfirmado.Contains("5 % de descuento"),
+    "Al confirmar, el mensaje dice qué falta producir y el descuento por fidelidad");
+var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", GarantiaImporte = 50m, Vencimiento = new DateTime(2026, 12, 20, 10, 0, 0),
+    Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 2m }, new() { ProductoId = Guid.NewGuid() }, new() { Cantidad = 3m }] };
+var cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("lineas").GetArrayLength() == 1 && cuerpo.GetProperty("garantia").ValueKind == JsonValueKind.Null
+    && cuerpo.GetProperty("vencimiento").ValueKind == JsonValueKind.Null && cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null,
+    "Venta rápida al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
+venta.Modalidad = "CREDITO_ACORDADO"; venta.GarantiaDescripcion = "Cheque"; venta.PagoImporte = 20m;
+cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("garantia").GetProperty("importe").GetDecimal() == 50m && cuerpo.GetProperty("vencimiento").GetDateTime() == new DateTime(2026, 12, 20, 14, 0, 0)
+    && cuerpo.GetProperty("pago").GetProperty("medio").GetString() == "Efectivo",
+    "Venta rápida a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
+Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?text=Hola" && TextosSprint6.WhatsApp("+591 70011111") == "https://wa.me/59170011111"
+    && TextosSprint6.WhatsApp("123") is null, "Enlace de WhatsApp con el 591 de Bolivia; sin enlace para un teléfono inválido");
+var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",
+    Lineas = [new() { Producto = "Costilla", Unidad = "kg", Falta = 0m }] });
+Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta rápida resume pago, crédito y reserva");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

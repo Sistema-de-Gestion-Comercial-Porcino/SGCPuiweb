@@ -1,0 +1,42 @@
+@model GarantiasViewModel
+@{ViewData["Title"]="Garantías";var p=Model.Pedido;var inv=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-head">
+<div><span class="eyebrow">COBRANZA · CRÉDITO</span>
+<h1>Garantías @p.Codigo</h1>
+<p>@p.Cliente · saldo del pedido Bs @Model.Saldo.ToString("N2"). Para vender a crédito, el cliente deja garantías por al menos el <b>30 %</b> del crédito (con todo el saldo a crédito: Bs @Model.MinimaParaSaldo.ToString("N2")). Hoy hay Bs @Model.Vigentes.ToString("N2") vigentes.</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Pedidos/Detalle/@p.Id">Volver al pedido</a></div>
+</div>
+@if(p.EstadoComercial=="CONFIRMADO"){
+<section class="card form-card">
+<h2>Registrar garantía</h2>
+<form method="post">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<input type="hidden" name="Nueva.PedidoId" value="@p.Id"/>
+<div class="form-grid">
+<div class="field"><label for="Nueva_Tipo">Tipo</label><select id="Nueva_Tipo" name="Nueva.Tipo">@foreach(var t in new[]{"CHEQUE","DEPOSITO","PAGARE","PRENDA"}){<option value="@t" selected="@(Model.Nueva.Tipo==t)">@TextosSprint6.Garantia(t)</option>}</select></div>
+<div class="field"><label for="Nueva_Importe">Importe · Bs</label><input id="Nueva_Importe" name="Nueva.Importe" type="number" min="0.01" step="0.01" required value="@Model.Nueva.Importe?.ToString(inv)"/></div>
+<div class="field"><label for="Nueva_Descripcion">Descripción</label><input id="Nueva_Descripcion" name="Nueva.Descripcion" maxlength="300" required value="@Model.Nueva.Descripcion" placeholder="Banco y número del cheque, bien prendado…"/></div>
+<div class="field"><label for="Nueva_Referencia">Referencia (opcional)</label><input id="Nueva_Referencia" name="Nueva.Referencia" maxlength="80" value="@Model.Nueva.Referencia"/></div>
+</div>
+<div class="form-actions"><button class="button" type="submit">Registrar garantía</button></div>
+</form>
+</section>}
+<section class="card">
+<h2>Garantías del pedido</h2>
+@if(Model.Garantias.Count==0){<p class="muted">Este pedido no tiene garantías. Al contado no hacen falta.</p>}else{
+<div class="table-wrap">
+<table>
+<thead><tr><th>Fecha</th><th>Tipo</th><th>Importe</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+<tbody>@foreach(var g in Model.Garantias){<tr>
+<td>@Hora.Mostrar(g.Fecha)</td>
+<td>@TextosSprint6.Garantia(g.Tipo)</td>
+<td>Bs @g.Importe.ToString("N2")</td>
+<td>@g.Descripcion@if(!string.IsNullOrEmpty(g.Referencia)){<small> · @g.Referencia</small>}</td>
+<td><span class="badge @(g.Estado=="VIGENTE"?"":"muted-badge")">@TextosSprint6.EstadoGarantia(g.Estado)</span>@if(g.CerradaEn is not null){<small> @Hora.Mostrar(g.CerradaEn.Value) · @g.MotivoCierre</small>}</td>
+<td>@if(g.Estado=="VIGENTE"){<a class="text-link" asp-action="Devolver" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Devolver</a><text> · </text><a class="text-link danger-text" asp-action="Ejecutar" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Ejecutar</a>}</td>
+</tr>}</tbody>
+</table>
+</div>}
+<p class="hint">Se devuelve cuando el pedido queda pagado. Si el crédito vence sin pago, se ejecuta: su importe pasa a pago del pedido.</p>
+</section>
