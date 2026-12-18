@@ -72,6 +72,16 @@
     }
     <div class="firmas">
         <div><span></span>Entregué conforme</div>
+        @if (!Model.Anulada && !string.IsNullOrEmpty(Model.CodigoSeguimiento))
+        {
+            @* El cliente escanea el QR con el celular y abre la página pública del seguimiento, sin iniciar sesión. *@
+            var enlaceSeguimiento = $"{Context.Request.Scheme}://{Context.Request.Host}/Seguimiento/{Model.CodigoSeguimiento}";
+            <a class="qr-seguimiento" href="@enlaceSeguimiento" target="_blank" rel="noopener">
+                @TextosSprint6.Qr(enlaceSeguimiento, "QR para seguir el pedido")
+                <small>Sigue tu pedido</small>
+                <b>@TextosSprint6.CodigoSeguimiento(Model.CodigoSeguimiento)</b>
+            </a>
+        }
         <div><span></span>@(Model.Credito ? "Recibí conforme y reconozco la deuda" : "Recibí conforme")</div>
     </div>
 </section>

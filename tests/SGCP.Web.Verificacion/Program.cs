@@ -260,7 +260,17 @@ Check(TextosSprint6.CodigoSeguimiento("7KQ2MX9PRDTA4HZW") == "7KQ2-MX9P-RDTA-4HZ
     && waSeguimiento.Contains("https://sgcp.bo/Seguimiento/7KQ2MX9PRD"),
     "El mensaje de seguimiento por WhatsApp dice en qué paso va el pedido y lleva su enlace");
 seguimiento.Pasos[2].Estado = "HECHO"; seguimiento.Pasos[3].Estado = "HECHO";
-Check(TextosSprint6.MensajeSeguimiento(seguimiento, "x").Contains("ya fue entregado"), "Entregado: el mensaje agradece la compra");
+Check(TextosSprint6.MensajeSeguimiento(seguimiento, "x").Contains("ya fue entregado") && !TextosSprint6.MensajeSeguimiento(seguimiento, "x").Contains("!."),
+    "Entregado: el mensaje agradece la compra, sin doble puntuación");
+// Sprint 6 · QR del seguimiento y «Avisar al cliente»
+var qr = TextosSprint6.Qr("https://sgcp.bo/Seguimiento/7KQ2MX9PRDTA4HZW", "QR <de> prueba").ToString()!;
+Check(qr.StartsWith("<svg class=\"qr\"") && qr.Contains("viewBox=\"0 0 37 37\"") && qr.Contains("<path fill=\"#000\" d=\"M") && qr.Contains("QR &lt;de&gt; prueba")
+    && qr == TextosSprint6.Qr("https://sgcp.bo/Seguimiento/7KQ2MX9PRDTA4HZW", "QR <de> prueba").ToString(),
+    "El QR del enlace de seguimiento sale como SVG con su margen, estable y con el título escapado");
+var entregaAviso = JsonSerializer.Deserialize<EntregaDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","pedidoCodigo":"PED-020","cliente":"Juana Rojas","codigoSeguimiento":"7KQ2MX9PRDTA4HZW","clienteId":"0577b668-50a5-433b-9f5c-329fcf8ecc65"}""", jsonWeb)!;
+var notaQr = JsonSerializer.Deserialize<NotaVentaDto>("""{"codigo":"NV-000015","codigoSeguimiento":"7KQ2MX9PRDTA4HZW","lineas":[]}""", jsonWeb)!;
+Check(entregaAviso.CodigoSeguimiento == "7KQ2MX9PRDTA4HZW" && entregaAviso.ClienteId is not null && notaQr.CodigoSeguimiento == "7KQ2MX9PRDTA4HZW",
+    "La entrega y la nota de venta traen el código de seguimiento para avisar al cliente e imprimir el QR");
 // Sprint 6 · Numeración automática
 var registrado = JsonSerializer.Deserialize<PagoRegistradoDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"REC-007","importe":120,"aplicaciones":[],"repetido":true}""", jsonWeb)!;
 Check(registrado.Referencia == "REC-007" && registrado.Importe == 120m && registrado.Repetido, "La respuesta del pago trae el número de recibo REC generado por el sistema");
