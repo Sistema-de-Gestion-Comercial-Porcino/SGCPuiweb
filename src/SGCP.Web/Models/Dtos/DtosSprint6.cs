@@ -1,7 +1,7 @@
 namespace SGCP.Web.Models.Dtos;
 
 // Sprint 6 · Observaciones de la defensa: reserva automática, «por producir», ajuste del pedido, garantía,
-// fidelidad, venta rápida y recordatorios de cobro.
+// fidelidad, venta directa y recordatorios de cobro.
 
 public class LineaReservadaDto
 {
@@ -142,6 +142,8 @@ public class VentaRapidaRealizadaDto
     public string? Recibo { get; set; }
     public Guid? NotaVentaId { get; set; }
     public string? NotaVenta { get; set; }
+    public Guid? ClienteId { get; set; }
+    public string? CodigoSeguimiento { get; set; }
 }
 
 /// <summary>Respuesta de POST pagos: el número del pago lo pone el sistema.</summary>
@@ -159,4 +161,35 @@ public class SenaRegistradaDto
     public Guid PagoId { get; set; }
     public string Referencia { get; set; } = "";
     public bool Repetido { get; set; }
+}
+
+/// <summary>Sprint 6 · Seguimiento público del pedido (GET seguimiento/{codigo}): estado y pasos, sin precios ni dirección.</summary>
+public class SeguimientoDto
+{
+    public string Pedido { get; set; } = "";
+    public string CodigoSeguimiento { get; set; } = "";
+    public string Cliente { get; set; } = "";
+    public string Estado { get; set; } = "";
+    public DateTime Confirmado { get; set; }
+    public DateTime FechaComprometida { get; set; }
+    public string? Modalidad { get; set; }
+    public List<PasoSeguimientoDto> Pasos { get; set; } = [];
+    public List<LineaSeguimientoDto> Lineas { get; set; } = [];
+}
+
+/// <summary>Un paso de la barra de estado. Estado: HECHO, ACTUAL, PENDIENTE, AVISO o CANCELADO.</summary>
+public class PasoSeguimientoDto
+{
+    public string Clave { get; set; } = "";
+    public string Titulo { get; set; } = "";
+    public string Detalle { get; set; } = "";
+    public DateTime? Fecha { get; set; }
+    public string Estado { get; set; } = "";
+}
+
+public class LineaSeguimientoDto
+{
+    public string Producto { get; set; } = "";
+    public decimal Cantidad { get; set; }
+    public string Unidad { get; set; } = "";
 }

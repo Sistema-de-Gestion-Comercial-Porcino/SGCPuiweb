@@ -5,9 +5,9 @@ using SGCP.Web.Models.ViewModels;
 using SGCP.Web.Services;
 namespace SGCP.Web.Controllers;
 
-// Sprint 6 · Observaciones de la defensa: venta rápida, «por producir», fidelidad, garantías y recordatorios de cobro.
+// Sprint 6 · Observaciones de la defensa: venta directa, «por producir», fidelidad, garantías y recordatorios de cobro.
 
-/// <summary>Venta rápida: cliente, productos y cómo paga en una sola pantalla. La API arma la cotización, la acepta,
+/// <summary>Venta directa: cliente, productos y cómo paga en una sola pantalla. La API arma la cotización, la acepta,
 /// confirma y reserva el pedido, y registra pago, garantía y condición en una sola operación.</summary>
 [Authorize(Policy = "pedidos.administrar")]
 public class VentasRapidasController(PedidosApi api) : GestionControllerBase
@@ -21,6 +21,17 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
     [HttpPost]
     public async Task<IActionResult> Index(VentaRapidaViewModel m)
     {
+        if (m.ClienteEsNuevo)
+        {
+            if (string.IsNullOrWhiteSpace(m.NuevoNombre))
+                ModelState.AddModelError(nameof(m.NuevoNombre), "Escribe el nombre del cliente nuevo.");
+            if (string.IsNullOrWhiteSpace(m.NuevoTelefono))
+                ModelState.AddModelError(nameof(m.NuevoTelefono), "Escribe el teléfono del cliente nuevo: por ahí le llega su seguimiento.");
+            if (string.IsNullOrWhiteSpace(m.NuevoTipo))
+                ModelState.AddModelError(nameof(m.NuevoTipo), "Elige el tipo de cliente.");
+        }
+        else if (m.ClienteId is null)
+            ModelState.AddModelError(nameof(m.ClienteId), "Elige el cliente o marca «Cliente nuevo».");
         if (m.LineasCargadas().Count == 0)
             ModelState.AddModelError(nameof(m.Lineas), "Agrega al menos un producto con su cantidad.");
         if (m.Modalidad == "CREDITO_ACORDADO" && m.Vencimiento is null)
@@ -30,7 +41,7 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
         VentaRapidaRealizadaDto? r = null;
         if (ModelState.IsValid && await Intentar(async () => r = await api.Post<VentaRapidaRealizadaDto>("ventas-rapidas", m.Peticion(User.HasClaim("permiso", "pagos.administrar")))))
         {
-            Correcto(Mensaje(r!));
+            Correcto((m.ClienteEsNuevo ? $"Cliente {m.NuevoNombre!.Trim()} registrado. " : "") + Mensaje(r!));
             // Venta de mostrador: se abre la nota de venta para imprimirla y que el cliente firme.
             return r!.NotaVentaId is Guid nota ? RedirectToAction("Detalle", "NotasVenta", new { id = nota })
                 : RedirectToAction("Detalle", "Pedidos", new { id = r.PedidoId });
@@ -57,13 +68,15 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
     private async Task<VentaRapidaViewModel> Completar(VentaRapidaViewModel m)
     {
         m.CompletarFilas();
-        // Las cuatro consultas van a la vez; disponibilidad y fieles son opcionales según el perfil.
+        // Las consultas van a la vez; disponibilidad y fieles son opcionales según el perfil.
         var clientes = api.Todos<ClienteDto>("clientes");
+        var tipos = Opcional(api.Get<List<TipoClienteDto>>("tipos-cliente"));
         var productos = api.Todos<ProductoDto>("productos");
         var disponibilidad = Opcional(api.Get<List<DisponibilidadDto>>("disponibilidad"));
         var fieles = Opcional(api.Get<List<ClienteFielDto>>("clientes-fieles?soloElegibles=true"));
-        await Task.WhenAll(clientes, productos, disponibilidad, fieles);
+        await Task.WhenAll(clientes, tipos, productos, disponibilidad, fieles);
         m.Clientes = clientes.Result.Where(x => x.Activo).OrderBy(x => x.Nombre).ToList();
+        m.Tipos = tipos.Result?.Where(x => x.Activo).ToList() ?? [];
         m.Productos = productos.Result.Where(x => x.Activo && x.PrecioVigente is not null).OrderBy(x => x.Nombre).ToList();
         if (disponibilidad.Result is { } d) m.Disponibilidad = d.ToDictionary(x => x.ProductoId);
         if (fieles.Result is { } f) m.Fieles = f.ToDictionary(x => x.ClienteId);

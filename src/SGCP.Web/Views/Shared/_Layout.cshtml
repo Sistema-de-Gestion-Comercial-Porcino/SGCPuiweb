@@ -1,7 +1,8 @@
 @{
     var actual = ViewContext.RouteData.Values["controller"]?.ToString();
     var acceso = User.Identity?.IsAuthenticated == true;
-    var cuenta = actual == "Cuenta";
+    // La página pública de seguimiento se ve igual con o sin sesión: es lo que ve el cliente.
+    var cuenta = actual is "Cuenta" or "Seguimiento";
     var accionActual = ViewContext.RouteData.Values["action"]?.ToString();
 }
 <!DOCTYPE html>
@@ -35,7 +36,7 @@
                 (Controlador:"Precios", Nombre:"Gestión de costos", Permiso:"costos.consultar", Icono:"coins"),
                 (Controlador:"Cotizaciones", Nombre:"Cotizaciones", Permiso:"cotizaciones.consultar", Icono:"document"),
                 (Controlador:"Pedidos", Nombre:"Pedidos", Permiso:"pedidos.consultar", Icono:"cart"),
-                (Controlador:"VentasRapidas", Nombre:"Venta rápida", Permiso:"pedidos.administrar", Icono:"cart"),
+                (Controlador:"VentasRapidas", Nombre:"Venta directa", Permiso:"pedidos.administrar", Icono:"cart"),
                 (Controlador:"Fidelidad", Nombre:"Clientes fidelizados", Permiso:"clientes.consultar", Icono:"client")
             })
             {
@@ -167,10 +168,17 @@ else
         <aside class="auth-brand">
             <a href="/" class="brand"><span class="brand-mark"><img src="~/images/sgcp-logo.png" asp-append-version="true" alt="Logo SGCP" /></span><span>SGCP<small>Gestión comercial porcino</small></span></a>
             <div class="auth-story">
+                @if(actual=="Seguimiento"){
+                <span class="eyebrow">SIGUE TU PEDIDO</span>
+                <h1>Tu pedido,<br />paso a paso.</h1>
+                <p>Con tu código ves en qué va tu pedido, sin crear una cuenta.</p>
+                <div class="story-steps"><span><b>01</b>Confirmado</span><span><b>02</b>En preparación</span><span><b>03</b>Entregado</span></div>
+                }else{
                 <span class="eyebrow">DEL ACUERDO AL PEDIDO</span>
                 <h1>Tu operación,<br />en buen orden.</h1>
                 <p>Clientes, productos y acuerdos comerciales en un mismo lugar.</p>
                 <div class="story-steps"><span><b>01</b>Organiza tu catálogo</span><span><b>02</b>Conserva cada acuerdo</span><span><b>03</b>Sigue tus pedidos</span></div>
+                }
             </div>
             <small>Santa Cruz de la Sierra · Bolivia</small>
         </aside>

@@ -1,0 +1,9 @@
+@model SeguimientoDto
+@* Sprint 6 · Barra de estado del pedido: el mismo dibujo en la página pública, en el pedido del personal y en el portal. *@
+<ol class="seguimiento" aria-label="Estado del pedido">
+@foreach(var p in Model.Pasos){
+<li class="paso paso-@p.Estado.ToLowerInvariant()" aria-current="@(p.Estado is "ACTUAL" or "AVISO" ? "step" : null)">
+<span class="paso-marca" aria-hidden="true">@(p.Estado switch { "HECHO" => "✓", "CANCELADO" => "✕", "AVISO" => "!", _ => "" })</span>
+<div><strong>@p.Titulo</strong>@if(p.Fecha is DateTime f){<small>@Hora.Mostrar(f)</small>}<p>@p.Detalle</p></div>
+</li>}
+</ol>

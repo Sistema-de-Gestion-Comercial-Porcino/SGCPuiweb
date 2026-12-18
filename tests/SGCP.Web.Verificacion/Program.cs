@@ -215,12 +215,12 @@ var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "
 var cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("lineas").GetArrayLength() == 1 && cuerpo.GetProperty("garantia").ValueKind == JsonValueKind.Null
     && cuerpo.GetProperty("vencimiento").ValueKind == JsonValueKind.Null && cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null,
-    "Venta rápida al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
+    "Venta directa al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
 venta.Modalidad = "CREDITO_ACORDADO"; venta.GarantiaDescripcion = "Cheque"; venta.PagoImporte = 20m;
 cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("garantia").GetProperty("importe").GetDecimal() == 50m && cuerpo.GetProperty("vencimiento").GetDateTime() == new DateTime(2026, 12, 20, 14, 0, 0)
     && cuerpo.GetProperty("pago").GetProperty("medio").GetString() == "Efectivo",
-    "Venta rápida a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
+    "Venta directa a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
 var mostrador = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", FechaEntrega = new DateTime(2026, 12, 20, 10, 0, 0),
     Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
 cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(), jsonWeb);
@@ -228,7 +228,7 @@ Check(cuerpo.GetProperty("seLlevaAhora").GetBoolean() && cuerpo.GetProperty("fec
     && cuerpo.GetProperty("pago").GetProperty("todo").GetBoolean(),
     "Venta en mostrador al contado: se lo lleva ahora, sin fecha de entrega, y la API cobra el total exacto");
 cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(cobra: false), jsonWeb);
-Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta rápida");
+Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta directa");
 var vrNota = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-013", Total = 100m, Pagado = 100m, Saldo = 0m, Modalidad = "CONTADO",
     NotaVentaId = Guid.NewGuid(), NotaVenta = "NV-000009", Lineas = [new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] });
 Check(vrNota.Contains("NV-000009"), "Venta en mostrador: el mensaje nombra la nota de venta emitida al instante");
@@ -241,7 +241,26 @@ Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?
     && TextosSprint6.WhatsApp("123") is null, "Enlace de WhatsApp con el 591 de Bolivia; sin enlace para un teléfono inválido");
 var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",
     Lineas = [new() { Producto = "Costilla", Unidad = "kg", Falta = 0m }] });
-Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta rápida resume pago, crédito y reserva");
+Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta directa resume pago, crédito y reserva");
+// Sprint 6 · Venta directa a un cliente nuevo y seguimiento del pedido
+var primeraVez = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), ClienteEsNuevo = true, NuevoNombre = "  Juana Rojas ", NuevoTelefono = "71234567",
+    NuevoTipo = "Consumidor final", NuevoTipoDocumento = "CI", NuevoDocumento = "", Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
+cuerpo = JsonSerializer.SerializeToElement(primeraVez.Peticion(), jsonWeb);
+var nuevo = cuerpo.GetProperty("clienteNuevo");
+Check(cuerpo.GetProperty("clienteId").ValueKind == JsonValueKind.Null && nuevo.GetProperty("nombre").GetString() == "Juana Rojas"
+    && nuevo.GetProperty("tipo").GetString() == "Consumidor final" && nuevo.GetProperty("tipoDocumento").GetString() == "SIN_ESPECIFICAR",
+    "Venta directa a un cliente nuevo: se manda su ficha mínima y no un cliente elegido; sin documento no se marca CI");
+primeraVez.ClienteEsNuevo = false;
+cuerpo = JsonSerializer.SerializeToElement(primeraVez.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("clienteId").ValueKind == JsonValueKind.String && cuerpo.GetProperty("clienteNuevo").ValueKind == JsonValueKind.Null,
+    "Con «Cliente registrado» se manda solo el cliente elegido");
+var seguimiento = JsonSerializer.Deserialize<SeguimientoDto>("""{"pedido":"PED-020","codigoSeguimiento":"7KQ2MX9PRD","cliente":"Juana Rojas","estado":"Listo para recoger","pasos":[{"clave":"CONFIRMADO","estado":"HECHO"},{"clave":"PREPARACION","estado":"HECHO"},{"clave":"LISTO","estado":"ACTUAL"},{"clave":"ENTREGADO","estado":"PENDIENTE"}],"lineas":[]}""", jsonWeb)!;
+var waSeguimiento = TextosSprint6.MensajeSeguimiento(seguimiento, "https://sgcp.bo/Seguimiento/7KQ2MX9PRD");
+Check(TextosSprint6.CodigoSeguimiento("7KQ2MX9PRD") == "7KQ2M-X9PRD" && waSeguimiento.StartsWith("Hola Juana Rojas, tu pedido PED-020 está listo: puedes pasar a recogerlo")
+    && waSeguimiento.Contains("https://sgcp.bo/Seguimiento/7KQ2MX9PRD"),
+    "El mensaje de seguimiento por WhatsApp dice en qué paso va el pedido y lleva su enlace");
+seguimiento.Pasos[2].Estado = "HECHO"; seguimiento.Pasos[3].Estado = "HECHO";
+Check(TextosSprint6.MensajeSeguimiento(seguimiento, "x").Contains("ya fue entregado"), "Entregado: el mensaje agradece la compra");
 // Sprint 6 · Numeración automática
 var registrado = JsonSerializer.Deserialize<PagoRegistradoDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"REC-007","importe":120,"aplicaciones":[],"repetido":true}""", jsonWeb)!;
 Check(registrado.Referencia == "REC-007" && registrado.Importe == 120m && registrado.Repetido, "La respuesta del pago trae el número de recibo REC generado por el sistema");

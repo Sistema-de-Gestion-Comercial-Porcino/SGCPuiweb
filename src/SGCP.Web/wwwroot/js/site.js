@@ -281,7 +281,7 @@ document.querySelectorAll('[data-cobrar-todo]').forEach(boton => boton.addEventL
   if (campo) { campo.value = boton.dataset.cobrarTodo; campo.focus(); }
 }));
 
-// Sprint 6 · Venta rápida: la modalidad sigue la condición habitual del cliente; los campos se muestran según lo elegido.
+// Sprint 6 · Venta directa: la modalidad sigue la condición habitual del cliente; los campos se muestran según lo elegido.
 (() => {
   const form = document.getElementById('venta-rapida');
   if (!form) return;
@@ -296,14 +296,26 @@ document.querySelectorAll('[data-cobrar-todo]').forEach(boton => boton.addEventL
     mostrar('[data-solo-contado]', contado);
     mostrar('[data-importe-parcial]', !(contado && pagaTodo?.checked));
     mostrar('#credito', !contado);
+    const nuevo = form.querySelector('[name=ClienteEsNuevo]:checked')?.value === 'true';
+    mostrar('[data-solo-registrado]', !nuevo);
+    mostrar('[data-solo-nuevo]', nuevo);
   };
   cliente?.addEventListener('change', () => {
     const condicion = cliente.selectedOptions[0]?.dataset.condicion;
     if (condicion && [...modalidad.options].some(o => o.value === condicion)) modalidad.value = condicion;
     actualizar();
   });
-  form.querySelectorAll('[data-lleva]').forEach(r => r.addEventListener('change', actualizar));
+  form.querySelectorAll('[data-lleva], [data-cliente-nuevo]').forEach(r => r.addEventListener('change', actualizar));
   modalidad.addEventListener('change', actualizar);
   pagaTodo?.addEventListener('change', actualizar);
   actualizar();
 })();
+
+// Sprint 6 · «Copiar enlace» del seguimiento del pedido.
+document.querySelectorAll('[data-copiar]').forEach(boton => boton.addEventListener('click', async () => {
+  const texto = boton.dataset.copiar;
+  const original = boton.textContent;
+  try { await navigator.clipboard.writeText(texto); boton.textContent = 'Enlace copiado'; }
+  catch { window.prompt('Copia el enlace:', texto); }
+  setTimeout(() => { boton.textContent = original; }, 2000);
+}));
