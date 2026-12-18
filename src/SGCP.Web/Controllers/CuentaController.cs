@@ -57,4 +57,15 @@ public class CuentaController(AutenticacionApi api) : GestionControllerBase
     [HttpPost, Authorize] public async Task<IActionResult> Salir() { try { await api.Post<object>("auth/cerrar-sesion"); } catch (ApiException) { } await HttpContext.SignOutAsync(); return RedirectToAction(nameof(IniciarSesion)); }
     public IActionResult SinPermiso() { Response.StatusCode = 403; return View(); }
     public IActionResult Error() => View("Fallo");
+    /// <summary>Página de un código de error sin cuerpo (404, 400…), con el diseño de la web y un camino de vuelta.</summary>
+    [AllowAnonymous, IgnoreAntiforgeryToken]
+    public IActionResult Codigo(int id)
+    {
+        Response.StatusCode = id is >= 400 and <= 599 ? id : 404;
+        ViewData["Codigo"] = Response.StatusCode;
+        ViewData["Mensaje"] = Response.StatusCode == 404
+            ? "No encontramos lo que buscas: el enlace está incompleto o el registro ya no existe."
+            : "La solicitud no se pudo procesar. Vuelve a la pantalla anterior e inténtalo otra vez.";
+        return View("Fallo");
+    }
 }

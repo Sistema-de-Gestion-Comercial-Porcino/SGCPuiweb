@@ -98,9 +98,14 @@ Check(EstadoPedido.PuedeResolver(observado) && EstadoPedido.PuedeResolver(new Pe
     && !EstadoPedido.PuedeResolver(entregado) && EstadoPedido.Texto(observado) == "Entrega observada",
     "H-04 · Resolver se ofrece solo para una entrega observada o despachada");
 List<System.ComponentModel.DataAnnotations.ValidationResult> ErroresResolucion(ResolucionFormViewModel m) => m.Validate(new(m)).ToList();
-Check(ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Saldo = 100 }).Any() && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Importe = 150, Saldo = 100 }).Any()
+Check(ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Saldo = 100 }).Any() && new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Descontar, Importe = 150, Saldo = 100 }.ErrorDescuento() is not null
     && ErroresResolucion(new() { Tipo = ResolucionFormViewModel.AnularCargo }).Any() && !ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Aceptar }).Any(),
     "H-04 · Descontar exige importe dentro del saldo y anular exige el cargo");
+// Recorrido web 15 dic: el saldo no viaja en el formulario; al enlazar vale 0 y no debe frenar un descuento válido.
+Check(!ErroresResolucion(new() { Tipo = ResolucionFormViewModel.Descontar, Importe = 19, Motivo = "Faltó costilla" }).Any()
+    && new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Descontar, Importe = 19, Saldo = 697 }.ErrorDescuento() is null
+    && new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Descontar, Importe = 698, Saldo = 697 }.ErrorDescuento() is not null,
+    "H-04 · El descuento se compara con el saldo real del pedido, no con el 0 del formulario");
 var peticion = JsonSerializer.SerializeToElement(new ResolucionFormViewModel { Tipo = ResolucionFormViewModel.Aceptar, Importe = 5, CargoId = Guid.NewGuid(), Motivo = " Acepta ", VersionActual = 3 }.Peticion());
 Check(peticion.GetProperty("Importe").ValueKind == JsonValueKind.Null && peticion.GetProperty("CargoId").ValueKind == JsonValueKind.Null && peticion.GetProperty("Motivo").GetString() == "Acepta",
     "H-04 · Aceptar no manda importe ni cargo aunque el formulario los traiga");

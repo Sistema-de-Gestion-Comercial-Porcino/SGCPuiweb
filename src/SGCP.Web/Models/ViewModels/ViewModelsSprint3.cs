@@ -62,6 +62,8 @@ public class CondicionFormViewModel
     [DataType(DataType.DateTime)]
     public DateTime? Vencimiento { get; set; }
     public PedidoDto? Pedido { get; set; }
+    /// <summary>Saldo del pedido con servicios y ajustes: es el tope del crédito que valida la API.</summary>
+    public decimal? Saldo { get; set; }
     public List<CondicionPagoDto> Historial { get; set; } = [];
 }
 

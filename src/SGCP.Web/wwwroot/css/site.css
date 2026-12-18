@@ -397,7 +397,7 @@ input, select, textarea { width: 100%; min-width: 0; padding: 11px 12px; border:
 input:hover, select:hover, textarea:hover { border-color: #aab7ac; }
 input:focus, select:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(23, 75, 62, .08); }
 input[readonly] { background: #f2f3ed; }
-input[type=checkbox] { width: 16px; height: 16px; margin: 0 8px 0 0; accent-color: var(--green); vertical-align: middle; }
+input[type=checkbox], input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0 8px 0 0; padding: 0; accent-color: var(--green); vertical-align: middle; }
 .roles { display: flex; flex-wrap: wrap; margin-bottom: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; gap: 13px 23px; }
 .roles legend { padding: 0 7px; font-size: 12px; font-weight: 750; }
 .roles label, .checkbox { font-size: 12px; }

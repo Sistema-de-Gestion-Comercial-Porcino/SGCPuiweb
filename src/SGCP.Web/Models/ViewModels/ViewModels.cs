@@ -23,7 +23,7 @@ public class RegistroViewModel
                 ErrorMessage = "Usa al menos 10 caracteres.")]
     public string Clave { get; set; } = ""; [Compare("Clave",
                 ErrorMessage = "Las contraseñas deben coincidir.")]
-    public string Confirmacion { get; set; } = ""; public string? Telefono { get; set; }
+    public string Confirmacion { get; set; } = ""; [Display(Name = "Teléfono")] public string? Telefono { get; set; }
 }
 public class RecuperarViewModel { [Required, EmailAddress] public string Correo { get; set; } = ""; }
 public class RestablecerViewModel
@@ -54,7 +54,7 @@ public class UsuarioFormViewModel
         RegularExpression(@"[a-zA-Z0-9._-]{3,80}")]
     public string Login { get; set; } = ""; [Required,
         EmailAddress]
-    public string Correo { get; set; } = ""; public string? Telefono { get; set; }
+    public string Correo { get; set; } = ""; [Display(Name = "Teléfono")] public string? Telefono { get; set; }
     public string? Clave { get; set; }
     [MinLength(1, ErrorMessage = "Selecciona una responsabilidad.")] public List<Guid> Roles { get; set; } = []; public List<OpcionDto> Disponibles { get; set; } = [];
 }
@@ -66,7 +66,7 @@ public class ClienteFormViewModel
     [Required,
         MaxLength(120)]
     public string Nombre { get; set; } = ""; [Required] public string Tipo { get; set; } = "Consumidor final"; [Required,
-        MaxLength(30)]
+        MaxLength(30), Display(Name = "Teléfono")]
     public string Telefono { get; set; } = ""; public string Direccion { get; set; } = ""; public string IdentificacionFiscal { get; set; } = ""; public string CondicionHabitual { get; set; } = "CONTADO"; public string Observaciones { get; set; } = "";
 }
 public class ClasificacionFormViewModel

@@ -99,6 +99,8 @@ var app = builder.Build();
 // 30-11-2026 · Primero de todo: HTTPS, cookies y registros ya ven el esquema y la IP reales.
 app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Cuenta/Error");
+// Recorrido web 15 dic: un NotFound() o BadRequest() sin cuerpo dejaba una hoja en blanco; ahora muestra la página con el diseño.
+app.UseStatusCodePagesWithReExecute("/Cuenta/Codigo/{0}");
 if (soloHttps) { app.UseHsts(); app.UseHttpsRedirection(); }
 app.Use(async (c, next) => { c.Response.Headers["X-Content-Type-Options"] = "nosniff"; c.Response.Headers["X-Frame-Options"] = "DENY"; c.Response.Headers["Referrer-Policy"] = "same-origin"; await next(); });
 app.UseRequestLocalization();

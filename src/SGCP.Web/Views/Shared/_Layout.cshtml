@@ -117,6 +117,13 @@
                     <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg><span>@(User.IsInRole("COMPRADOR") ? "Mis reportes" : "Reportes")</span>
                 </a>
             }
+            @if (User.IsInRole("COMPRADOR"))
+            {
+                /* Recorrido web 15 dic: el estado de cuenta del comprador solo se abría desde el Resumen. */
+                <a class="@(actual == "EstadoCuenta" ? "active" : "")" href="/EstadoCuenta/Mio">
+                    <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#wallet"></use></svg><span>Mi estado de cuenta</span>
+                </a>
+            }
             @if (User.HasClaim("permiso", "auditoria.consultar"))
             {
                 <a href="/Auditoria" class="@(actual == "Auditoria" ? "active" : "")"><svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg><span>Auditoría</span></a>

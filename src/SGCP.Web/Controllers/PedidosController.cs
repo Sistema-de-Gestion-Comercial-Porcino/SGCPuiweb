@@ -83,6 +83,8 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
         var p = await api.Get<PedidoDto>("pedidos/" + m.PedidoId);
         await CompletarResolucion(m, p);
         ModelState.Remove(nameof(m.Descripcion));
+        if (m.ErrorDescuento() is { } excede)
+            ModelState.AddModelError(nameof(m.Importe), excede);
         if (ModelState.IsValid && await Intentar(async () => await api.Post<object>($"entregas/{m.EntregaId}/resolucion", m.Peticion())))
         {
             Correcto("Resolución registrada: la entrega quedó resuelta y el saldo refleja lo acordado.");
