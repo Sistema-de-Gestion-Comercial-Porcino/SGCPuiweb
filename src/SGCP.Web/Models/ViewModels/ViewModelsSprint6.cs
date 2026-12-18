@@ -179,9 +179,14 @@ public static class TextosSprint6
 
     public static string Cantidad(decimal valor) => valor.ToString("0.###");
 
-    /// <summary>El código de seguimiento en dos grupos (7KQ2M-X9PRD), más fácil de dictar y copiar.</summary>
-    public static string CodigoSeguimiento(string? codigo) =>
-        codigo is { Length: 10 } ? codigo[..5] + "-" + codigo[5..] : codigo ?? "";
+    /// <summary>El código de seguimiento en grupos de cuatro (7KQ2-MX9P-RDTA-4HZW), más fácil de dictar y copiar.
+    /// Los primeros, de 10 caracteres, en dos grupos de cinco.</summary>
+    public static string CodigoSeguimiento(string? codigo) => codigo switch
+    {
+        null => "",
+        { Length: 10 } => codigo[..5] + "-" + codigo[5..],
+        _ => string.Join("-", codigo.Chunk(4).Select(x => new string(x)))
+    };
 
     /// <summary>Mensaje de WhatsApp con el enlace de seguimiento; dice en qué paso va el pedido.</summary>
     public static string MensajeSeguimiento(SeguimientoDto s, string enlace)

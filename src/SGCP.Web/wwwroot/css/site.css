@@ -730,3 +730,12 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 .inline-fields input { flex: 1; min-width: 0; }
 /* Lo que el script oculta con «hidden» se oculta siempre, aunque su clase le dé display (p. ej. .form-grid en «Solo para crédito»). */
 [hidden] { display: none !important; }
+
+/* Al pasar de una sección a otra, el menú y la barra superior quedan quietos y solo cambia el contenido
+   (navegadores que admiten transiciones entre páginas; los demás cambian de página como siempre). */
+@view-transition { navigation: auto; }
+.gestion .sidebar { view-transition-name: menu-lateral; }
+.gestion .topbar { view-transition-name: barra-superior; }
+::view-transition-group(menu-lateral), ::view-transition-group(barra-superior) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

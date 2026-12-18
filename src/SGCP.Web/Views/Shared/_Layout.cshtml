@@ -28,120 +28,39 @@
             <a class="@(actual == "Inicio" ? "active" : "")" href="/">
                 <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg><span>Resumen</span>
             </a>
-            @foreach (var item in new[]
+            @foreach (var seccion in MenuPrincipal.Secciones(User, actual, accionActual))
             {
-                (Controlador:"Usuarios", Nombre:"Usuarios", Permiso:"usuarios.consultar", Icono:"users"),
-                (Controlador:"Clientes", Nombre:"Clientes", Permiso:"clientes.consultar", Icono:"client"),
-                (Controlador:"Productos", Nombre:"Productos", Permiso:"catalogo.consultar", Icono:"box"),
-                (Controlador:"Precios", Nombre:"Gestión de costos", Permiso:"costos.consultar", Icono:"coins"),
-                (Controlador:"Cotizaciones", Nombre:"Cotizaciones", Permiso:"cotizaciones.consultar", Icono:"document"),
-                (Controlador:"Pedidos", Nombre:"Pedidos", Permiso:"pedidos.consultar", Icono:"cart"),
-                (Controlador:"VentasRapidas", Nombre:"Venta directa", Permiso:"pedidos.administrar", Icono:"cart"),
-                (Controlador:"Fidelidad", Nombre:"Clientes fidelizados", Permiso:"clientes.consultar", Icono:"client")
-            })
-            {
-                if (User.HasClaim("permiso", item.Permiso))
+                /* Sprint 6: el menú sigue el recorrido del pedido; cada opción, solo con su permiso (MenuPrincipal). */
+                <p class="nav-label">@(seccion.Paso is int n ? $"{n} · " : "")@seccion.Titulo</p>
+                @foreach (var item in seccion.Opciones)
                 {
-                    <a class="@(actual == item.Controlador || actual == "Clasificaciones" && item.Controlador == "Productos" ? "active" : "")" href="/@item.Controlador">
+                    <a class="@(item.Activa ? "active" : "")" href="@item.Ruta" aria-current="@(item.Activa ? "page" : null)">
                         <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#@item.Icono"></use></svg><span>@item.Nombre</span>
                     </a>
                 }
-            }
-            @{
-                /* Dos secciones, una por caso de uso: Gestionar producción y Gestionar inventario. Cada ítem según su permiso. */
-                var produccion = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
-                {
-                    ("/Sanidad", "Sanidad", User.HasClaim("permiso", "produccion.consultar"), "Sanidad", "shield"),
-                    ("/Produccion", "Producción", User.HasClaim("permiso", "produccion.consultar"), "Produccion", "factory"),
-                    ("/PorProducir", "Por producir", User.HasClaim("permiso", "produccion.consultar"), "PorProducir", "layers"),
-                    ("/Incidencias", "Incidencias", User.HasClaim("permiso", "inventario.consultar"), "Incidencias", "alert")
-                }.Where(x => x.Ver).ToList();
-                var inventario = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
-                {
-                    ("/Almacen/Existencias", "Existencias", User.HasClaim("permiso", "inventario.consultar"), "Almacen", "layers"),
-                    ("/Almacen/Pesajes", "Pesajes y entradas", User.HasClaim("permiso", "inventario.administrar"), "Almacen", "scale"),
-                    ("/Camaras", "Cámaras", User.HasClaim("permiso", "inventario.consultar"), "Camaras", "box"),
-                    ("/Almacen/Pedidos", "Pedidos por preparar", User.HasClaim("permiso", "inventario.consultar") && User.HasClaim("permiso", "operacion.consultar"), "Almacen", "cart"),
-                    ("/Frio", "Control de frío", User.HasClaim("permiso", "frio.administrar"), "Frio", "snow")
-                }.Where(x => x.Ver).ToList();
-            }
-            @foreach (var (titulo, operacion) in new[] { ("GESTIÓN DE PRODUCCIÓN", produccion), ("GESTIÓN DE INVENTARIO", inventario) }.Where(x => x.Item2.Count > 0))
-            {
-                <p class="nav-label">@titulo</p>
-                @foreach (var item in operacion)
-                {
-                    var grupoAlmacen = accionActual switch { "Existencias" or "Movimientos" => "Existencias", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };
-                    var activo = actual == item.Controlador && (item.Controlador != "Almacen" || item.Ruta == "/Almacen/" + grupoAlmacen);
-                    <a class="@(activo ? "active" : "")" href="@item.Ruta">
-                        <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#@item.Icono"></use></svg><span>@item.Nombre</span>
-                    </a>
-                }
-            }
-            @{
-                /* Sprint 3: cobranza y entrega conservan sus ciclos independientes. */
-                var cobranza = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
-                {
-                    ("/Cobranza", "Saldos y pagos", User.HasClaim("permiso", "saldos.consultar"), "Cobranza", "wallet"),
-                    ("/NotasVenta", "Notas de venta", User.HasClaim("permiso", "saldos.consultar"), "NotasVenta", "document"),
-                    ("/Seguimientos", "Seguimiento", User.HasClaim("permiso", "saldos.consultar"), "Seguimientos", "wallet"),
-                    ("/Recordatorios", "Recordatorios de cobro", User.HasClaim("permiso", "saldos.consultar"), "Recordatorios", "alert")
-                }.Where(x => x.Ver).ToList();
-                var reparto = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
-                {
-                    ("/Entregas", "Entregas", User.HasClaim("permiso", "entregas.atender"), "Entregas", "truck"),
-                    ("/Rutas", "Rutas", User.HasClaim("permiso", "entregas.administrar"), "Rutas", "route"),
-                    ("/Transportes", "Transportes", User.HasClaim("permiso", "entregas.administrar"), "Transportes", "transport"),
-                    ("/Recepciones/Conflictos", "Conflictos de recepción", User.HasClaim("permiso", "entregas.revisar"), "Recepciones", "alert")
-                }.Where(x => x.Ver).ToList();
-            }
-            @if (cobranza.Count > 0)
-            {
-                <p class="nav-label">COBRANZA</p>
-                @foreach (var item in cobranza)
-                {
-                    <a class="@(actual == item.Controlador ? "active" : "")" href="@item.Ruta">
-                        <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#@item.Icono"></use></svg><span>@item.Nombre</span>
-                    </a>
-                }
-            }
-            @if (reparto.Count > 0)
-            {
-                <p class="nav-label">TRANSPORTE Y ENTREGAS</p>
-                @foreach (var item in reparto)
-                {
-                    <a class="@(actual == item.Controlador ? "active" : "")" href="@item.Ruta">
-                        <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#@item.Icono"></use></svg><span>@item.Nombre</span>
-                    </a>
-                }
-            }
-            @if (User.HasClaim("permiso", "reportes.consultar"))
-            {
-                /* Sprint 4: reportes por perfil; el comprador ve solo los suyos. */
-                <p class="nav-label">CONSULTAS</p>
-                <a class="@(actual == "Reportes" ? "active" : "")" href="/Reportes">
-                    <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg><span>@(User.IsInRole("COMPRADOR") ? "Mis reportes" : "Reportes")</span>
-                </a>
-            }
-            @if (User.IsInRole("COMPRADOR"))
-            {
-                /* Recorrido web 15 dic: el estado de cuenta del comprador solo se abría desde el Resumen. */
-                <a class="@(actual == "EstadoCuenta" ? "active" : "")" href="/EstadoCuenta/Mio">
-                    <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#wallet"></use></svg><span>Mi estado de cuenta</span>
-                </a>
-            }
-            @if (User.HasClaim("permiso", "auditoria.consultar"))
-            {
-                <a href="/Auditoria" class="@(actual == "Auditoria" ? "active" : "")"><svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg><span>Auditoría</span></a>
-            }
-            @if (User.HasClaim("permiso", "registros.eliminar"))
-            {
-                <a href="/Papelera" class="@(actual == "Papelera" ? "active" : "")"><svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg><span>Papelera</span></a>
             }
         </nav>
         <div class="sidebar-foot">
             <span><i class="status-dot"></i>Operación con conexión</span>
             <small>Santa Cruz de la Sierra · Bolivia</small>
         </div>
+        <script>
+            /* Cada sección es una página nueva: el menú conserva dónde estaba al cambiar de sección, en lugar de volver arriba.
+               Corre aquí, con el menú ya armado y antes de pintar la página, para que no se vea el salto. */
+            (function () {
+                var nav = document.querySelector('#navegacion nav'), clave = 'sgcp.menu.posicion';
+                if (!nav) return;
+                try { var guardada = sessionStorage.getItem(clave); if (guardada !== null) nav.scrollTop = +guardada; } catch (e) { }
+                var activa = nav.querySelector('a.active');
+                if (activa) {
+                    var caja = nav.getBoundingClientRect(), opcion = activa.getBoundingClientRect();
+                    if (opcion.top < caja.top || opcion.bottom > caja.bottom) nav.scrollTop += opcion.top - caja.top - (caja.height - opcion.height) / 2;
+                }
+                function guardar() { try { sessionStorage.setItem(clave, String(nav.scrollTop)); } catch (e) { } }
+                nav.addEventListener('scroll', guardar, { passive: true });
+                window.addEventListener('pagehide', guardar);
+            })();
+        </script>
     </aside>
     <div class="shade" id="sombra" hidden></div>
     <div class="workspace">

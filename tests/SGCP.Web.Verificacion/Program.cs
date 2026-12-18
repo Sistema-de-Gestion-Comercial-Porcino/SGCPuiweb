@@ -256,7 +256,7 @@ Check(cuerpo.GetProperty("clienteId").ValueKind == JsonValueKind.String && cuerp
     "Con «Cliente registrado» se manda solo el cliente elegido");
 var seguimiento = JsonSerializer.Deserialize<SeguimientoDto>("""{"pedido":"PED-020","codigoSeguimiento":"7KQ2MX9PRD","cliente":"Juana Rojas","estado":"Listo para recoger","pasos":[{"clave":"CONFIRMADO","estado":"HECHO"},{"clave":"PREPARACION","estado":"HECHO"},{"clave":"LISTO","estado":"ACTUAL"},{"clave":"ENTREGADO","estado":"PENDIENTE"}],"lineas":[]}""", jsonWeb)!;
 var waSeguimiento = TextosSprint6.MensajeSeguimiento(seguimiento, "https://sgcp.bo/Seguimiento/7KQ2MX9PRD");
-Check(TextosSprint6.CodigoSeguimiento("7KQ2MX9PRD") == "7KQ2M-X9PRD" && waSeguimiento.StartsWith("Hola Juana Rojas, tu pedido PED-020 está listo: puedes pasar a recogerlo")
+Check(TextosSprint6.CodigoSeguimiento("7KQ2MX9PRDTA4HZW") == "7KQ2-MX9P-RDTA-4HZW" && TextosSprint6.CodigoSeguimiento("7KQ2MX9PRD") == "7KQ2M-X9PRD" && waSeguimiento.StartsWith("Hola Juana Rojas, tu pedido PED-020 está listo: puedes pasar a recogerlo")
     && waSeguimiento.Contains("https://sgcp.bo/Seguimiento/7KQ2MX9PRD"),
     "El mensaje de seguimiento por WhatsApp dice en qué paso va el pedido y lleva su enlace");
 seguimiento.Pasos[2].Estado = "HECHO"; seguimiento.Pasos[3].Estado = "HECHO";
@@ -271,5 +271,66 @@ Check(formPago1.ClaveOperacion != Guid.Empty && formPago1.ClaveOperacion != form
     "Cada formulario de pago lleva su propia clave para que un doble clic no cobre dos veces");
 Check(typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ReferenciaUnica") is null && typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ClaveOperacion") is not null,
     "La seña ya no pide escribir la referencia a mano");
+// Sprint 6 · Menú en el orden del pedido: cada perfil ve exactamente las mismas opciones que antes de reordenarlo.
+string[] todosPermisos = ["usuarios.consultar", "usuarios.administrar", "auditoria.consultar", "clientes.consultar", "clientes.administrar", "catalogo.consultar",
+    "catalogo.administrar", "costos.consultar", "costos.administrar", "cotizaciones.consultar", "cotizaciones.solicitar", "cotizaciones.administrar",
+    "cotizaciones.responder", "pedidos.consultar", "pedidos.administrar", "operacion.consultar", "precios.consultar", "produccion.consultar",
+    "produccion.administrar", "inventario.consultar", "inventario.administrar", "frio.administrar", "cargos.administrar", "pagos.administrar",
+    "saldos.consultar", "entregas.administrar", "entregas.revisar", "entregas.atender", "entregas.repartir", "reportes.consultar", "fiscal.administrar", "registros.eliminar"];
+string[] financieros = ["cargos.administrar", "pagos.administrar", "saldos.consultar"];
+var perfiles = new Dictionary<string, string[]>
+{
+    ["SUPERADMIN"] = [.. todosPermisos.Where(x => x != "entregas.repartir")],
+    ["ADMINISTRADOR"] = ["usuarios.consultar", "usuarios.administrar", "clientes.consultar", "clientes.administrar", "catalogo.consultar", "catalogo.administrar",
+        "costos.consultar", "precios.consultar", "pedidos.consultar", "operacion.consultar", "produccion.consultar", "produccion.administrar", "inventario.consultar",
+        "inventario.administrar", "frio.administrar", "entregas.administrar", "entregas.revisar", "entregas.atender", "reportes.consultar"],
+    ["FINANZAS"] = [.. financieros, "clientes.consultar", "catalogo.consultar", "pedidos.consultar", "precios.consultar", "reportes.consultar"],
+    ["VENTAS"] = ["clientes.consultar", "clientes.administrar", "catalogo.consultar", "costos.consultar", "precios.consultar", "cotizaciones.consultar",
+        "cotizaciones.administrar", "cotizaciones.responder", "pedidos.consultar", "pedidos.administrar", "cargos.administrar", "pagos.administrar",
+        "saldos.consultar", "reportes.consultar", "entregas.revisar", "entregas.atender", "fiscal.administrar"],
+    ["PRODUCCION"] = ["operacion.consultar", "catalogo.consultar", "catalogo.administrar", "produccion.consultar", "produccion.administrar", "inventario.consultar", "reportes.consultar"],
+    ["ALMACEN"] = ["operacion.consultar", "catalogo.consultar", "produccion.consultar", "inventario.consultar", "inventario.administrar", "frio.administrar", "reportes.consultar"],
+    ["ENTREGA"] = ["entregas.repartir", "entregas.atender", "frio.administrar", "reportes.consultar"],
+    ["COMPRADOR"] = ["catalogo.consultar", "precios.consultar", "cotizaciones.consultar", "cotizaciones.solicitar", "cotizaciones.responder", "pedidos.consultar", "reportes.consultar"]
+};
+// Las opciones y permisos del menú antes de ordenarlo (web v6.1.4).
+(string Ruta, Func<Func<string, bool>, bool, bool> Ver)[] menuAnterior =
+[
+    ("/Usuarios", (p, c) => p("usuarios.consultar")), ("/Clientes", (p, c) => p("clientes.consultar")), ("/Productos", (p, c) => p("catalogo.consultar")),
+    ("/Precios", (p, c) => p("costos.consultar")), ("/Cotizaciones", (p, c) => p("cotizaciones.consultar")), ("/Pedidos", (p, c) => p("pedidos.consultar")),
+    ("/VentasRapidas", (p, c) => p("pedidos.administrar")), ("/Fidelidad", (p, c) => p("clientes.consultar")),
+    ("/Sanidad", (p, c) => p("produccion.consultar")), ("/Produccion", (p, c) => p("produccion.consultar")), ("/PorProducir", (p, c) => p("produccion.consultar")),
+    ("/Incidencias", (p, c) => p("inventario.consultar")), ("/Almacen/Existencias", (p, c) => p("inventario.consultar")),
+    ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
+    ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
+    ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
+    ("/Recordatorios", (p, c) => p("saldos.consultar")), ("/Entregas", (p, c) => p("entregas.atender")), ("/Rutas", (p, c) => p("entregas.administrar")),
+    ("/Transportes", (p, c) => p("entregas.administrar")), ("/Recepciones/Conflictos", (p, c) => p("entregas.revisar")),
+    ("/Reportes", (p, c) => p("reportes.consultar")), ("/EstadoCuenta/Mio", (p, c) => c), ("/Auditoria", (p, c) => p("auditoria.consultar")),
+    ("/Papelera", (p, c) => p("registros.eliminar"))
+];
+ClaimsPrincipal Perfil(string rol, string[] permisos) => new(new ClaimsIdentity(
+    [new Claim("rol", rol), .. permisos.Select(x => new Claim("permiso", x))], "Prueba", "name", "rol"));
+var diferencias = new List<string>();
+foreach (var (rol, permisos) in perfiles)
+{
+    var usuario = Perfil(rol, permisos);
+    var antes = menuAnterior.Where(x => x.Ver(p => permisos.Contains(p), rol == "COMPRADOR")).Select(x => x.Ruta).OrderBy(x => x).ToList();
+    var ahora = MenuPrincipal.Secciones(usuario, "Inicio", "Index").SelectMany(x => x.Opciones).Select(x => x.Ruta).ToList();
+    if (!antes.SequenceEqual(ahora.OrderBy(x => x)) || ahora.Distinct().Count() != ahora.Count)
+        diferencias.Add($"{rol}: antes {string.Join(",", antes)} · ahora {string.Join(",", ahora.OrderBy(x => x))}");
+}
+Check(diferencias.Count == 0, "Ningún perfil gana ni pierde opciones al reordenar el menú (8 perfiles) " + string.Join(" | ", diferencias));
+var menuVentas = MenuPrincipal.Secciones(Perfil("VENTAS", perfiles["VENTAS"]), "Almacen", "Pedidos");
+Check(string.Join(" → ", menuVentas.Where(x => x.Paso is not null).Select(x => $"{x.Paso} {x.Titulo}"))
+        == "1 USUARIOS Y CLIENTES → 2 CATÁLOGO Y PRECIOS → 3 VENTAS → 4 PREPARACIÓN Y ENTREGA → 5 COBRO"
+    && menuVentas.SelectMany(x => x.Opciones).Count(x => x.Activa) == 0,
+    "El menú de Ventas sigue el recorrido del pedido y se numera solo con las secciones que ve");
+var menuAlmacen = MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Almacen", "Reservar").SelectMany(x => x.Opciones).Where(x => x.Activa).ToList();
+var menuComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "EstadoCuenta", "Mio");
+Check(menuAlmacen.Count == 1 && menuAlmacen[0].Ruta == "/Almacen/Pedidos"
+    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS"])
+    && menuComprador.SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/EstadoCuenta/Mio",
+    "En Almacén se marca la opción correcta; el comprador ve Catálogo, Mis compras, Pagos y Consultas");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
