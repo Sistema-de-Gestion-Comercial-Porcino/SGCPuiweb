@@ -12,8 +12,8 @@
 <div class="form-grid">
 <div class="field"><label asp-for="ClienteId">Cliente</label>
 <select asp-for="ClienteId" required><option value="">Elige el cliente…</option>
-@foreach(var c in Model.Clientes){<option value="@c.Id" data-condicion="@c.CondicionHabitual">@c.Nombre@(Model.Fieles.ContainsKey(c.Id)?" · casero":"")</option>}
-</select><small class="hint">¿Es nuevo? <a href="/Clientes/Formulario">Regístralo</a> y vuelve.@if(Model.Fieles.Count>0){<text> Los marcados «casero» reciben su descuento solo.</text>}</small></div>
+@foreach(var c in Model.Clientes){<option value="@c.Id" data-condicion="@c.CondicionHabitual">@c.Nombre@(Model.Fieles.ContainsKey(c.Id)?" · fidelizado":"")</option>}
+</select><small class="hint">¿Es nuevo? <a href="/Clientes/Formulario">Regístralo</a> y vuelve.@if(Model.Fieles.Count>0){<text> Los marcados «fidelizado» reciben su descuento solo.</text>}</small></div>
 <div class="field"><label asp-for="Canal">Canal</label><select asp-for="Canal"><option value="LOCAL">En el local</option><option value="WHATSAPP">WhatsApp</option><option value="PORTAL">Portal</option></select></div>
 <fieldset class="field wide opciones">
 <legend>¿Cuándo recibe el producto?</legend>
@@ -41,7 +41,7 @@
 <div class="form-grid">
 <div class="field"><label asp-for="Modalidad">Modalidad</label><select asp-for="Modalidad"><option value="CONTADO">Contado</option>@if(cobra){<option value="CREDITO_ACORDADO">Crédito acordado</option>}</select><small class="hint">Se elige sola según la condición habitual del cliente.</small></div>
 @if(cobra){
-<div class="field" data-solo-contado><label class="checkbox"><input type="checkbox" name="PagaTodo" value="true" checked="@Model.PagaTodo" data-paga-todo/> Paga el total</label><input type="hidden" name="PagaTodo" value="false"/><small class="hint">El sistema cobra el total exacto, con el descuento de casero si le toca. Desmárcalo si deja solo una parte (seña).</small></div>
+<div class="field" data-solo-contado><label class="checkbox"><input type="checkbox" name="PagaTodo" value="true" checked="@Model.PagaTodo" data-paga-todo/> Paga el total</label><input type="hidden" name="PagaTodo" value="false"/><small class="hint">El sistema cobra el total exacto, con el descuento por fidelización si le toca. Desmárcalo si deja solo una parte (seña).</small></div>
 <div class="field" data-importe-parcial><label asp-for="PagoImporte">Paga ahora · Bs</label><input asp-for="PagoImporte" type="number" min="0" step="0.01" value="@Model.PagoImporte?.ToString(inv)"/><span asp-validation-for="PagoImporte" class="validation"></span><small class="hint">Al crédito, es lo que deja a cuenta (opcional).</small></div>
 <div class="field"><label asp-for="PagoMedio">Medio de pago</label><select asp-for="PagoMedio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option></select></div>
 <div class="field"><label asp-for="PagoComprobante">N.º de transferencia, QR o cheque (opcional)</label><input asp-for="PagoComprobante" maxlength="80" autocomplete="off"/><small class="hint">El número del recibo (REC-…) lo pone el sistema. En efectivo, déjalo vacío.</small></div>

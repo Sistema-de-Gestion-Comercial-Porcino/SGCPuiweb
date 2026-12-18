@@ -169,7 +169,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
         var texto = $"Pedido {r.Codigo} confirmado y reservado automáticamente. ";
         texto += faltan.Count == 0 ? "Todo quedó reservado en cámara." : "Queda por producir: " + string.Join(", ", faltan) + "; se reserva solo cuando entre a la cámara.";
         if (r.DescuentoFidelidad > 0)
-            texto += $" Casero: {r.DescuentoFidelidad:0.##} % de descuento.";
+            texto += $" Cliente fidelizado: {r.DescuentoFidelidad:0.##} % de descuento.";
         return texto;
     }
 

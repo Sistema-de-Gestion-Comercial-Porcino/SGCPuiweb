@@ -32,7 +32,7 @@
 </div>
 <div class="total-row"><span>Total de productos</span><strong>Bs @p.Total.ToString("N2")</strong>
 </div>
-@if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Casero:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}
+@if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}
 @{var falta=p.EstadoComercial=="CONFIRMADO"&&p.Detalles.Any(x=>x.Estado!="CANCELADO"&&x.Falta>0);}
 @if(falta){<div class="notice" role="note"><b>Falta producir:</b> @string.Join(", ",p.Detalles.Where(x=>x.Estado!="CANCELADO"&&x.Falta>0).Select(x=>$"{x.Producto} {x.Falta:0.###} {x.Unidad}")). Se reserva solo cuando entra a la cámara.@if(User.HasClaim("permiso","produccion.consultar")){<text> </text><a href="/PorProducir">Ver «Por producir»</a>}</div>}
 <dl class="facts">

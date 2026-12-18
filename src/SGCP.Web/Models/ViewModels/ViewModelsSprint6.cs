@@ -21,7 +21,7 @@ public class VentaRapidaViewModel
     public DateTime? FechaEntrega { get; set; }
     /// <summary>Venta de mostrador: el cliente se lleva el producto ahora; el pedido se entrega en el acto y sale la nota de venta.</summary>
     public bool SeLlevaAhora { get; set; } = true;
-    /// <summary>Al contado, paga el total exacto (con el descuento de casero si corresponde); el sistema calcula el importe.</summary>
+    /// <summary>Al contado, paga el total exacto (con el descuento por fidelización si corresponde); el sistema calcula el importe.</summary>
     public bool PagaTodo { get; set; } = true;
     public DateTime? Vencimiento { get; set; }
     [Range(0, 9999999999.99, ErrorMessage = "El pago no puede ser negativo.")]
