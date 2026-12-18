@@ -215,12 +215,12 @@ var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "
 var cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("lineas").GetArrayLength() == 1 && cuerpo.GetProperty("garantia").ValueKind == JsonValueKind.Null
     && cuerpo.GetProperty("vencimiento").ValueKind == JsonValueKind.Null && cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null,
-    "Venta rápida al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
+    "Venta directa al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
 venta.Modalidad = "CREDITO_ACORDADO"; venta.GarantiaDescripcion = "Cheque"; venta.PagoImporte = 20m;
 cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("garantia").GetProperty("importe").GetDecimal() == 50m && cuerpo.GetProperty("vencimiento").GetDateTime() == new DateTime(2026, 12, 20, 14, 0, 0)
     && cuerpo.GetProperty("pago").GetProperty("medio").GetString() == "Efectivo",
-    "Venta rápida a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
+    "Venta directa a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
 var mostrador = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", FechaEntrega = new DateTime(2026, 12, 20, 10, 0, 0),
     Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
 cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(), jsonWeb);
@@ -228,7 +228,7 @@ Check(cuerpo.GetProperty("seLlevaAhora").GetBoolean() && cuerpo.GetProperty("fec
     && cuerpo.GetProperty("pago").GetProperty("todo").GetBoolean(),
     "Venta en mostrador al contado: se lo lleva ahora, sin fecha de entrega, y la API cobra el total exacto");
 cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(cobra: false), jsonWeb);
-Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta rápida");
+Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta directa");
 var vrNota = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-013", Total = 100m, Pagado = 100m, Saldo = 0m, Modalidad = "CONTADO",
     NotaVentaId = Guid.NewGuid(), NotaVenta = "NV-000009", Lineas = [new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] });
 Check(vrNota.Contains("NV-000009"), "Venta en mostrador: el mensaje nombra la nota de venta emitida al instante");
@@ -241,7 +241,26 @@ Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?
     && TextosSprint6.WhatsApp("123") is null, "Enlace de WhatsApp con el 591 de Bolivia; sin enlace para un teléfono inválido");
 var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",
     Lineas = [new() { Producto = "Costilla", Unidad = "kg", Falta = 0m }] });
-Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta rápida resume pago, crédito y reserva");
+Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta directa resume pago, crédito y reserva");
+// Sprint 6 · Venta directa a un cliente nuevo y seguimiento del pedido
+var primeraVez = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), ClienteEsNuevo = true, NuevoNombre = "  Juana Rojas ", NuevoTelefono = "71234567",
+    NuevoTipo = "Consumidor final", NuevoTipoDocumento = "CI", NuevoDocumento = "", Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
+cuerpo = JsonSerializer.SerializeToElement(primeraVez.Peticion(), jsonWeb);
+var nuevo = cuerpo.GetProperty("clienteNuevo");
+Check(cuerpo.GetProperty("clienteId").ValueKind == JsonValueKind.Null && nuevo.GetProperty("nombre").GetString() == "Juana Rojas"
+    && nuevo.GetProperty("tipo").GetString() == "Consumidor final" && nuevo.GetProperty("tipoDocumento").GetString() == "SIN_ESPECIFICAR",
+    "Venta directa a un cliente nuevo: se manda su ficha mínima y no un cliente elegido; sin documento no se marca CI");
+primeraVez.ClienteEsNuevo = false;
+cuerpo = JsonSerializer.SerializeToElement(primeraVez.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("clienteId").ValueKind == JsonValueKind.String && cuerpo.GetProperty("clienteNuevo").ValueKind == JsonValueKind.Null,
+    "Con «Cliente registrado» se manda solo el cliente elegido");
+var seguimiento = JsonSerializer.Deserialize<SeguimientoDto>("""{"pedido":"PED-020","codigoSeguimiento":"7KQ2MX9PRD","cliente":"Juana Rojas","estado":"Listo para recoger","pasos":[{"clave":"CONFIRMADO","estado":"HECHO"},{"clave":"PREPARACION","estado":"HECHO"},{"clave":"LISTO","estado":"ACTUAL"},{"clave":"ENTREGADO","estado":"PENDIENTE"}],"lineas":[]}""", jsonWeb)!;
+var waSeguimiento = TextosSprint6.MensajeSeguimiento(seguimiento, "https://sgcp.bo/Seguimiento/7KQ2MX9PRD");
+Check(TextosSprint6.CodigoSeguimiento("7KQ2MX9PRDTA4HZW") == "7KQ2-MX9P-RDTA-4HZW" && TextosSprint6.CodigoSeguimiento("7KQ2MX9PRD") == "7KQ2M-X9PRD" && waSeguimiento.StartsWith("Hola Juana Rojas, tu pedido PED-020 está listo: puedes pasar a recogerlo")
+    && waSeguimiento.Contains("https://sgcp.bo/Seguimiento/7KQ2MX9PRD"),
+    "El mensaje de seguimiento por WhatsApp dice en qué paso va el pedido y lleva su enlace");
+seguimiento.Pasos[2].Estado = "HECHO"; seguimiento.Pasos[3].Estado = "HECHO";
+Check(TextosSprint6.MensajeSeguimiento(seguimiento, "x").Contains("ya fue entregado"), "Entregado: el mensaje agradece la compra");
 // Sprint 6 · Numeración automática
 var registrado = JsonSerializer.Deserialize<PagoRegistradoDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"REC-007","importe":120,"aplicaciones":[],"repetido":true}""", jsonWeb)!;
 Check(registrado.Referencia == "REC-007" && registrado.Importe == 120m && registrado.Repetido, "La respuesta del pago trae el número de recibo REC generado por el sistema");
@@ -252,5 +271,66 @@ Check(formPago1.ClaveOperacion != Guid.Empty && formPago1.ClaveOperacion != form
     "Cada formulario de pago lleva su propia clave para que un doble clic no cobre dos veces");
 Check(typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ReferenciaUnica") is null && typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ClaveOperacion") is not null,
     "La seña ya no pide escribir la referencia a mano");
+// Sprint 6 · Menú en el orden del pedido: cada perfil ve exactamente las mismas opciones que antes de reordenarlo.
+string[] todosPermisos = ["usuarios.consultar", "usuarios.administrar", "auditoria.consultar", "clientes.consultar", "clientes.administrar", "catalogo.consultar",
+    "catalogo.administrar", "costos.consultar", "costos.administrar", "cotizaciones.consultar", "cotizaciones.solicitar", "cotizaciones.administrar",
+    "cotizaciones.responder", "pedidos.consultar", "pedidos.administrar", "operacion.consultar", "precios.consultar", "produccion.consultar",
+    "produccion.administrar", "inventario.consultar", "inventario.administrar", "frio.administrar", "cargos.administrar", "pagos.administrar",
+    "saldos.consultar", "entregas.administrar", "entregas.revisar", "entregas.atender", "entregas.repartir", "reportes.consultar", "fiscal.administrar", "registros.eliminar"];
+string[] financieros = ["cargos.administrar", "pagos.administrar", "saldos.consultar"];
+var perfiles = new Dictionary<string, string[]>
+{
+    ["SUPERADMIN"] = [.. todosPermisos.Where(x => x != "entregas.repartir")],
+    ["ADMINISTRADOR"] = ["usuarios.consultar", "usuarios.administrar", "clientes.consultar", "clientes.administrar", "catalogo.consultar", "catalogo.administrar",
+        "costos.consultar", "precios.consultar", "pedidos.consultar", "operacion.consultar", "produccion.consultar", "produccion.administrar", "inventario.consultar",
+        "inventario.administrar", "frio.administrar", "entregas.administrar", "entregas.revisar", "entregas.atender", "reportes.consultar"],
+    ["FINANZAS"] = [.. financieros, "clientes.consultar", "catalogo.consultar", "pedidos.consultar", "precios.consultar", "reportes.consultar"],
+    ["VENTAS"] = ["clientes.consultar", "clientes.administrar", "catalogo.consultar", "costos.consultar", "precios.consultar", "cotizaciones.consultar",
+        "cotizaciones.administrar", "cotizaciones.responder", "pedidos.consultar", "pedidos.administrar", "cargos.administrar", "pagos.administrar",
+        "saldos.consultar", "reportes.consultar", "entregas.revisar", "entregas.atender", "fiscal.administrar"],
+    ["PRODUCCION"] = ["operacion.consultar", "catalogo.consultar", "catalogo.administrar", "produccion.consultar", "produccion.administrar", "inventario.consultar", "reportes.consultar"],
+    ["ALMACEN"] = ["operacion.consultar", "catalogo.consultar", "produccion.consultar", "inventario.consultar", "inventario.administrar", "frio.administrar", "reportes.consultar"],
+    ["ENTREGA"] = ["entregas.repartir", "entregas.atender", "frio.administrar", "reportes.consultar"],
+    ["COMPRADOR"] = ["catalogo.consultar", "precios.consultar", "cotizaciones.consultar", "cotizaciones.solicitar", "cotizaciones.responder", "pedidos.consultar", "reportes.consultar"]
+};
+// Las opciones y permisos del menú antes de ordenarlo (web v6.1.4).
+(string Ruta, Func<Func<string, bool>, bool, bool> Ver)[] menuAnterior =
+[
+    ("/Usuarios", (p, c) => p("usuarios.consultar")), ("/Clientes", (p, c) => p("clientes.consultar")), ("/Productos", (p, c) => p("catalogo.consultar")),
+    ("/Precios", (p, c) => p("costos.consultar")), ("/Cotizaciones", (p, c) => p("cotizaciones.consultar")), ("/Pedidos", (p, c) => p("pedidos.consultar")),
+    ("/VentasRapidas", (p, c) => p("pedidos.administrar")), ("/Fidelidad", (p, c) => p("clientes.consultar")),
+    ("/Sanidad", (p, c) => p("produccion.consultar")), ("/Produccion", (p, c) => p("produccion.consultar")), ("/PorProducir", (p, c) => p("produccion.consultar")),
+    ("/Incidencias", (p, c) => p("inventario.consultar")), ("/Almacen/Existencias", (p, c) => p("inventario.consultar")),
+    ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
+    ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
+    ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
+    ("/Recordatorios", (p, c) => p("saldos.consultar")), ("/Entregas", (p, c) => p("entregas.atender")), ("/Rutas", (p, c) => p("entregas.administrar")),
+    ("/Transportes", (p, c) => p("entregas.administrar")), ("/Recepciones/Conflictos", (p, c) => p("entregas.revisar")),
+    ("/Reportes", (p, c) => p("reportes.consultar")), ("/EstadoCuenta/Mio", (p, c) => c), ("/Auditoria", (p, c) => p("auditoria.consultar")),
+    ("/Papelera", (p, c) => p("registros.eliminar"))
+];
+ClaimsPrincipal Perfil(string rol, string[] permisos) => new(new ClaimsIdentity(
+    [new Claim("rol", rol), .. permisos.Select(x => new Claim("permiso", x))], "Prueba", "name", "rol"));
+var diferencias = new List<string>();
+foreach (var (rol, permisos) in perfiles)
+{
+    var usuario = Perfil(rol, permisos);
+    var antes = menuAnterior.Where(x => x.Ver(p => permisos.Contains(p), rol == "COMPRADOR")).Select(x => x.Ruta).OrderBy(x => x).ToList();
+    var ahora = MenuPrincipal.Secciones(usuario, "Inicio", "Index").SelectMany(x => x.Opciones).Select(x => x.Ruta).ToList();
+    if (!antes.SequenceEqual(ahora.OrderBy(x => x)) || ahora.Distinct().Count() != ahora.Count)
+        diferencias.Add($"{rol}: antes {string.Join(",", antes)} · ahora {string.Join(",", ahora.OrderBy(x => x))}");
+}
+Check(diferencias.Count == 0, "Ningún perfil gana ni pierde opciones al reordenar el menú (8 perfiles) " + string.Join(" | ", diferencias));
+var menuVentas = MenuPrincipal.Secciones(Perfil("VENTAS", perfiles["VENTAS"]), "Almacen", "Pedidos");
+Check(string.Join(" → ", menuVentas.Where(x => x.Paso is not null).Select(x => $"{x.Paso} {x.Titulo}"))
+        == "1 USUARIOS Y CLIENTES → 2 CATÁLOGO Y PRECIOS → 3 VENTAS → 4 PREPARACIÓN Y ENTREGA → 5 COBRO"
+    && menuVentas.SelectMany(x => x.Opciones).Count(x => x.Activa) == 0,
+    "El menú de Ventas sigue el recorrido del pedido y se numera solo con las secciones que ve");
+var menuAlmacen = MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Almacen", "Reservar").SelectMany(x => x.Opciones).Where(x => x.Activa).ToList();
+var menuComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "EstadoCuenta", "Mio");
+Check(menuAlmacen.Count == 1 && menuAlmacen[0].Ruta == "/Almacen/Pedidos"
+    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS"])
+    && menuComprador.SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/EstadoCuenta/Mio",
+    "En Almacén se marca la opción correcta; el comprador ve Catálogo, Mis compras, Pagos y Consultas");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

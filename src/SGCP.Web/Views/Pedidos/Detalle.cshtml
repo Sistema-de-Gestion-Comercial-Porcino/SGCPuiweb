@@ -7,6 +7,16 @@
 </p>
 </div><div class="actions">@if(p.EstadoComercial is "CANCELADO" or "CERRADO"&&User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Pedidos/Eliminar/@p.Id">Eliminar pedido</a>}<a class="button secondary" href="/Pedidos">Volver al listado</a></div>
 </div>
+@if(ViewBag.Seguimiento is SeguimientoDto seg){
+var enlace=$"{Context.Request.Scheme}://{Context.Request.Host}/Seguimiento/{seg.CodigoSeguimiento}";
+var mensaje=TextosSprint6.MensajeSeguimiento(seg,enlace);
+var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https://wa.me/?text="+Uri.EscapeDataString(mensaje);
+<section class="card seguimiento-card">
+<div class="seguimiento-cabecera"><div><span class="eyebrow">SEGUIMIENTO</span><h2>@seg.Estado</h2>
+<p class="muted">Código <span class="codigo-seguimiento">@TextosSprint6.CodigoSeguimiento(seg.CodigoSeguimiento)</span> · el cliente lo sigue sin iniciar sesión.</p></div>
+<div class="actions"><a class="button" href="@wa" target="_blank" rel="noopener">@(User.IsInRole("COMPRADOR")?"Compartir por WhatsApp":"Enviar seguimiento por WhatsApp")</a><button type="button" class="button secondary" data-copiar="@enlace">Copiar enlace</button><a class="button secondary" href="/Seguimiento/@seg.CodigoSeguimiento" target="_blank" rel="noopener">Ver como el cliente</a></div></div>
+<partial name="_Seguimiento" model="seg"/>
+</section>}
 <section class="card">
 <div class="table-wrap">
 <table>

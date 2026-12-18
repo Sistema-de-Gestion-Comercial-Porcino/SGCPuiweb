@@ -1,0 +1,10 @@
+@{ViewData["Title"]="Rastrea tu pedido";var error=ViewData["Error"] as string;}
+<span class="eyebrow">SEGUIMIENTO DEL PEDIDO</span>
+<h1>Rastrea tu pedido</h1>
+<p class="muted">Escribe el código de seguimiento que te enviamos por WhatsApp o que figura en tu nota. No necesitas cuenta.</p>
+<form method="get" action="/Seguimiento" class="seguimiento-buscar">
+@if(error is not null){<div class="validation" role="alert">@error</div>}
+<div class="field"><label for="codigo">Código de seguimiento</label><input id="codigo" name="codigo" value="@ViewData["Codigo"]" placeholder="Ej.: 7KQ2-MX9P-RDTA-4HZW" maxlength="30" autocomplete="off" autocapitalize="characters" required style="text-transform:uppercase"/></div>
+<button class="button full">Ver mi pedido</button>
+</form>
+<p class="auth-note"><a href="/Cuenta/IniciarSesion">Iniciar sesión</a> · <a href="/Cuenta/Registro">Crear cuenta de comprador</a></p>

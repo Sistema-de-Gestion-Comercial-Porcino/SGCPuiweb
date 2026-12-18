@@ -690,3 +690,52 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 /* Tipos de cliente: barra de participación en ventas */
 .participacion{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--sage-soft);vertical-align:middle;overflow:hidden}
 .participacion span{display:block;height:100%;background:var(--sage, #4f7a5a)}
+
+/* Sprint 6 · Seguimiento del pedido: barra de estado (horizontal en el pedido, vertical en la página pública y en el celular). */
+.seguimiento { display: flex; gap: 0; margin: 18px 0 4px; padding: 0; list-style: none; counter-reset: paso; }
+.seguimiento .paso { position: relative; flex: 1 1 0; min-width: 0; padding: 0 12px 0 0; }
+.seguimiento .paso::before { position: absolute; top: 14px; left: 30px; right: 0; height: 3px; border-radius: 2px; background: var(--line); content: ""; }
+.seguimiento .paso:last-child::before { display: none; }
+.seguimiento .paso-hecho::before { background: var(--green); }
+.seguimiento .paso-marca { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 8px; border: 3px solid var(--line); border-radius: 50%; background: var(--white); color: var(--white); font: 700 14px/1 var(--font-ui); }
+.seguimiento .paso-hecho .paso-marca { border-color: var(--green); background: var(--green); }
+.seguimiento .paso-actual .paso-marca { border-color: var(--clay); box-shadow: 0 0 0 5px rgba(184, 102, 67, .18); }
+.seguimiento .paso-actual .paso-marca::after { width: 10px; height: 10px; border-radius: 50%; background: var(--clay); content: ""; }
+.seguimiento .paso-aviso .paso-marca { border-color: var(--warning); background: var(--warning); }
+.seguimiento .paso-cancelado .paso-marca { border-color: var(--danger); background: var(--danger); }
+.seguimiento .paso strong { display: block; font-size: 14px; color: var(--ink); }
+.seguimiento .paso-pendiente strong, .seguimiento .paso-pendiente p { color: var(--muted); }
+.seguimiento .paso small { display: block; color: var(--muted); font-size: 12px; }
+.seguimiento .paso p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.auth-form .seguimiento, .seguimiento-vertical { flex-direction: column; }
+.auth-form .seguimiento .paso { display: flex; gap: 14px; padding: 0 0 18px; }
+.auth-form .seguimiento .paso::before { top: 30px; bottom: 0; left: 13.5px; right: auto; width: 3px; height: auto; }
+.auth-form .seguimiento .paso-marca { flex: none; margin: 0; }
+@media (max-width: 720px) {
+  .seguimiento { flex-direction: column; }
+  .seguimiento .paso { display: flex; gap: 14px; padding: 0 0 18px; }
+  .seguimiento .paso::before { top: 30px; bottom: 0; left: 13.5px; right: auto; width: 3px; height: auto; }
+  .seguimiento .paso-marca { flex: none; margin: 0; }
+}
+.seguimiento-cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.seguimiento-cabecera h2 { margin: 2px 0 4px; }
+.codigo-seguimiento { white-space: nowrap; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--sage-soft); color: var(--green-dark); font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+.seguimiento-resumen { margin-top: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.seguimiento-resumen h2 { margin: 0 0 8px; font-size: 16px; }
+.seguimiento-resumen ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.seguimiento-resumen li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+.seguimiento-buscar { margin-top: 18px; }
+.inline-fields { display: flex; gap: 8px; }
+.inline-fields select { flex: 0 0 92px; }
+.inline-fields input { flex: 1; min-width: 0; }
+/* Lo que el script oculta con «hidden» se oculta siempre, aunque su clase le dé display (p. ej. .form-grid en «Solo para crédito»). */
+[hidden] { display: none !important; }
+
+/* Al pasar de una sección a otra, el menú y la barra superior quedan quietos y solo cambia el contenido
+   (navegadores que admiten transiciones entre páginas; los demás cambian de página como siempre). */
+@view-transition { navigation: auto; }
+.gestion .sidebar { view-transition-name: menu-lateral; }
+.gestion .topbar { view-transition-name: barra-superior; }
+::view-transition-group(menu-lateral), ::view-transition-group(barra-superior) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

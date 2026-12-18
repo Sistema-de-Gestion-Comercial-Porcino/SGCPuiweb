@@ -40,6 +40,19 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
             { m.Fiscal = await api.Get<ComprobanteFiscalDto>($"pedidos/{id}/registro-fiscal"); }
             catch (ApiException e) when (e.Estado == 404) { }
         }
+        // Sprint 6 · Barra de estado y enlace de seguimiento (el mismo que ve el cliente sin iniciar sesión).
+        if (m.Datos.CodigoSeguimiento is { } codigo)
+        {
+            try
+            { ViewBag.Seguimiento = await api.Get<SeguimientoDto>("seguimiento/" + codigo); }
+            catch (ApiException) { }
+            if (User.HasClaim("permiso", "clientes.consultar"))
+            {
+                try
+                { ViewBag.TelefonoCliente = (await api.Get<ClienteDto>("clientes/" + m.Datos.ClienteId)).Telefono; }
+                catch (ApiException) { }
+            }
+        }
         // La nota se consulta solo con permiso para verla: un perfil sin saldos.consultar no ve el bloque.
         if (m.Datos.EstadoEntrega == "ENTREGADA" && (User.HasClaim("permiso", "saldos.consultar") || User.IsInRole("COMPRADOR")))
         {

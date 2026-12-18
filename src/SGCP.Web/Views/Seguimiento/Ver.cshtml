@@ -1,0 +1,12 @@
+@model SeguimientoDto
+@{ViewData["Title"]="Pedido "+Model.Pedido;}
+<span class="eyebrow">SEGUIMIENTO DEL PEDIDO</span>
+<h1>@Model.Estado</h1>
+<p class="muted">Pedido <b>@Model.Pedido</b> de @Model.Cliente · código <span class="codigo-seguimiento">@TextosSprint6.CodigoSeguimiento(Model.CodigoSeguimiento)</span></p>
+<partial name="_Seguimiento" model="Model"/>
+<section class="seguimiento-resumen">
+<h2>Lo que pediste</h2>
+<ul>@foreach(var l in Model.Lineas){<li><span>@l.Producto</span><b>@TextosSprint6.Cantidad(l.Cantidad) @l.Unidad</b></li>}</ul>
+<p class="hint">@(Model.Modalidad=="DOMICILIO"?"Entrega a domicilio":Model.Modalidad=="RETIRO_LOCAL"?"Retiro en el local":"Entrega acordada") · fecha comprometida @Hora.Mostrar(Model.FechaComprometida)</p>
+</section>
+<p class="auth-note">¿Tienes una cuenta? <a href="/Cuenta/IniciarSesion">Inicia sesión</a> para ver tu saldo y tus notas de venta. · <a href="/Seguimiento">Rastrear otro pedido</a></p>

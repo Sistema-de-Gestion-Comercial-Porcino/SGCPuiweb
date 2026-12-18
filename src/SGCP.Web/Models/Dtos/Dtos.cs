@@ -176,6 +176,8 @@ public class PedidoDto
     public decimal Total { get; set; }
     /// <summary>Sprint 6: porcentaje del descuento por fidelidad aplicado al confirmar (0 = sin descuento).</summary>
     public decimal DescuentoFidelidad { get; set; }
+    /// <summary>Sprint 6: código para seguir el pedido sin iniciar sesión (/Seguimiento/CODIGO).</summary>
+    public string? CodigoSeguimiento { get; set; }
     public List<DetallePedidoDto> Detalles { get; set; } = []
     ;
     // H-05 / H-04 (API v5.1.22): estado de la entrega del pedido y su resolución comercial. Null con la API anterior.

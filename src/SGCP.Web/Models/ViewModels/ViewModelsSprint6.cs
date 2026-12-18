@@ -10,12 +10,21 @@ public class LineaVentaRapidaViewModel
     public decimal? Cantidad { get; set; }
 }
 
-/// <summary>Venta rápida: cliente, productos y cómo paga en una sola pantalla.</summary>
+/// <summary>Venta directa: cliente, productos y cómo paga en una sola pantalla.</summary>
 public class VentaRapidaViewModel
 {
     public const int Filas = 6;
-    [Required(ErrorMessage = "Elige el cliente.")]
     public Guid? ClienteId { get; set; }
+    /// <summary>Cliente que compra por primera vez: se registra en la misma venta, sin pasar antes por «Clientes».</summary>
+    public bool ClienteEsNuevo { get; set; }
+    [MaxLength(120, ErrorMessage = "El nombre tiene hasta 120 caracteres.")]
+    public string? NuevoNombre { get; set; }
+    [MaxLength(30, ErrorMessage = "El teléfono tiene hasta 30 caracteres.")]
+    public string? NuevoTelefono { get; set; }
+    public string? NuevoTipo { get; set; }
+    public string NuevoTipoDocumento { get; set; } = "SIN_ESPECIFICAR";
+    [MaxLength(40, ErrorMessage = "El documento tiene hasta 40 caracteres.")]
+    public string? NuevoDocumento { get; set; }
     public string Canal { get; set; } = "LOCAL";
     public string Modalidad { get; set; } = "CONTADO";
     public DateTime? FechaEntrega { get; set; }
@@ -37,6 +46,7 @@ public class VentaRapidaViewModel
     public List<LineaVentaRapidaViewModel> Lineas { get; set; } = [];
 
     public List<ClienteDto> Clientes { get; set; } = [];
+    public List<TipoClienteDto> Tipos { get; set; } = [];
     public List<ProductoDto> Productos { get; set; } = [];
     public Dictionary<Guid, DisponibilidadDto> Disponibilidad { get; set; } = [];
     public Dictionary<Guid, ClienteFielDto> Fieles { get; set; } = [];
@@ -58,7 +68,18 @@ public class VentaRapidaViewModel
         var comprobante = string.IsNullOrWhiteSpace(PagoComprobante) ? null : PagoComprobante.Trim();
         return new
         {
-        ClienteId,
+        ClienteId = ClienteEsNuevo ? null : ClienteId,
+        ClienteNuevo = ClienteEsNuevo ? new
+        {
+            Nombre = NuevoNombre?.Trim() ?? "",
+            Tipo = NuevoTipo ?? "",
+            Telefono = NuevoTelefono?.Trim() ?? "",
+            Direccion = "",
+            IdentificacionFiscal = string.IsNullOrWhiteSpace(NuevoDocumento) ? "" : NuevoDocumento.Trim(),
+            CondicionHabitual = "CONTADO",
+            Observaciones = "Registrado en una venta directa",
+            TipoDocumento = string.IsNullOrWhiteSpace(NuevoDocumento) ? "SIN_ESPECIFICAR" : NuevoTipoDocumento
+        } : null,
         Canal,
         Modalidad,
         SeLlevaAhora,
@@ -157,4 +178,30 @@ public static class TextosSprint6
     }
 
     public static string Cantidad(decimal valor) => valor.ToString("0.###");
+
+    /// <summary>El código de seguimiento en grupos de cuatro (7KQ2-MX9P-RDTA-4HZW), más fácil de dictar y copiar.
+    /// Los primeros, de 10 caracteres, en dos grupos de cinco.</summary>
+    public static string CodigoSeguimiento(string? codigo) => codigo switch
+    {
+        null => "",
+        { Length: 10 } => codigo[..5] + "-" + codigo[5..],
+        _ => string.Join("-", codigo.Chunk(4).Select(x => new string(x)))
+    };
+
+    /// <summary>Mensaje de WhatsApp con el enlace de seguimiento; dice en qué paso va el pedido.</summary>
+    public static string MensajeSeguimiento(SeguimientoDto s, string enlace)
+    {
+        var actual = s.Pasos.LastOrDefault(x => x.Estado != "PENDIENTE")?.Clave;
+        var estado = actual switch
+        {
+            "ENTREGADO" when s.Pasos.Last().Estado == "AVISO" => "se entregó con una observación; la estamos revisando contigo",
+            "ENTREGADO" => "ya fue entregado. ¡Gracias por tu compra!",
+            "EN_CAMINO" => "ya va en camino",
+            "PREPARADO" => "está listo y sale pronto a reparto",
+            "LISTO" => "está listo: puedes pasar a recogerlo por el local",
+            "CANCELADO" => "fue cancelado. Si tienes dudas, respóndenos por aquí",
+            _ => "está confirmado y lo estamos preparando"
+        };
+        return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}. Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
+    }
 }
