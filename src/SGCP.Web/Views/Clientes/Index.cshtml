@@ -5,7 +5,7 @@
 <h1>Clientes</h1>
 <p>Cada cliente, su información y sus acuerdos.</p>
 </div>
-<div class="actions">@if(User.HasClaim("permiso","clientes.administrar")){<a class="button" asp-action="Formulario">+ Crear registro</a>}</div>
+<div class="actions"><a class="button secondary" href="/TiposCliente">Tipos de cliente</a><a class="button secondary" href="/Fidelidad">Caseros</a>@if(User.HasClaim("permiso","clientes.administrar")){<a class="button" asp-action="Formulario">+ Crear registro</a>}</div>
 </div>
 <section class="card">
 <form method="get" class="filters">

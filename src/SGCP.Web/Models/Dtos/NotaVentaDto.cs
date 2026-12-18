@@ -26,6 +26,12 @@ public class NotaVentaDto
     public string ImporteEnLetras { get; set; } = "";
     public decimal Pagado { get; set; }
     public decimal Saldo { get; set; }
+    /// <summary>Cómo se vendió (CONTADO o CREDITO_ACORDADO), copiado al emitir; vacío en notas anteriores al Sprint 6.</summary>
+    public string? Condicion { get; set; }
+    public DateTime? Vencimiento { get; set; }
+    public decimal? PagadoAlEmitir { get; set; }
+    public decimal? SaldoAlEmitir { get; set; }
+    public bool Credito => Condicion == "CREDITO_ACORDADO";
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
     public DateTime? AnuladaEn { get; set; }

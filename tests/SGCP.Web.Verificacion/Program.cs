@@ -210,7 +210,7 @@ var confirmado = new PedidoConfirmadoDto { Codigo = "PED-011", DescuentoFidelida
 var textoConfirmado = SGCP.Web.Controllers.PedidosController.MensajeConfirmado(confirmado);
 Check(textoConfirmado.Contains("Queda por producir: Pierna 6 kg") && !textoConfirmado.Contains("Lomo") && textoConfirmado.Contains("5 % de descuento"),
     "Al confirmar, el mensaje dice qué falta producir y el descuento por fidelidad");
-var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", GarantiaImporte = 50m, Vencimiento = new DateTime(2026, 12, 20, 10, 0, 0),
+var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", PagaTodo = false, SeLlevaAhora = false, GarantiaImporte = 50m, Vencimiento = new DateTime(2026, 12, 20, 10, 0, 0),
     Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 2m }, new() { ProductoId = Guid.NewGuid() }, new() { Cantidad = 3m }] };
 var cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("lineas").GetArrayLength() == 1 && cuerpo.GetProperty("garantia").ValueKind == JsonValueKind.Null
@@ -221,6 +221,22 @@ cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
 Check(cuerpo.GetProperty("garantia").GetProperty("importe").GetDecimal() == 50m && cuerpo.GetProperty("vencimiento").GetDateTime() == new DateTime(2026, 12, 20, 14, 0, 0)
     && cuerpo.GetProperty("pago").GetProperty("medio").GetString() == "Efectivo",
     "Venta rápida a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
+var mostrador = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", FechaEntrega = new DateTime(2026, 12, 20, 10, 0, 0),
+    Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
+cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("seLlevaAhora").GetBoolean() && cuerpo.GetProperty("fechaEntrega").ValueKind == JsonValueKind.Null
+    && cuerpo.GetProperty("pago").GetProperty("todo").GetBoolean(),
+    "Venta en mostrador al contado: se lo lleva ahora, sin fecha de entrega, y la API cobra el total exacto");
+cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(cobra: false), jsonWeb);
+Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta rápida");
+var vrNota = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-013", Total = 100m, Pagado = 100m, Saldo = 0m, Modalidad = "CONTADO",
+    NotaVentaId = Guid.NewGuid(), NotaVenta = "NV-000009", Lineas = [new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] });
+Check(vrNota.Contains("NV-000009"), "Venta en mostrador: el mensaje nombra la nota de venta emitida al instante");
+var notaCredito = JsonSerializer.Deserialize<NotaVentaDto>("""{"codigo":"NV-000010","total":100,"condicion":"CREDITO_ACORDADO","pagadoAlEmitir":30,"saldoAlEmitir":70,"vencimiento":"2026-12-30T04:00:00Z"}""", jsonWeb)!;
+Check(notaCredito.Credito && notaCredito.SaldoAlEmitir == 70m && notaCredito.PagadoAlEmitir == 30m,
+    "La nota de venta a crédito trae lo pagado a cuenta y el saldo al momento de entregar");
+var clientePortal = JsonSerializer.Deserialize<ClienteDto>("""{"nombre":"Ana","correo":"ana@correo.bo","cuentaPortal":"ana.p"}""", jsonWeb)!;
+Check(clientePortal.CuentaPortal == "ana.p" && clientePortal.Correo == "ana@correo.bo", "La ficha del cliente sabe si ya tiene cuenta en el portal");
 Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?text=Hola" && TextosSprint6.WhatsApp("+591 70011111") == "https://wa.me/59170011111"
     && TextosSprint6.WhatsApp("123") is null, "Enlace de WhatsApp con el 591 de Bolivia; sin enlace para un teléfono inválido");
 var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",

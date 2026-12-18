@@ -3,7 +3,7 @@
 <div class="page-head">
 <div><span class="eyebrow">VENTAS · UN SOLO PASO</span>
 <h1>Venta rápida</h1>
-<p>Cliente, productos y cómo paga. Al registrar, el sistema arma la cotización con el precio vigente, confirma el pedido, reserva lo que hay en cámara y deja el resto por producir.</p>
+<p>Cliente, productos y cómo paga. Si se lo lleva ahora, el pedido queda entregado y la nota de venta sale en el acto. Si se entrega después, se reserva lo que hay en cámara y el resto queda por producir.</p>
 </div><a class="button secondary" href="/Pedidos">Ver pedidos</a>
 </div>
 <form method="post" class="card form-card" id="venta-rapida">
@@ -12,10 +12,15 @@
 <div class="form-grid">
 <div class="field"><label asp-for="ClienteId">Cliente</label>
 <select asp-for="ClienteId" required><option value="">Elige el cliente…</option>
-@foreach(var c in Model.Clientes){<option value="@c.Id">@c.Nombre@(Model.Fieles.ContainsKey(c.Id)?" · cliente fiel":"")</option>}
-</select><small class="hint">¿Es nuevo? <a href="/Clientes/Crear">Regístralo</a> y vuelve.@if(Model.Fieles.Count>0){<text> Los marcados «cliente fiel» reciben el descuento solo.</text>}</small></div>
+@foreach(var c in Model.Clientes){<option value="@c.Id" data-condicion="@c.CondicionHabitual">@c.Nombre@(Model.Fieles.ContainsKey(c.Id)?" · casero":"")</option>}
+</select><small class="hint">¿Es nuevo? <a href="/Clientes/Formulario">Regístralo</a> y vuelve.@if(Model.Fieles.Count>0){<text> Los marcados «casero» reciben su descuento solo.</text>}</small></div>
 <div class="field"><label asp-for="Canal">Canal</label><select asp-for="Canal"><option value="LOCAL">En el local</option><option value="WHATSAPP">WhatsApp</option><option value="PORTAL">Portal</option></select></div>
-<div class="field"><label asp-for="FechaEntrega">Entrega · Bolivia (opcional)</label><input asp-for="FechaEntrega" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"/><small class="hint">Sin fecha: dentro de dos horas.</small></div>
+<fieldset class="field wide opciones">
+<legend>¿Cuándo recibe el producto?</legend>
+<label><input type="radio" name="SeLlevaAhora" value="true" checked="@Model.SeLlevaAhora" data-lleva/> <strong>Se lo lleva ahora</strong> · el pedido queda entregado y sale la nota de venta para firmar</label>
+<label><input type="radio" name="SeLlevaAhora" value="false" checked="@(!Model.SeLlevaAhora)" data-lleva/> <strong>Se entrega después</strong> · a domicilio o lo recoge más tarde; la nota sale al entregar</label>
+</fieldset>
+<div class="field" data-solo-despues><label asp-for="FechaEntrega">Entrega · Bolivia (opcional)</label><input asp-for="FechaEntrega" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"/><small class="hint">Sin fecha: dentro de dos horas.</small></div>
 </div>
 <h2>2 · Productos</h2>
 <div class="table-wrap">
@@ -27,16 +32,17 @@
 @foreach(var p in Model.Productos){var d=Model.Disponibilidad.GetValueOrDefault(p.Id);<option value="@p.Id" selected="@(Model.Lineas[i].ProductoId==p.Id)">@p.Nombre · Bs @p.PrecioVigente!.PrecioVenta.ToString("N2")/@p.UnidadVenta@(d is null?"":" · disponible "+d.Disponible.ToString("0.###")+" "+p.UnidadVenta)</option>}
 </select></td>
 <td><input name="Lineas[@i].Cantidad" type="number" min="0" step="0.001" value="@Model.Lineas[i].Cantidad?.ToString(inv)" aria-label="Cantidad de la fila @(i+1)"/></td>
-<td class="muted">@if(i==0){<text>Se muestra junto a cada producto. Si pides más, lo que falta queda «por producir».</text>}</td>
+<td class="muted">@if(i==0){<text>Se muestra junto a cada producto. Si se lo lleva ahora, debe haber todo en cámara; si se entrega después, lo que falta queda «por producir».</text>}</td>
 </tr>}
 </tbody>
 </table>
 </div>
 <h2>3 · Cómo paga</h2>
 <div class="form-grid">
-<div class="field"><label asp-for="Modalidad">Modalidad</label><select asp-for="Modalidad"><option value="CONTADO">Contado</option>@if(cobra){<option value="CREDITO_ACORDADO">Crédito acordado</option>}</select></div>
+<div class="field"><label asp-for="Modalidad">Modalidad</label><select asp-for="Modalidad"><option value="CONTADO">Contado</option>@if(cobra){<option value="CREDITO_ACORDADO">Crédito acordado</option>}</select><small class="hint">Se elige sola según la condición habitual del cliente.</small></div>
 @if(cobra){
-<div class="field"><label asp-for="PagoImporte">Paga ahora · Bs (opcional)</label><input asp-for="PagoImporte" type="number" min="0" step="0.01" value="@Model.PagoImporte?.ToString(inv)"/><span asp-validation-for="PagoImporte" class="validation"></span></div>
+<div class="field" data-solo-contado><label class="checkbox"><input type="checkbox" name="PagaTodo" value="true" checked="@Model.PagaTodo" data-paga-todo/> Paga el total</label><input type="hidden" name="PagaTodo" value="false"/><small class="hint">El sistema cobra el total exacto, con el descuento de casero si le toca. Desmárcalo si deja solo una parte (seña).</small></div>
+<div class="field" data-importe-parcial><label asp-for="PagoImporte">Paga ahora · Bs</label><input asp-for="PagoImporte" type="number" min="0" step="0.01" value="@Model.PagoImporte?.ToString(inv)"/><span asp-validation-for="PagoImporte" class="validation"></span><small class="hint">Al crédito, es lo que deja a cuenta (opcional).</small></div>
 <div class="field"><label asp-for="PagoMedio">Medio de pago</label><select asp-for="PagoMedio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option></select></div>
 <div class="field"><label asp-for="PagoComprobante">N.º de transferencia, QR o cheque (opcional)</label><input asp-for="PagoComprobante" maxlength="80" autocomplete="off"/><small class="hint">El número del recibo (REC-…) lo pone el sistema. En efectivo, déjalo vacío.</small></div>
 }else{<p class="hint">Tu perfil registra ventas al contado sin cobro; el pago lo registra Finanzas o Ventas.</p>}

@@ -139,6 +139,9 @@ public class VentaRapidaRealizadaDto
     public string Modalidad { get; set; } = "";
     public bool Completo { get; set; }
     public List<LineaReservadaDto> Lineas { get; set; } = [];
+    public string? Recibo { get; set; }
+    public Guid? NotaVentaId { get; set; }
+    public string? NotaVenta { get; set; }
 }
 
 /// <summary>Respuesta de POST pagos: el número del pago lo pone el sistema.</summary>

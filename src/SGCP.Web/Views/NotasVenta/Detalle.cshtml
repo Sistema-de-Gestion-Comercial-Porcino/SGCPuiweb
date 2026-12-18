@@ -5,7 +5,7 @@
 <div class="page-head document-head">
     <div>
         <span class="eyebrow">DOCUMENTO SIN VALOR FISCAL</span>
-        <h1>Nota de venta <span class="badge">@Model.Codigo</span></h1>
+        <h1>Nota de venta <span class="badge">@Model.Codigo</span>@if(Model.Condicion is not null){<span class="badge @(Model.Credito?"aviso":"")">@(Model.Credito?"Al crédito":"Al contado")</span>}</h1>
         <p>@Model.NombreCliente · @Hora.Mostrar(Model.Fecha)</p>
     </div>
     <div class="actions no-print">
@@ -43,13 +43,36 @@
     </div>
     <div class="total-row"><span>Total</span><strong>Bs @Model.Total.ToString("N2")</strong></div>
     <p><b>Son:</b> @Model.ImporteEnLetras</p>
-    <dl class="facts">
-        <div><dt>Pagado a la fecha</dt><dd>Bs @Model.Pagado.ToString("N2")</dd></div>
-        <div><dt>Saldo</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
-    </dl>
+    @if (Model.Condicion is null)
+    {
+        <dl class="facts">
+            <div><dt>Pagado a la fecha</dt><dd>Bs @Model.Pagado.ToString("N2")</dd></div>
+            <div><dt>Saldo</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
+        </dl>
+    }
+    else if (!Model.Credito)
+    {
+        <dl class="facts">
+            <div><dt>Venta</dt><dd>Al contado</dd></div>
+            <div><dt>Pagado al entregar</dt><dd>Bs @((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            @if (Model.SaldoAlEmitir > 0) { <div><dt>Por cobrar</dt><dd>Bs @Model.SaldoAlEmitir.Value.ToString("N2")</dd></div> }
+        </dl>
+    }
+    else
+    {
+        @* Una venta al crédito es una venta: se entregó y se documenta hoy; el dinero llega después y cada pago lleva su recibo. *@
+        <dl class="facts">
+            <div><dt>Venta</dt><dd>Al crédito</dd></div>
+            <div><dt>A cuenta</dt><dd>Bs @((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            <div><dt>Saldo a crédito</dt><dd>Bs @((Model.SaldoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            <div><dt>Vence</dt><dd>@(Model.Vencimiento is DateTime v ? Hora.Mostrar(v) : "—")</dd></div>
+        </dl>
+        <p class="no-print hint">Pagos registrados hasta hoy: Bs @Model.Pagado.ToString("N2") · saldo hoy: Bs @Model.Saldo.ToString("N2"). Cada pago tiene su recibo (REC-…).</p>
+        <p style="margin-top:14px">Reconozco adeudar <b>Bs @((Model.SaldoAlEmitir ?? 0).ToString("N2"))</b> por la mercadería de esta nota, que pagaré hasta el @(Model.Vencimiento is DateTime vence ? Hora.Local(vence).ToString("dd/MM/yyyy") : "la fecha acordada").</p>
+    }
     <div class="firmas">
         <div><span></span>Entregué conforme</div>
-        <div><span></span>Recibí conforme</div>
+        <div><span></span>@(Model.Credito ? "Recibí conforme y reconozco la deuda" : "Recibí conforme")</div>
     </div>
 </section>
 @if (!Model.Anulada && User.HasClaim("permiso", "pagos.administrar"))

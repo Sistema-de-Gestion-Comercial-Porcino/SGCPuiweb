@@ -67,6 +67,10 @@ public class ClienteDto
     public string CondicionHabitual { get; set; } = "CONTADO";
     public bool Activo { get; set; }
     public string Observaciones { get; set; } = "";
+    public string Correo { get; set; } = "";
+    /// <summary>Usuario del portal del cliente; vacío si todavía no activó su cuenta.</summary>
+    public string? CuentaPortal { get; set; }
+    public DateTime FechaAlta { get; set; }
 }
 public class ClasificacionDto
 {

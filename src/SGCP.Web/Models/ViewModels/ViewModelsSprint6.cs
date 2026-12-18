@@ -19,6 +19,10 @@ public class VentaRapidaViewModel
     public string Canal { get; set; } = "LOCAL";
     public string Modalidad { get; set; } = "CONTADO";
     public DateTime? FechaEntrega { get; set; }
+    /// <summary>Venta de mostrador: el cliente se lleva el producto ahora; el pedido se entrega en el acto y sale la nota de venta.</summary>
+    public bool SeLlevaAhora { get; set; } = true;
+    /// <summary>Al contado, paga el total exacto (con el descuento de casero si corresponde); el sistema calcula el importe.</summary>
+    public bool PagaTodo { get; set; } = true;
     public DateTime? Vencimiento { get; set; }
     [Range(0, 9999999999.99, ErrorMessage = "El pago no puede ser negativo.")]
     public decimal? PagoImporte { get; set; }
@@ -46,20 +50,28 @@ public class VentaRapidaViewModel
     public List<LineaVentaRapidaViewModel> LineasCargadas() =>
         Lineas.Where(x => x.ProductoId is not null && x.Cantidad is > 0).ToList();
 
-    /// <summary>Cuerpo para POST ventas-rapidas. Las horas de la pantalla son de Bolivia.</summary>
-    public object Peticion() => new
+    /// <summary>Cuerpo para POST ventas-rapidas. Las horas de la pantalla son de Bolivia. <paramref name="cobra"/>: el perfil registra pagos.</summary>
+    public object Peticion(bool cobra = true)
     {
+        var todo = cobra && Modalidad == "CONTADO" && PagaTodo;
+        var medio = string.IsNullOrWhiteSpace(PagoMedio) ? "Efectivo" : PagoMedio.Trim();
+        var comprobante = string.IsNullOrWhiteSpace(PagoComprobante) ? null : PagoComprobante.Trim();
+        return new
+        {
         ClienteId,
         Canal,
         Modalidad,
-        FechaEntrega = FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,
+        SeLlevaAhora,
+        FechaEntrega = SeLlevaAhora ? null : FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,
         Vencimiento = Modalidad == "CREDITO_ACORDADO" && Vencimiento is DateTime v ? Hora.Utc(v) : (DateTime?)null,
-        Pago = PagoImporte is > 0 ? new { Importe = PagoImporte.Value, Medio = string.IsNullOrWhiteSpace(PagoMedio) ? "Efectivo" : PagoMedio.Trim(), Comprobante = string.IsNullOrWhiteSpace(PagoComprobante) ? null : PagoComprobante.Trim() } : null,
+        Pago = todo ? new { Importe = 0m, Medio = medio, Comprobante = comprobante, Todo = true }
+            : cobra && PagoImporte is > 0 ? new { Importe = PagoImporte.Value, Medio = medio, Comprobante = comprobante, Todo = false } : null,
         Garantia = Modalidad == "CREDITO_ACORDADO" && GarantiaImporte is > 0
             ? new { Tipo = GarantiaTipo ?? "CHEQUE", Importe = GarantiaImporte.Value, Descripcion = GarantiaDescripcion?.Trim() ?? "", Referencia = GarantiaReferencia?.Trim() }
             : null,
         Lineas = LineasCargadas().Select(x => new { ProductoId = x.ProductoId!.Value, Cantidad = x.Cantidad!.Value }).ToList()
-    };
+        };
+    }
 }
 
 public class AjusteLineaViewModel

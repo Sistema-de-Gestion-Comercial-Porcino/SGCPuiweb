@@ -1,0 +1,26 @@
+@model InvitacionPortalDto
+@{
+    ViewData["Title"]="Invitación al portal";
+    var enlace=$"{Context.Request.Scheme}://{Context.Request.Host}/Cuenta/Activar";
+    var vence=Hora.Local(Model.ExpiraEn).ToString("dd/MM/yyyy");
+    var texto=$"Hola {Model.Cliente}, ya eres cliente de nuestra chanchería. Activa tu cuenta para ver tus pedidos y tu saldo: entra a {enlace}, escribe tu teléfono y el código {Model.Codigo}. El código vale hasta el {vence} y sirve una sola vez.";
+}
+<div class="page-head">
+<div><span class="eyebrow">PORTAL DEL CLIENTE</span>
+<h1>Invitación para @Model.Cliente</h1>
+<p>Envía este código solo al cliente. No se vuelve a mostrar: si se pierde, genera otro (el anterior deja de servir).</p>
+</div><a class="button secondary" href="/Clientes/Detalle/@Model.ClienteId">Volver a la ficha</a>
+</div>
+<section class="card">
+<dl class="facts">
+<div><dt>Código</dt><dd><b class="codigo-grande" data-codigo>@Model.Codigo</b></dd></div>
+<div><dt>Teléfono con el que se activa</dt><dd>@Model.Telefono</dd></div>
+<div><dt>Vence</dt><dd>@vence</dd></div>
+<div><dt>Página para activar</dt><dd>@enlace</dd></div>
+</dl>
+<div class="field wide"><label for="mensaje">Mensaje para el cliente</label><textarea id="mensaje" rows="4" readonly>@texto</textarea></div>
+<div class="form-actions">
+@if(TextosSprint6.WhatsApp(Model.Telefono,texto) is string wa){<a class="button" href="@wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>}
+</div>
+<p class="hint">Por seguridad el código caduca a los 7 días y se anula después de 5 intentos fallidos. Así nadie puede ver los pedidos ni las deudas de otra persona con solo saber su CI o su teléfono.</p>
+</section>

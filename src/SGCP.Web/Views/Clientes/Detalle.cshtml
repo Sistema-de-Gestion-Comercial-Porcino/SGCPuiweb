@@ -19,10 +19,23 @@
 <dd>@(string.IsNullOrEmpty(c.IdentificacionFiscal)?"Sin registrar":c.IdentificacionFiscal)</dd>
 </div>
 <div>
+<dt>Correo</dt>
+<dd>@(string.IsNullOrEmpty(c.Correo)?"Sin registrar":c.Correo)</dd>
+</div>
+<div>
 <dt>Condición habitual</dt>
-<dd>@c.CondicionHabitual.Replace('_',' ')</dd>
+<dd>@(c.CondicionHabitual=="CREDITO_ACORDADO"?"Crédito acordado":"Contado")</dd>
+</div>
+<div>
+<dt>Cliente desde</dt>
+<dd>@Hora.Local(c.FechaAlta).ToString("dd/MM/yyyy")</dd>
 </div>
 </dl>@if(!string.IsNullOrWhiteSpace(c.Observaciones)){<p>@c.Observaciones</p>}</section>
+<section class="card">
+<div class="section-heading"><h2>Portal del cliente</h2>@if(c.CuentaPortal is null&&c.Activo&&User.HasClaim("permiso","clientes.administrar")){<form method="post" asp-action="InvitarPortal" asp-route-id="@c.Id"><button class="button small" type="submit">Invitar al portal</button></form>}</div>
+@if(c.CuentaPortal is string cuenta){<p>Tiene cuenta en el portal con el usuario <b>@cuenta</b>: ve sus pedidos, su saldo y sus notas de venta desde su celular.</p>}
+else{<p class="muted">Todavía no tiene cuenta. Con «Invitar al portal» se genera un código de un solo uso (vale 7 días) para enviárselo por WhatsApp; el cliente entra a <b>¿Ya compras con nosotros? Activa tu cuenta</b>, escribe su teléfono y el código, y elige su usuario y contraseña.</p>}
+</section>
 <section class="card">
 <h2>Pedidos recientes</h2>@if(Model.Pedidos.Count==0){<p class="muted">No hay pedidos para mostrar.</p>}else{<div class="table-wrap">
 <table>

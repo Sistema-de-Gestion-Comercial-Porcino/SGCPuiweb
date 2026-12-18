@@ -28,10 +28,12 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
         if (m.Modalidad == "CREDITO_ACORDADO" && m.GarantiaImporte is > 0 && string.IsNullOrWhiteSpace(m.GarantiaDescripcion))
             ModelState.AddModelError(nameof(m.GarantiaDescripcion), "Describe la garantía: banco y número del cheque, bien prendado, etc.");
         VentaRapidaRealizadaDto? r = null;
-        if (ModelState.IsValid && await Intentar(async () => r = await api.Post<VentaRapidaRealizadaDto>("ventas-rapidas", m.Peticion())))
+        if (ModelState.IsValid && await Intentar(async () => r = await api.Post<VentaRapidaRealizadaDto>("ventas-rapidas", m.Peticion(User.HasClaim("permiso", "pagos.administrar")))))
         {
             Correcto(Mensaje(r!));
-            return RedirectToAction("Detalle", "Pedidos", new { id = r!.PedidoId });
+            // Venta de mostrador: se abre la nota de venta para imprimirla y que el cliente firme.
+            return r!.NotaVentaId is Guid nota ? RedirectToAction("Detalle", "NotasVenta", new { id = nota })
+                : RedirectToAction("Detalle", "Pedidos", new { id = r.PedidoId });
         }
         return View(await Completar(m));
     }
@@ -40,10 +42,12 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
     {
         var partes = new List<string> { $"Venta {r.Pedido} registrada por Bs {r.Total:N2}" };
         if (r.DescuentoFidelidad > 0)
-            partes.Add($"con {r.DescuentoFidelidad:0.##} % de descuento por fidelidad");
+            partes.Add($"con {r.DescuentoFidelidad:0.##} % de descuento de casero");
         if (r.Pagado > 0)
             partes.Add($"pagó Bs {r.Pagado:N2}");
         partes.Add(r.Modalidad == "CREDITO_ACORDADO" ? $"crédito por Bs {r.Saldo:N2}" : r.Saldo > 0 ? $"saldo al contado Bs {r.Saldo:N2}" : "sin saldo");
+        if (r.NotaVenta is not null)
+            return string.Join(" · ", partes) + $". El cliente se llevó el producto: nota de venta {r.NotaVenta} emitida.";
         var faltan = r.Lineas.Where(x => x.Falta > 0).Select(x => $"{x.Producto} {TextosSprint6.Cantidad(x.Falta)} {x.Unidad}").ToList();
         return string.Join(" · ", partes) + ". " + (faltan.Count == 0
             ? "Todo quedó reservado en cámara."
