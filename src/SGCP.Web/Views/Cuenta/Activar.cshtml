@@ -1,0 +1,21 @@
+@model ActivarCuentaViewModel
+@{ViewData["Title"]="Activa tu cuenta";}<span class="eyebrow">PORTAL DEL COMPRADOR</span>
+<h1>¿Ya eres cliente? Termina tu registro</h1>
+<p class="muted">Escribe el teléfono que diste en la chanchería y el código que te enviamos por WhatsApp. Después eliges tu usuario y contraseña, y verás tus pedidos, tu saldo y tus notas de venta.</p>
+<form method="post">
+<div asp-validation-summary="All" class="validation"></div>
+<div class="form-grid">
+<div class="field"><label asp-for="Telefono">Teléfono</label><input asp-for="Telefono" type="tel" autocomplete="tel" required/></div>
+<div class="field"><label asp-for="Codigo">Código</label><input asp-for="Codigo" autocomplete="one-time-code" placeholder="XXXX-XXXX" maxlength="20" required style="text-transform:uppercase"/></div>
+</div>
+<div class="form-grid">
+<div class="field"><label asp-for="Login">Usuario</label><input asp-for="Login" autocomplete="username" required/></div>
+<div class="field"><label asp-for="Correo">Correo electrónico</label><input asp-for="Correo" type="email" autocomplete="email" required/></div>
+</div>
+<div class="form-grid">
+<div class="field"><label asp-for="Clave">Contraseña</label><input asp-for="Clave" type="password" minlength="10" autocomplete="new-password" required/></div>
+<div class="field"><label asp-for="Confirmacion">Repite la contraseña</label><input asp-for="Confirmacion" type="password" minlength="10" autocomplete="new-password" required/></div>
+</div>
+<p class="hint">El código vale 7 días y sirve una sola vez. Si no lo tienes o venció, pide otro en la chanchería.</p><button class="button full">Activar mi cuenta</button>
+</form>
+<p class="auth-note"><a asp-action="IniciarSesion">Ya tengo una cuenta</a> · <a asp-action="Registro">Soy nuevo</a></p>

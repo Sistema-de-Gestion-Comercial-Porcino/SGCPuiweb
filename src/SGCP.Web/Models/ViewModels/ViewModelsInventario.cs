@@ -29,7 +29,8 @@ public class PedidoPorPreparar
         return pedidos.Select(p => new PedidoPorPreparar
         {
             Pedido = p,
-            Detalles = p.Detalles.Select(d => new DetallePorPreparar
+            // Sprint 6: una línea quitada del pedido (CANCELADO) no se prepara ni se reserva.
+            Detalles = p.Detalles.Where(d => d.Estado != "CANCELADO").Select(d => new DetallePorPreparar
             {
                 Detalle = d,
                 Reservas = porDetalle.TryGetValue(d.Id, out var r) ? r : []

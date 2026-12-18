@@ -150,16 +150,109 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
     [HttpPost, Authorize(Policy = "pedidos.administrar")]
     public async Task<IActionResult> Confirmar(ConfirmarPedidoViewModel m)
     {
-        Guid id = Guid.Empty;
+        PedidoConfirmadoDto? r = null;
         if (ModelState.IsValid
-        && await Intentar(async () => id = (await api.Post<CreadoDto>("pedidos", new
+        && await Intentar(async () => r = await api.Post<PedidoConfirmadoDto>("pedidos", new
         {
             m.CotizacionId,
             FechaComprometida = Hora.Utc(m.FechaComprometida),
             m.CondicionPago
-        })).Id))
-        { Correcto("Pedido confirmado. Precio y costo históricos conservados."); return RedirectToAction(nameof(Detalle), new { id }); }
+        })))
+        { Correcto(MensajeConfirmado(r!)); return RedirectToAction(nameof(Detalle), new { id = r!.Id }); }
         return View(m);
+    }
+
+    /// <summary>Sprint 6: el pedido se reserva solo al confirmar; el mensaje dice qué quedó en cámara y qué falta producir.</summary>
+    public static string MensajeConfirmado(PedidoConfirmadoDto r)
+    {
+        var faltan = r.Lineas.Where(x => x.Falta > 0).Select(x => $"{x.Producto} {TextosSprint6.Cantidad(x.Falta)} {x.Unidad}").ToList();
+        var texto = $"Pedido {r.Codigo} confirmado y reservado automáticamente. ";
+        texto += faltan.Count == 0 ? "Todo quedó reservado en cámara." : "Queda por producir: " + string.Join(", ", faltan) + "; se reserva solo cuando entre a la cámara.";
+        if (r.DescuentoFidelidad > 0)
+            texto += $" Cliente fidelizado: {r.DescuentoFidelidad:0.##} % de descuento.";
+        return texto;
+    }
+
+    // ---------- Sprint 6 · Ajuste del pedido confirmado ----------
+
+    [Authorize(Policy = "pedidos.administrar")]
+    public async Task<IActionResult> Ajustar(Guid id)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + id);
+        if (p.EstadoComercial != "CONFIRMADO" || p.EntregaId is not null)
+        {
+            TempData["Error"] = "Solo se ajusta un pedido confirmado que todavía no se preparó para entregar.";
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+        return View(Armar(p, new AjustePedidoViewModel()));
+    }
+
+    [HttpPost, Authorize(Policy = "pedidos.administrar")]
+    public async Task<IActionResult> Ajustar(AjustePedidoViewModel m)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + m.PedidoId);
+        var cambios = m.Lineas.Where(x => p.Detalles.Any(d => d.Id == x.DetallePedidoId && d.Estado != "CANCELADO" && d.CantidadConfirmada != x.Cantidad)).ToList();
+        if (cambios.Count == 0)
+            ModelState.AddModelError(nameof(m.Lineas), "Cambia al menos una cantidad; 0 quita el producto del pedido.");
+        AjusteRealizadoDto? r = null;
+        if (ModelState.IsValid && await Intentar(async () => r = await api.Post<AjusteRealizadoDto>($"pedidos/{m.PedidoId}/ajustar", new
+        {
+            Motivo = m.Motivo.Trim(),
+            Lineas = cambios.Select(x => new { x.DetallePedidoId, x.Cantidad }).ToList()
+        })))
+        {
+            Correcto($"Pedido ajustado: {r!.LineasAjustadas} línea(s); productos por Bs {r.TotalProductos:N2}. Se liberó y volvió a reservar lo necesario.");
+            return RedirectToAction(nameof(Detalle), new { id = m.PedidoId });
+        }
+        return View(Armar(p, m));
+    }
+
+    [Authorize(Policy = "pedidos.administrar")]
+    public async Task<IActionResult> EntregarLoReservado(Guid id)
+    {
+        var p = await api.Get<PedidoDto>("pedidos/" + id);
+        var lineas = p.Detalles.Where(x => x.Estado != "CANCELADO" && x.Falta > 0)
+            .Select(x => x.Reservado == 0 ? $"{x.Producto}: sale del pedido" : $"{x.Producto}: de {TextosSprint6.Cantidad(x.CantidadConfirmada)} a {TextosSprint6.Cantidad(x.Reservado)} {x.Unidad}").ToList();
+        return View("Confirmacion", new ConfirmacionViewModel
+        {
+            Id = id,
+            Accion = nameof(EntregarLoReservado),
+            Titulo = "Entregar solo lo reservado · " + p.Codigo,
+            Mensaje = (lineas.Count == 0 ? "Todo el pedido ya está reservado." : string.Join("; ", lineas) + ".") +
+                " El cargo baja a lo que se entrega y el pedido queda listo para preparar sin esperar la producción. Hazlo solo con el acuerdo del cliente.",
+            MotivoRequerido = true,
+            Volver = "/Pedidos/Detalle/" + id
+        });
+    }
+
+    [HttpPost, Authorize(Policy = "pedidos.administrar")]
+    public async Task<IActionResult> EntregarLoReservado(ConfirmacionViewModel m)
+    {
+        if (string.IsNullOrWhiteSpace(m.Motivo))
+            ModelState.AddModelError(nameof(m.Motivo), "Escribe el acuerdo con el cliente.");
+        AjusteRealizadoDto? r = null;
+        if (!ModelState.IsValid || !await Intentar(async () => r = await api.Post<AjusteRealizadoDto>($"pedidos/{m.Id}/entregar-lo-reservado", new { Motivo = m.Motivo.Trim() })))
+            return View("Confirmacion", m);
+        Correcto($"Listo: el pedido se entrega con lo reservado (productos por Bs {r!.TotalProductos:N2}). Ya se puede preparar la entrega.");
+        return RedirectToAction(nameof(Detalle), new { id = m.Id });
+    }
+
+    private static AjustePedidoViewModel Armar(PedidoDto p, AjustePedidoViewModel m)
+    {
+        var enviadas = m.Lineas.ToDictionary(x => x.DetallePedidoId, x => x.Cantidad);
+        m.PedidoId = p.Id;
+        m.Codigo = p.Codigo;
+        m.Cliente = p.Cliente;
+        m.Lineas = p.Detalles.Where(x => x.Estado != "CANCELADO").Select(x => new AjusteLineaViewModel
+        {
+            DetallePedidoId = x.Id,
+            Producto = x.Producto,
+            Unidad = x.Unidad,
+            Actual = x.CantidadConfirmada,
+            Reservado = x.Reservado,
+            Cantidad = enviadas.TryGetValue(x.Id, out var c) ? c : x.CantidadConfirmada
+        }).ToList();
+        return m;
     }
     /// <summary>
     /// RF-20 · corrección de un cargo de servicio mal registrado. El cargo no se borra: queda en la tabla como anulado,
@@ -168,7 +261,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
     [Authorize(Policy = "cargos.administrar")]
     public async Task<IActionResult> AnularCargo(Guid id, Guid pedidoId)
     {
-        var cargo = (await api.Todos<CargoDto>($"cargos?pedidoId={pedidoId}")).FirstOrDefault(x => x.Id == id);
+        var cargo = await api.Uno<CargoDto>($"cargos?pedidoId={pedidoId}", id);
         if (cargo is null)
             return NotFound();
         if (cargo.Tipo != "SERVICIO" || cargo.Anulado)
@@ -247,7 +340,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarCargo(Guid id, Guid pedidoId)
     {
-        var c = (await api.Todos<CargoDto>($"cargos?pedidoId={pedidoId}")).FirstOrDefault(x => x.Id == id);
+        var c = await api.Uno<CargoDto>($"cargos?pedidoId={pedidoId}", id);
         if (c is null)
             return NotFound();
         var m = ConfirmacionViewModel.ParaEliminar(id, $"el cargo «{c.Concepto}»", "/Pedidos/Detalle/" + pedidoId,

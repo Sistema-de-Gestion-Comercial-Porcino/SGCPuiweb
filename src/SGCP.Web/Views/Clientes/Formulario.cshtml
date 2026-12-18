@@ -1,8 +1,8 @@
 @model ClienteFormViewModel
-@{ViewData["Title"]="Ficha comercial";}<div class="page-head">
+@{ViewData["Title"]="Ficha comercial";var tipos=ViewData["Tipos"] as List<string> ?? [];}<div class="page-head">
 <div><span class="eyebrow">CLIENTES</span>
 <h1>Ficha comercial</h1>
-<p>Un cliente atendido en el local no necesita una cuenta de usuario.</p>
+<p>Solo el <b>nombre</b>, el <b>tipo</b> y el <b>teléfono</b> son obligatorios; lo demás se completa cuando haga falta. Un cliente atendido en el local no necesita cuenta: si quiere ver sus pedidos desde su celular, después lo invitas al portal desde su ficha.</p>
 </div>
 </div>
 <section class="card form-card">
@@ -12,18 +12,25 @@
 <div class="form-grid">
 <div class="field"><label asp-for="Nombre">Nombre o razón comercial</label><input asp-for="Nombre" type="text" required/><span asp-validation-for="Nombre" class="validation"></span>
 </div>
-<div class="field"><label asp-for="Tipo">Tipo de cliente</label><select asp-for="Tipo"><option value="Consumidor final">Consumidor final</option><option value="Restaurante">Restaurante</option><option value="Chicharronería">Chicharronería</option><option value="Carnicería">Carnicería</option><option value="Revendedor">Revendedor</option><option value="Pensión">Pensión</option></select>
+<div class="field"><label asp-for="Tipo">Tipo de cliente</label><select asp-for="Tipo" required>@foreach(var t in tipos){<option value="@t">@t</option>}</select>
+<small class="hint">Sirve para saber qué tipo de cliente nos compra más.@if(User.HasClaim("permiso","clientes.administrar")){<text> </text><a class="text-link" href="/TiposCliente" target="_blank">Administrar tipos</a>}</small>
 </div>
 <div class="field"><label asp-for="Telefono">Teléfono</label><input asp-for="Telefono" type="tel" required/><span asp-validation-for="Telefono" class="validation"></span>
+<small class="hint">Para avisos por WhatsApp y para activar su cuenta del portal.</small>
 </div>
-<div class="field"><label asp-for="TipoDocumento">Tipo de documento</label><select asp-for="TipoDocumento"><option value="SIN_ESPECIFICAR">Sin especificar</option><option value="CI">CI</option><option value="NIT">NIT</option><option value="OTRO">Otro</option></select></div>
-<div class="field"><label asp-for="IdentificacionFiscal">Número de documento (CI/NIT)</label><input asp-for="IdentificacionFiscal" type="text" maxlength="40" /><span asp-validation-for="IdentificacionFiscal" class="validation"></span>
+<div class="field"><label asp-for="Correo">Correo electrónico <span class="muted">(opcional)</span></label><input asp-for="Correo" type="email" maxlength="180" autocomplete="off"/><span asp-validation-for="Correo" class="validation"></span>
 </div>
-<div class="field"><label asp-for="Direccion">Dirección</label><input asp-for="Direccion" type="text" /><span asp-validation-for="Direccion" class="validation"></span>
+<div class="field"><label asp-for="TipoDocumento">Tipo de documento <span class="muted">(opcional)</span></label><select asp-for="TipoDocumento"><option value="SIN_ESPECIFICAR">Sin especificar</option><option value="CI">CI</option><option value="NIT">NIT</option><option value="OTRO">Otro</option></select></div>
+<div class="field"><label asp-for="IdentificacionFiscal">Número de documento (CI/NIT) <span class="muted">(opcional)</span></label><input asp-for="IdentificacionFiscal" type="text" maxlength="40" /><span asp-validation-for="IdentificacionFiscal" class="validation"></span>
+<small class="hint">Sale en la nota de venta; sin él, la nota dice «S/N».</small>
+</div>
+<div class="field"><label asp-for="Direccion">Dirección <span class="muted">(opcional)</span></label><input asp-for="Direccion" type="text" /><span asp-validation-for="Direccion" class="validation"></span>
+<small class="hint">Sale en la nota de venta. La dirección de cada entrega se anota en el pedido.</small>
 </div>
 <div class="field"><label asp-for="CondicionHabitual">Condición habitual</label><select asp-for="CondicionHabitual"><option value="CONTADO">Contado</option><option value="CREDITO_ACORDADO">Crédito acordado</option></select>
+<small class="hint">En la venta rápida se elige sola. El crédito igual pide fecha de pago y garantía en cada venta.</small>
 </div>
-<div class="field wide"><label asp-for="Observaciones">Observaciones</label><textarea asp-for="Observaciones" rows="3" maxlength="500"></textarea></div>
+<div class="field wide"><label asp-for="Observaciones">Observaciones <span class="muted">(opcional)</span></label><textarea asp-for="Observaciones" rows="3" maxlength="500" placeholder="Ej.: prefiere cortes sin grasa, recoge los sábados…"></textarea></div>
 </div>
 <div class="form-actions"><a class="button secondary" href="/Clientes">Cancelar</a><button class="button" type="submit">Guardar cambios</button>
 </div>

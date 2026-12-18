@@ -34,7 +34,9 @@
                 (Controlador:"Productos", Nombre:"Productos", Permiso:"catalogo.consultar", Icono:"box"),
                 (Controlador:"Precios", Nombre:"Gestión de costos", Permiso:"costos.consultar", Icono:"coins"),
                 (Controlador:"Cotizaciones", Nombre:"Cotizaciones", Permiso:"cotizaciones.consultar", Icono:"document"),
-                (Controlador:"Pedidos", Nombre:"Pedidos", Permiso:"pedidos.consultar", Icono:"cart")
+                (Controlador:"Pedidos", Nombre:"Pedidos", Permiso:"pedidos.consultar", Icono:"cart"),
+                (Controlador:"VentasRapidas", Nombre:"Venta rápida", Permiso:"pedidos.administrar", Icono:"cart"),
+                (Controlador:"Fidelidad", Nombre:"Clientes fidelizados", Permiso:"clientes.consultar", Icono:"client")
             })
             {
                 if (User.HasClaim("permiso", item.Permiso))
@@ -50,6 +52,7 @@
                 {
                     ("/Sanidad", "Sanidad", User.HasClaim("permiso", "produccion.consultar"), "Sanidad", "shield"),
                     ("/Produccion", "Producción", User.HasClaim("permiso", "produccion.consultar"), "Produccion", "factory"),
+                    ("/PorProducir", "Por producir", User.HasClaim("permiso", "produccion.consultar"), "PorProducir", "layers"),
                     ("/Incidencias", "Incidencias", User.HasClaim("permiso", "inventario.consultar"), "Incidencias", "alert")
                 }.Where(x => x.Ver).ToList();
                 var inventario = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
@@ -79,7 +82,8 @@
                 {
                     ("/Cobranza", "Saldos y pagos", User.HasClaim("permiso", "saldos.consultar"), "Cobranza", "wallet"),
                     ("/NotasVenta", "Notas de venta", User.HasClaim("permiso", "saldos.consultar"), "NotasVenta", "document"),
-                    ("/Seguimientos", "Seguimiento", User.HasClaim("permiso", "saldos.consultar"), "Seguimientos", "wallet")
+                    ("/Seguimientos", "Seguimiento", User.HasClaim("permiso", "saldos.consultar"), "Seguimientos", "wallet"),
+                    ("/Recordatorios", "Recordatorios de cobro", User.HasClaim("permiso", "saldos.consultar"), "Recordatorios", "alert")
                 }.Where(x => x.Ver).ToList();
                 var reparto = new List<(string Ruta, string Nombre, bool Ver, string Controlador, string Icono)>
                 {

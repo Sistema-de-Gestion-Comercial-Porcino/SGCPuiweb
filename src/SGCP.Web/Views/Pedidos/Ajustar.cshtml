@@ -1,0 +1,27 @@
+@model AjustePedidoViewModel
+@{ViewData["Title"]="Ajustar pedido";var inv=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-head">
+<div><span class="eyebrow">PEDIDO · AJUSTE ACORDADO</span>
+<h1>Ajustar @Model.Codigo</h1>
+<p>@Model.Cliente. Baja la cantidad de una línea o ponla en 0 para quitarla. Solo se reduce (para agregar, cotiza de nuevo) y solo antes de preparar la entrega. El cargo pasa a lo que se entrega y no baja de lo ya pagado.</p>
+</div><a class="button secondary" href="/Pedidos/Detalle/@Model.PedidoId">Volver al pedido</a>
+</div>
+<section class="card form-card">
+<form method="post">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<input asp-for="PedidoId" type="hidden"/>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Producto</th><th>Ahora</th><th>Reservado</th><th>Nueva cantidad</th></tr></thead>
+<tbody>@for(var i=0;i<Model.Lineas.Count;i++){var l=Model.Lineas[i];<tr>
+<td class="strong">@l.Producto<input type="hidden" name="Lineas[@i].DetallePedidoId" value="@l.DetallePedidoId"/></td>
+<td>@TextosSprint6.Cantidad(l.Actual) @l.Unidad</td>
+<td>@TextosSprint6.Cantidad(l.Reservado) @l.Unidad</td>
+<td><input name="Lineas[@i].Cantidad" type="number" min="0" step="0.001" max="@l.Actual.ToString(inv)" value="@l.Cantidad.ToString(inv)" aria-label="Nueva cantidad de @l.Producto"/> @l.Unidad</td>
+</tr>}</tbody>
+</table>
+</div>
+<div class="field"><label asp-for="Motivo">Acuerdo con el cliente</label><textarea asp-for="Motivo" rows="2" maxlength="500" required placeholder="Ej.: lleva solo lo que hay en cámara"></textarea><span asp-validation-for="Motivo" class="validation"></span></div>
+<div class="form-actions"><a class="button secondary" href="/Pedidos/Detalle/@Model.PedidoId">Volver sin cambios</a><button class="button" type="submit">Ajustar pedido</button></div>
+</form>
+</section>

@@ -109,7 +109,7 @@ public class SanidadController(SanidadApi api) : GestionControllerBase
 
     // La API no expone GET animales/{id}; se busca en el listado completo.
     private async Task<AnimalDto?> Buscar(Guid id) =>
-        (await api.Todos<AnimalDto>("animales")).FirstOrDefault(x => x.Id == id);
+        await api.Uno<AnimalDto>("animales", id);
 
     /// <summary>Confirmación de la eliminación (solo con registros.eliminar).</summary>
     [HttpGet, Authorize(Policy = "registros.eliminar")]

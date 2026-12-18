@@ -114,12 +114,38 @@ public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
     /// </summary>
     public Task<EliminacionDto> Eliminar(string ruta, string motivo) =>
         Pedir<EliminacionDto>(HttpMethod.Delete, ruta + (ruta.Contains('?') ? "&" : "?") + "motivo=" + Uri.EscapeDataString(motivo.Trim()));
+    /// <summary>Todas las páginas de una lista. Rendimiento (Sprint 6): la primera dice cuántas hay y el resto se pide a la vez,
+    /// no una tras otra. Para buscar un registro usa <see cref="Uno{T}"/>; para unos pocos, el filtro <c>ids</c>.</summary>
     public async Task<List<T>> Todos<T>(string ruta)
     {
+        string Pagina(int n) => ruta + (ruta.Contains('?') ? "&" : "?") + "tamanoPagina=100&pagina=" + n;
+        var primera = await Get<Pagina<T>>(Pagina(1));
+        List<T> datos = [.. primera.Elementos];
+        if (primera.TotalPaginas > 1)
+        {
+            var resto = new List<Task<Pagina<T>>>();
+            for (var n = 2; n <= primera.TotalPaginas; n++)
+            {
+                resto.Add(Get<Pagina<T>>(Pagina(n)));
+                if (resto.Count == 4) { foreach (var p in await Task.WhenAll(resto)) datos.AddRange(p.Elementos); resto.Clear(); }
+            }
+            foreach (var p in await Task.WhenAll(resto)) datos.AddRange(p.Elementos);
+        }
+        return datos;
+    }
+
+    /// <summary>Un registro por su id usando el filtro <c>?id=</c> de la lista (la API no tiene GET por id para todo).
+    /// Antes se traía la lista completa para buscarlo.</summary>
+    public async Task<T?> Uno<T>(string ruta, Guid id) where T : class =>
+        (await Get<Pagina<T>>(ruta + (ruta.Contains('?') ? "&" : "?") + "id=" + id + "&tamanoPagina=10")).Elementos.FirstOrDefault();
+
+    /// <summary>Solo los registros con esos ids (filtro <c>?ids=</c>), en tandas de 100.</summary>
+    public async Task<List<T>> Varios<T>(string ruta, IEnumerable<Guid> ids)
+    {
+        var lista = ids.Distinct().ToList();
         List<T> datos = [];
-        var pagina = 1;
-        while (true)
-        { var r = await Get<Pagina<T>>(ruta + (ruta.Contains('?') ? "&" : "?") + "tamanoPagina=100&pagina=" + pagina); datos.AddRange(r.Elementos); if (pagina++ >= r.TotalPaginas) break; }
+        foreach (var tanda in lista.Chunk(100))
+            datos.AddRange((await Get<Pagina<T>>(ruta + (ruta.Contains('?') ? "&" : "?") + "ids=" + string.Join(",", tanda) + "&tamanoPagina=100")).Elementos);
         return datos;
     }
 }

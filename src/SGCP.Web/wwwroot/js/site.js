@@ -274,3 +274,36 @@ document.addEventListener('change', evento => {
   }
   if (primero) { primero.focus(); primero.scrollIntoView({ block: 'center', behavior: 'auto' }); }
 })();
+
+// Sprint 6 · «Cobrar todo» llena el importe recibido con lo que se debe.
+document.querySelectorAll('[data-cobrar-todo]').forEach(boton => boton.addEventListener('click', () => {
+  const campo = boton.closest('.field')?.querySelector('input[type="number"]');
+  if (campo) { campo.value = boton.dataset.cobrarTodo; campo.focus(); }
+}));
+
+// Sprint 6 · Venta rápida: la modalidad sigue la condición habitual del cliente; los campos se muestran según lo elegido.
+(() => {
+  const form = document.getElementById('venta-rapida');
+  if (!form) return;
+  const cliente = form.querySelector('[name=ClienteId]');
+  const modalidad = form.querySelector('[name=Modalidad]');
+  const pagaTodo = form.querySelector('[data-paga-todo]');
+  const mostrar = (selector, visible) => form.querySelectorAll(selector).forEach(el => { el.hidden = !visible; });
+  const actualizar = () => {
+    const lleva = form.querySelector('[name=SeLlevaAhora]:checked')?.value === 'true';
+    const contado = modalidad.value === 'CONTADO';
+    mostrar('[data-solo-despues]', !lleva);
+    mostrar('[data-solo-contado]', contado);
+    mostrar('[data-importe-parcial]', !(contado && pagaTodo?.checked));
+    mostrar('#credito', !contado);
+  };
+  cliente?.addEventListener('change', () => {
+    const condicion = cliente.selectedOptions[0]?.dataset.condicion;
+    if (condicion && [...modalidad.options].some(o => o.value === condicion)) modalidad.value = condicion;
+    actualizar();
+  });
+  form.querySelectorAll('[data-lleva]').forEach(r => r.addEventListener('change', actualizar));
+  modalidad.addEventListener('change', actualizar);
+  pagaTodo?.addEventListener('change', actualizar);
+  actualizar();
+})();

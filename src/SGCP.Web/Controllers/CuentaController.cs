@@ -50,6 +50,21 @@ public class CuentaController(AutenticacionApi api) : GestionControllerBase
             return View(m);
         return View("RegistroListo");
     }
+    /// <summary>Un cliente que la chanchería ya registró termina su registro con su teléfono y el código que recibió.</summary>
+    [HttpGet] public IActionResult Activar(string? codigo) => View(new ActivarCuentaViewModel { Codigo = codigo ?? "" });
+    [HttpPost]
+    public async Task<IActionResult> Activar(ActivarCuentaViewModel m)
+    {
+        if (!ModelState.IsValid)
+            return View(m);
+        if (!await Intentar(async () => await api.Post<object>("auth/activar-cliente", new { m.Telefono, m.Codigo, m.Login, m.Correo, m.Clave })))
+        {
+            m.Clave = m.Confirmacion = "";
+            ModelState.Remove(nameof(m.Clave)); ModelState.Remove(nameof(m.Confirmacion));
+            return View(m);
+        }
+        return View("RegistroListo");
+    }
     [HttpGet] public IActionResult Recuperar() => View(new RecuperarViewModel());
     [HttpPost] public async Task<IActionResult> Recuperar(RecuperarViewModel m) { if (!ModelState.IsValid) return View(m); if (!await Intentar(async () => await api.Post<object>("auth/recuperar", new { m.Correo }))) return View(m); Correcto("Si tu cuenta está habilitada, recibirás un enlace válido durante 30 minutos."); return RedirectToAction(nameof(Recuperar)); }
     [HttpGet] public IActionResult Restablecer(string token) => View(new RestablecerViewModel { Token = token });

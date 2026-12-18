@@ -67,6 +67,10 @@ public class ClienteDto
     public string CondicionHabitual { get; set; } = "CONTADO";
     public bool Activo { get; set; }
     public string Observaciones { get; set; } = "";
+    public string Correo { get; set; } = "";
+    /// <summary>Usuario del portal del cliente; vacío si todavía no activó su cuenta.</summary>
+    public string? CuentaPortal { get; set; }
+    public DateTime FechaAlta { get; set; }
 }
 public class ClasificacionDto
 {
@@ -139,6 +143,12 @@ public class CotizacionDto
 }
 public class DetallePedidoDto
 {
+    // Sprint 6: identificadores de la línea y cuánto está reservado y cuánto falta producir.
+    public Guid Id { get; set; }
+    public Guid ProductoId { get; set; }
+    public decimal CantidadAcordada { get; set; }
+    public decimal Reservado { get; set; }
+    public decimal Falta { get; set; }
     public string Producto { get; set; } = "";
     public decimal CantidadConfirmada { get; set; }
     public string Unidad { get; set; } = "";
@@ -164,6 +174,8 @@ public class PedidoDto
     public decimal? CostoEstimadoConfirmado { get; set; }
     public decimal? MargenEstimadoConfirmado { get; set; }
     public decimal Total { get; set; }
+    /// <summary>Sprint 6: porcentaje del descuento por fidelidad aplicado al confirmar (0 = sin descuento).</summary>
+    public decimal DescuentoFidelidad { get; set; }
     public List<DetallePedidoDto> Detalles { get; set; } = []
     ;
     // H-05 / H-04 (API v5.1.22): estado de la entrega del pedido y su resolución comercial. Null con la API anterior.

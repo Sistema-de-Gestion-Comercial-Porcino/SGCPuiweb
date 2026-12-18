@@ -16,20 +16,25 @@
 <th>Cantidad</th>
 <th>Precio acordado</th>
 <th>Importe</th>
+<th>En cámara</th>
 <th>Preparación</th>
 </tr>
 </thead>
-<tbody>@foreach(var x in p.Detalles){<tr>
-<td class="strong">@x.Producto</td>
-<td>@x.CantidadConfirmada.ToString("0.###") @x.Unidad</td>
+<tbody>@foreach(var x in p.Detalles){var quitada=x.Estado=="CANCELADO";<tr class="@(quitada?"muted":"")">
+<td class="strong">@if(quitada){<s>@x.Producto</s>}else{@x.Producto}</td>
+<td>@x.CantidadConfirmada.ToString("0.###") @x.Unidad@if(x.CantidadAcordada>0&&x.CantidadAcordada!=x.CantidadConfirmada&&!quitada){<small class="muted"> (acordado @x.CantidadAcordada.ToString("0.###"); peso real)</small>}</td>
 <td>Bs @x.PrecioAcordado.ToString("N2")/@x.Unidad</td>
 <td>Bs @x.Subtotal.ToString("N2")</td>
-<td>@x.Estado.Replace('_',' ')</td>
+<td>@if(quitada){<span class="muted">Quitado del pedido</span>}else if(x.Falta>0){<span class="badge danger">Reservado @x.Reservado.ToString("0.###") · falta @x.Falta.ToString("0.###")</span>}else{<span>Reservado @x.Reservado.ToString("0.###") @x.Unidad</span>}</td>
+<td>@(quitada?"Quitado":x.Estado.Replace('_',' '))</td>
 </tr>}</tbody>
 </table>
 </div>
 <div class="total-row"><span>Total de productos</span><strong>Bs @p.Total.ToString("N2")</strong>
 </div>
+@if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}
+@{var falta=p.EstadoComercial=="CONFIRMADO"&&p.Detalles.Any(x=>x.Estado!="CANCELADO"&&x.Falta>0);}
+@if(falta){<div class="notice" role="note"><b>Falta producir:</b> @string.Join(", ",p.Detalles.Where(x=>x.Estado!="CANCELADO"&&x.Falta>0).Select(x=>$"{x.Producto} {x.Falta:0.###} {x.Unidad}")). Se reserva solo cuando entra a la cámara.@if(User.HasClaim("permiso","produccion.consultar")){<text> </text><a href="/PorProducir">Ver «Por producir»</a>}</div>}
 <dl class="facts">
 <div>
 <dt>Fecha comprometida</dt>
@@ -56,19 +61,24 @@
 </div>}
 @if(p.EstadoComercial=="CANCELADO"){<div class="notice"><b>Motivo de cancelación:</b> @p.MotivoCancelacion</div>}
 @if(p.EstadoComercial=="CONFIRMADO"&&(User.HasClaim("permiso","pagos.administrar")||User.HasClaim("permiso","entregas.atender"))){<div class="actions wrap">
-@if(User.HasClaim("permiso","pagos.administrar")){<a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Cobranza/Senas?pedidoId=@p.Id">Señas</a><a class="button secondary" href="/Cobranza?clienteId=@p.ClienteId">Saldo del cliente</a>}
+@if(User.HasClaim("permiso","pagos.administrar")){<a class="button" href="/Cobranza/Pago?clienteId=@p.ClienteId&amp;pedidoId=@p.Id">Cobrar</a><a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Garantias?pedidoId=@p.Id">Garantías</a><a class="button secondary" href="/Cobranza/Senas?pedidoId=@p.Id">Señas</a><a class="button secondary" href="/Cobranza?clienteId=@p.ClienteId">Saldo del cliente</a>}
 @if(User.HasClaim("permiso","entregas.atender")&&EstadoPedido.PuedePrepararEntrega(p)){<a class="button secondary" href="/Entregas/Preparar?pedidoId=@p.Id">Preparar entrega</a>}
 @if(User.HasClaim("permiso","cargos.administrar")&&EstadoPedido.PuedeResolver(p)){<a class="button" asp-action="Resolver" asp-route-id="@p.Id">Resolver entrega</a>}
-</div><p class="hint">La deuda (cobranza) y la entrega (reparto) avanzan por separado: pagar no marca la entrega y entregar no cobra.</p>}
+</div>}
+@if(p.EstadoComercial=="CONFIRMADO"&&p.EntregaId is null&&User.HasClaim("permiso","pedidos.administrar")){<div class="actions wrap">
+<a class="button secondary" asp-action="Ajustar" asp-route-id="@p.Id">Ajustar pedido</a>
+@if(falta){<a class="button" asp-action="EntregarLoReservado" asp-route-id="@p.Id">Entregar solo lo reservado</a>}
+</div>}
+@if(p.EstadoComercial=="CONFIRMADO"&&(User.HasClaim("permiso","pagos.administrar")||User.HasClaim("permiso","entregas.atender"))){<p class="hint">La deuda (cobranza) y la entrega (reparto) avanzan por separado: pagar no marca la entrega y entregar no cobra.</p>}
 @if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"){<div class="notice" role="note"><b>Emisión fiscal no habilitada.</b> No hay modalidad ni proveedor fiscal confirmados, así que el sistema no emite comprobantes: la operación comercial se registra igual, sin comprobante fiscal, y la venta sigue su curso.
 @if(User.HasClaim("permiso","fiscal.administrar")){if(Model.Fiscal is null){<form method="post" asp-action="RegistroFiscal" asp-route-id="@p.Id" class="row-actions"><button class="button secondary small" type="submit">Registrar operación sin comprobante</button></form>}else{<br/><span>Registrada el @Hora.Mostrar(Model.Fiscal.Fecha) · referencia <b>@Model.Fiscal.ReferenciaUnica</b> · estado @Model.Fiscal.Estado.Replace('_',' '). No es un número fiscal.</span>}}</div>}
 @{var veNota=User.HasClaim("permiso","saldos.consultar")||User.IsInRole("COMPRADOR");}
 @if(veNota&&p.EstadoEntrega=="ENTREGADA"){
 <section class="card no-print">
 <div class="section-heading"><h2>Nota de venta</h2></div>
-@if(ViewBag.NotaVenta is NotaVentaDto nota){<p><b>@nota.Codigo</b> · Bs @nota.Total.ToString("N2")</p><div class="actions"><a class="button secondary" asp-controller="NotasVenta" asp-action="Detalle" asp-route-id="@nota.Id">Ver nota de venta @nota.Codigo</a><a class="button" asp-controller="NotasVenta" asp-action="Pdf" asp-route-id="@nota.Id">Descargar PDF</a></div>}else if(User.HasClaim("permiso","pagos.administrar")){<form method="post" asp-controller="NotasVenta" asp-action="Emitir" asp-route-pedidoId="@p.Id"><button class="button" type="submit">Emitir nota de venta</button></form>}else{<p class="hint">La nota de venta todavía no ha sido emitida.</p>}
+@if(ViewBag.NotaVenta is NotaVentaDto nota){<p><b>@nota.Codigo</b> · Bs @nota.Total.ToString("N2")</p><div class="actions"><a class="button secondary" asp-controller="NotasVenta" asp-action="Detalle" asp-route-id="@nota.Id">Ver nota de venta @nota.Codigo</a><a class="button" asp-controller="NotasVenta" asp-action="Pdf" asp-route-id="@nota.Id">Descargar PDF</a></div>}else if(User.HasClaim("permiso","pagos.administrar")){<p class="hint">La nota se emite sola al entregar. Si se anuló, emite una nueva:</p><form method="post" asp-controller="NotasVenta" asp-action="Emitir" asp-route-pedidoId="@p.Id"><button class="button" type="submit">Emitir nota de venta</button></form>}else{<p class="hint">La nota de venta todavía no ha sido emitida.</p>}
 </section>
-}else if(veNota){<p class="hint">La nota de venta se emite al entregar el pedido.</p>}
+}else if(veNota){<p class="hint">La nota de venta se emite sola al entregar el pedido.</p>}
 <div class="actions wrap">@if(EstadoPedido.PuedeCancelar(p)&&User.HasClaim("permiso","pedidos.administrar")){<a class="button secondary danger-text" asp-action="Cancelar" asp-route-id="@p.Id">Cancelar pedido</a>}@if(p.EstadoComercial=="CONFIRMADO"&&User.HasClaim("permiso","inventario.administrar")&&User.HasClaim("permiso","operacion.consultar")){<a class="button secondary" href="/Almacen/Pedidos?soloPendientes=false#pedido-@p.Id">Revisar reservas</a>}@if(User.HasClaim("permiso","entregas.administrar")){<a class="button secondary" href="/Entregas">Ver despacho</a>}@if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"&&User.HasClaim("permiso","saldos.consultar")){<a class="button secondary" href="/Constancias/Pedido/@p.Id">Constancia de entrega (PDF)</a>}
 </div>
 <p class="hint">Las reservas de este pedido se revisan en Almacén · Pedidos por preparar. La preparación se sigue desde Entregas.</p>
@@ -85,6 +95,6 @@
 @if(servicios.Count==0){<p class="muted">Este pedido no tiene servicios de faeneo o corte acordados y prestados.</p>}else{<div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Acuerdo</th><th>Prestado</th><th>Importe</th><th>Estado</th><th></th></tr></thead>
 <tbody>@foreach(var c in servicios){<tr class="@(c.Anulado?"muted":"")"><td>@c.Concepto</td><td>@c.AcuerdoServicio</td><td>@(c.PrestadoEn is null?"—":Hora.Mostrar(c.PrestadoEn.Value))</td><td>@if(c.Anulado){<s>Bs @c.Importe.ToString("N2")</s>}else{<span>Bs @c.Importe.ToString("N2")</span>}</td><td>@if(c.Anulado){<span class="badge danger">Anulado</span><small>@c.MotivoAnulacion</small>}else{<span>Vigente</span>}</td><td>@if(!c.Anulado){<a class="text-link danger-text" asp-action="AnularCargo" asp-route-id="@c.Id" asp-route-pedidoId="@p.Id">Anular</a>}<partial name="_BotonEliminar" model="@($"/Pedidos/EliminarCargo/{c.Id}?pedidoId={p.Id}")"/></td></tr>}</tbody></table></div>
 <div class="total-row"><span>Subtotal servicios</span><strong>Bs @servicios.Where(x=>!x.Anulado).Sum(x=>x.Importe).ToString("N2")</strong></div>}
-@if(ajustes.Count>0){<h3>Ajustes por resolución comercial</h3><div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Acuerdo</th><th>Importe</th></tr></thead>
+@if(ajustes.Count>0){<h3>Ajustes y descuentos</h3><div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Acuerdo</th><th>Importe</th></tr></thead>
 <tbody>@foreach(var c in ajustes){<tr><td>@c.Concepto</td><td>@c.AcuerdoServicio</td><td>− Bs @((-c.Importe).ToString("N2"))</td></tr>}</tbody></table></div>}
 </section>}

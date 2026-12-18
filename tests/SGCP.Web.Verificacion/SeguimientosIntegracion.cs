@@ -34,7 +34,7 @@ public static class SeguimientosIntegracion
         const string clave = "Cobranza-prueba-2026!";
         foreach (var cuenta in new[] { (loginFinanzas, new[] { "FINANZAS" }), (loginAdmin, new[] { "ADMINISTRADOR", "VENTAS" }) })
             await Api("POST", "usuarios", new { nombre = cuenta.Item1, login = cuenta.Item1, correo = cuenta.Item1 + "@prueba.local", clave, roles = cuenta.Item2.Select(x => roles[x]).ToArray() });
-        var cliente = await Api("POST", "clientes", new { nombre = "Cliente de prueba seguimiento " + sufijo, tipo = "Persona", telefono = "70000000", identificacionFiscal = "CI" + sufijo, condicionHabitual = "CONTADO", direccion = "Prueba aislada", observaciones = "" });
+        var cliente = await Api("POST", "clientes", new { nombre = "Cliente de prueba seguimiento " + sufijo, tipo = "Consumidor final", telefono = "70000000", identificacionFiscal = "CI" + sufijo, condicionHabitual = "CONTADO", direccion = "Prueba aislada", observaciones = "" });
         var clienteId = Id(cliente);
         var producto = (await Api("GET", "productos"))["elementos"]!.AsArray().First()!;
         var productoId = Id(producto);

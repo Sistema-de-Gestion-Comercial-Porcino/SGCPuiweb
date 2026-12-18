@@ -10,8 +10,6 @@ public class LoteExternoFormViewModel : IValidatableObject
 {
     [Required(ErrorMessage = "Selecciona el producto recibido.")]
     public Guid? ProductoId { get; set; }
-    [Required(ErrorMessage = "Escribe el código del lote."), MaxLength(80, ErrorMessage = "El código admite hasta 80 caracteres.")]
-    public string Codigo { get; set; } = "";
     [Required(ErrorMessage = "Escribe la referencia del proveedor (guía, factura o remito)."), MaxLength(180)]
     public string Referencia { get; set; } = "";
     [Required(ErrorMessage = "Indica la procedencia (proveedor y origen)."), MaxLength(500)]

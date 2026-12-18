@@ -198,5 +198,59 @@ var rango = (string)typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMetho
 System.Globalization.CultureInfo.CurrentCulture = culturaPrevia;
 Check(rango == "?desde=2026-12-17&hasta=2026-12-31", "El estado de cuenta envía las fechas a la API como yyyy-MM-dd aunque la cultura sea es-BO");
 Check(typeof(SGCP.Web.Controllers.EstadoCuentaController).GetMethod("Mio") is not null, "Existe «Mi estado de cuenta» para el comprador");
+// Sprint 6 · Observaciones de la defensa
+var pedidoS6 = JsonSerializer.Deserialize<PedidoDto>("""{"id":"da7fc06d-2ef0-4ad3-a520-6a13d6d9b763","codigo":"PED-009","descuentoFidelidad":5,"detalles":[{"id":"3a5d8f5d-3ef1-4cbe-a6be-a6e0d994c2d1","productoId":"098e7092-907e-4956-9d67-6ed5f294e43d","producto":"Pierna","cantidadConfirmada":10,"cantidadAcordada":10,"reservado":4,"falta":6,"unidad":"kg","estado":"PENDIENTE"}]}""", jsonWeb)!;
+Check(pedidoS6.DescuentoFidelidad == 5m && pedidoS6.Detalles[0].Reservado == 4m && pedidoS6.Detalles[0].Falta == 6m && pedidoS6.Detalles[0].Id != Guid.Empty,
+    "JSON del pedido trae lo reservado, lo que falta y el descuento por fidelidad");
+var quitada = new DetalleOperativoDto { Id = Guid.NewGuid(), Producto = "Pierna", CantidadConfirmada = 2m, Unidad = "kg", Estado = "CANCELADO" };
+var colaS6 = PedidoPorPreparar.Armar([new PedidoOperativoDto { Id = Guid.NewGuid(), Codigo = "PED-010", Detalles = [detB, quitada] }],
+    [new() { DetallePedidoId = detB.Id, Cantidad = 2.5m, Estado = "ACTIVA" }]);
+Check(colaS6[0].Detalles.Count == 1 && colaS6[0].Completo, "Una línea quitada del pedido no se prepara ni impide que el pedido esté completo");
+var confirmado = new PedidoConfirmadoDto { Codigo = "PED-011", DescuentoFidelidad = 5m, Lineas = [new() { Producto = "Pierna", Unidad = "kg", Falta = 6m }, new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] };
+var textoConfirmado = SGCP.Web.Controllers.PedidosController.MensajeConfirmado(confirmado);
+Check(textoConfirmado.Contains("Queda por producir: Pierna 6 kg") && !textoConfirmado.Contains("Lomo") && textoConfirmado.Contains("5 % de descuento"),
+    "Al confirmar, el mensaje dice qué falta producir y el descuento por fidelidad");
+var venta = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", PagaTodo = false, SeLlevaAhora = false, GarantiaImporte = 50m, Vencimiento = new DateTime(2026, 12, 20, 10, 0, 0),
+    Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 2m }, new() { ProductoId = Guid.NewGuid() }, new() { Cantidad = 3m }] };
+var cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("lineas").GetArrayLength() == 1 && cuerpo.GetProperty("garantia").ValueKind == JsonValueKind.Null
+    && cuerpo.GetProperty("vencimiento").ValueKind == JsonValueKind.Null && cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null,
+    "Venta rápida al contado: solo las filas completas, sin garantía ni vencimiento ni pago vacío");
+venta.Modalidad = "CREDITO_ACORDADO"; venta.GarantiaDescripcion = "Cheque"; venta.PagoImporte = 20m;
+cuerpo = JsonSerializer.SerializeToElement(venta.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("garantia").GetProperty("importe").GetDecimal() == 50m && cuerpo.GetProperty("vencimiento").GetDateTime() == new DateTime(2026, 12, 20, 14, 0, 0)
+    && cuerpo.GetProperty("pago").GetProperty("medio").GetString() == "Efectivo",
+    "Venta rápida a crédito: garantía, pago inicial y vencimiento de Bolivia convertido a UTC");
+var mostrador = new VentaRapidaViewModel { ClienteId = Guid.NewGuid(), Modalidad = "CONTADO", FechaEntrega = new DateTime(2026, 12, 20, 10, 0, 0),
+    Lineas = [new() { ProductoId = Guid.NewGuid(), Cantidad = 1m }] };
+cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(), jsonWeb);
+Check(cuerpo.GetProperty("seLlevaAhora").GetBoolean() && cuerpo.GetProperty("fechaEntrega").ValueKind == JsonValueKind.Null
+    && cuerpo.GetProperty("pago").GetProperty("todo").GetBoolean(),
+    "Venta en mostrador al contado: se lo lleva ahora, sin fecha de entrega, y la API cobra el total exacto");
+cuerpo = JsonSerializer.SerializeToElement(mostrador.Peticion(cobra: false), jsonWeb);
+Check(cuerpo.GetProperty("pago").ValueKind == JsonValueKind.Null, "Quien no puede registrar pagos no manda el cobro de la venta rápida");
+var vrNota = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-013", Total = 100m, Pagado = 100m, Saldo = 0m, Modalidad = "CONTADO",
+    NotaVentaId = Guid.NewGuid(), NotaVenta = "NV-000009", Lineas = [new() { Producto = "Lomo", Unidad = "kg", Falta = 0m }] });
+Check(vrNota.Contains("NV-000009"), "Venta en mostrador: el mensaje nombra la nota de venta emitida al instante");
+var notaCredito = JsonSerializer.Deserialize<NotaVentaDto>("""{"codigo":"NV-000010","total":100,"condicion":"CREDITO_ACORDADO","pagadoAlEmitir":30,"saldoAlEmitir":70,"vencimiento":"2026-12-30T04:00:00Z"}""", jsonWeb)!;
+Check(notaCredito.Credito && notaCredito.SaldoAlEmitir == 70m && notaCredito.PagadoAlEmitir == 30m,
+    "La nota de venta a crédito trae lo pagado a cuenta y el saldo al momento de entregar");
+var clientePortal = JsonSerializer.Deserialize<ClienteDto>("""{"nombre":"Ana","correo":"ana@correo.bo","cuentaPortal":"ana.p"}""", jsonWeb)!;
+Check(clientePortal.CuentaPortal == "ana.p" && clientePortal.Correo == "ana@correo.bo", "La ficha del cliente sabe si ya tiene cuenta en el portal");
+Check(TextosSprint6.WhatsApp("700-11111", "Hola") == "https://wa.me/59170011111?text=Hola" && TextosSprint6.WhatsApp("+591 70011111") == "https://wa.me/59170011111"
+    && TextosSprint6.WhatsApp("123") is null, "Enlace de WhatsApp con el 591 de Bolivia; sin enlace para un teléfono inválido");
+var vrTexto = SGCP.Web.Controllers.VentasRapidasController.Mensaje(new VentaRapidaRealizadaDto { Pedido = "PED-012", Total = 300m, Pagado = 20m, Saldo = 280m, Modalidad = "CREDITO_ACORDADO",
+    Lineas = [new() { Producto = "Costilla", Unidad = "kg", Falta = 0m }] });
+Check(vrTexto.Contains("crédito por Bs 280") && vrTexto.Contains("Todo quedó reservado"), "El mensaje de la venta rápida resume pago, crédito y reserva");
+// Sprint 6 · Numeración automática
+var registrado = JsonSerializer.Deserialize<PagoRegistradoDto>("""{"id":"25435d3b-1f16-4a36-8a41-e128b871d7c0","referencia":"REC-007","importe":120,"aplicaciones":[],"repetido":true}""", jsonWeb)!;
+Check(registrado.Referencia == "REC-007" && registrado.Importe == 120m && registrado.Repetido, "La respuesta del pago trae el número de recibo REC generado por el sistema");
+var reciboConComprobante = JsonSerializer.Deserialize<ReciboDto>("""{"referencia":"REC-008","medio":"QR","comprobante":"QR-55","importe":10,"aplicaciones":[]}""", jsonWeb)!;
+Check(reciboConComprobante.Referencia == "REC-008" && reciboConComprobante.Comprobante == "QR-55", "El recibo separa el número del sistema y el comprobante del banco");
+var formPago1 = new PagoFormViewModel(); var formPago2 = new PagoFormViewModel();
+Check(formPago1.ClaveOperacion != Guid.Empty && formPago1.ClaveOperacion != formPago2.ClaveOperacion && formPago1.Medio == "Efectivo" && formPago1.Comprobante is null,
+    "Cada formulario de pago lleva su propia clave para que un doble clic no cobre dos veces");
+Check(typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ReferenciaUnica") is null && typeof(SGCP.Web.Models.ViewModels.SenaFormViewModel).GetProperty("ClaveOperacion") is not null,
+    "La seña ya no pide escribir la referencia a mano");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

@@ -17,7 +17,7 @@ public class TransportesController(RepartoApi api) : GestionControllerBase
     {
         if (id is null)
             return View(new TransporteFormViewModel());
-        var t = (await api.Todos<TransporteDto>("transportes")).FirstOrDefault(x => x.Id == id);
+        var t = await api.Uno<TransporteDto>("transportes", id.Value);
         if (t is null)
             return NotFound();
         return View(new TransporteFormViewModel
@@ -74,7 +74,7 @@ public class TransportesController(RepartoApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var t = (await api.Todos<TransporteDto>("transportes")).FirstOrDefault(x => x.Id == id);
+        var t = await api.Uno<TransporteDto>("transportes", id);
         if (t is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"el transporte {t.Codigo} ({t.Placa})", "/Transportes",
@@ -140,7 +140,7 @@ public class RutasController(RepartoApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var r = (await api.Todos<RutaDto>("rutas")).FirstOrDefault(x => x.Id == id);
+        var r = await api.Uno<RutaDto>("rutas", id);
         if (r is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la ruta {r.Codigo} ({r.Zona})", "/Rutas",
@@ -161,14 +161,23 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     /// <summary>Reparto y administración gestionan rutas y entregas a domicilio; Ventas solo atiende retiros en el local.</summary>
     private bool Administra => User.HasClaim("permiso", "entregas.administrar");
 
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20) => View(new EntregasViewModel
+    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
     {
-        Datos = await api.Get<Pagina<EntregaDto>>($"entregas?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-        Pedidos = await Pedidos(),
-        Responsables = (await api.Get<List<ResponsableDto>>("responsables-entrega")).ToDictionary(x => x.Id, x => x.Nombre),
-        Rutas = await Rutas(),
-        UsuarioId = Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : null
-    });
+        // Rendimiento: solo los pedidos y rutas de las entregas de esta página (antes, todos los pedidos y rutas del sistema),
+        // y las consultas van a la vez.
+        var datos = await api.Get<Pagina<EntregaDto>>($"entregas?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var pedidos = Pedidos(datos.Elementos.Select(x => x.PedidoId));
+        var responsables = api.Get<List<ResponsableDto>>("responsables-entrega");
+        var rutas = Rutas(datos.Elementos.Where(x => x.RutaId is not null).Select(x => x.RutaId!.Value));
+        return View(new EntregasViewModel
+        {
+            Datos = datos,
+            Pedidos = await pedidos,
+            Responsables = (await responsables).ToDictionary(x => x.Id, x => x.Nombre),
+            Rutas = await rutas,
+            UsuarioId = Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : null
+        });
+    }
 
     [Authorize(Policy = "pedidos.consultar")]
     public async Task<IActionResult> Preparar(Guid? pedidoId) => View(await Completar(new EntregaFormViewModel { PedidoId = pedidoId }));
@@ -226,17 +235,17 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     [Authorize(Policy = "entregas.administrar"), Authorize(Policy = "entregas.revisar")]
     public async Task<IActionResult> Reasignar(Guid id)
     {
-        var e = (await api.Todos<EntregaDto>("entregas")).FirstOrDefault(x => x.Id == id);
+        var e = await api.Uno<EntregaDto>("entregas", id);
         if (e is null)
             return NotFound();
-        var pedidos = await Pedidos();
         return View(await CompletarReasignar(new ReasignarFormViewModel
         {
             Id = e.Id,
             VersionActual = e.Version,
             ResponsableId = e.ResponsableId,
             RutaId = e.RutaId,
-            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
+            // La entrega ya trae el código del pedido y el cliente: no hace falta pedir todos los pedidos.
+            Descripcion = string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
         }));
     }
 
@@ -260,15 +269,15 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     /// <summary>Carga manual de la recepción (retiro en el local o respaldo del teléfono), con el contrato de sincronización.</summary>
     public async Task<IActionResult> Recepcion(Guid id)
     {
-        var e = (await api.Todos<EntregaDto>("entregas")).FirstOrDefault(x => x.Id == id);
+        var e = await api.Uno<EntregaDto>("entregas", id);
         if (e is null)
             return NotFound();
-        var pedidos = await Pedidos();
         return View(new RecepcionFormViewModel
         {
             EntregaId = e.Id,
             VersionBase = e.Version,
-            Descripcion = pedidos.TryGetValue(e.PedidoId, out var p) ? $"{p.Codigo} · {p.Cliente}" : string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
+            // La entrega ya trae el código del pedido y el cliente: no hace falta pedir todos los pedidos.
+            Descripcion = string.IsNullOrEmpty(e.PedidoCodigo) ? "Entrega" : $"{e.PedidoCodigo} · {e.Cliente}"
         });
     }
 
@@ -352,30 +361,30 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
         }
     }
 
-    private async Task<Dictionary<Guid, PedidoDto>> Pedidos() =>
-        User.HasClaim("permiso", "pedidos.consultar") ? (await api.Todos<PedidoDto>("pedidos")).ToDictionary(x => x.Id) : [];
+    private async Task<Dictionary<Guid, PedidoDto>> Pedidos(IEnumerable<Guid> ids) =>
+        User.HasClaim("permiso", "pedidos.consultar") ? (await api.Varios<PedidoDto>("pedidos", ids)).ToDictionary(x => x.Id) : [];
 
     private async Task<EntregaFormViewModel> Completar(EntregaFormViewModel m)
     {
-        var conEntrega = (await api.Todos<EntregaDto>("entregas")).Where(x => x.Estado != "CANCELADA").Select(x => x.PedidoId).ToHashSet();
-        m.Pedidos = (await api.Todos<PedidoDto>("pedidos"))
-            .Where(x => x.EstadoComercial == "CONFIRMADO" && (!conEntrega.Contains(x.Id) || x.Id == m.PedidoId))
+        // Rendimiento: la API devuelve solo los pedidos confirmados que todavía no tienen entrega (antes se traían todos los
+        // pedidos y todas las entregas de la historia para cruzarlos aquí).
+        m.Pedidos = (await api.Todos<PedidoDto>("pedidos?estadoComercial=CONFIRMADO&sinEntrega=true"))
             .OrderBy(x => x.FechaComprometida).ToList();
         if (!Administra)
             m.Modalidad = "RETIRO_LOCAL";
         m.PuedeDomicilio = Administra;
         m.Responsables = await api.Get<List<ResponsableDto>>("responsables-entrega" + (Administra ? "" : "?modalidad=RETIRO_LOCAL"));
-        m.Rutas = (await Rutas()).Values.Where(x => x.Estado == "PLANIFICADA").OrderBy(x => x.Fecha).ToList();
+        m.Rutas = Administra ? (await api.Todos<RutaDto>("rutas?estado=PLANIFICADA")).OrderBy(x => x.Fecha).ToList() : [];
         return m;
     }
 
-    private async Task<Dictionary<Guid, RutaDto>> Rutas() =>
-        Administra ? (await api.Todos<RutaDto>("rutas")).ToDictionary(x => x.Id) : [];
+    private async Task<Dictionary<Guid, RutaDto>> Rutas(IEnumerable<Guid> ids) =>
+        Administra ? (await api.Varios<RutaDto>("rutas", ids)).ToDictionary(x => x.Id) : [];
 
     private async Task<ReasignarFormViewModel> CompletarReasignar(ReasignarFormViewModel m)
     {
         m.Responsables = await api.Get<List<ResponsableDto>>("responsables-entrega");
-        m.Rutas = (await api.Todos<RutaDto>("rutas")).Where(x => x.Estado == "PLANIFICADA").OrderBy(x => x.Fecha).ToList();
+        m.Rutas = (await api.Todos<RutaDto>("rutas?estado=PLANIFICADA")).OrderBy(x => x.Fecha).ToList();
         return m;
     }
 
@@ -383,7 +392,7 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var e = (await api.Todos<EntregaDto>("entregas")).FirstOrDefault(x => x.Id == id);
+        var e = await api.Uno<EntregaDto>("entregas", id);
         if (e is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la entrega del pedido {e.PedidoCodigo}", "/Entregas",
@@ -399,12 +408,17 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
 [Authorize(Policy = "entregas.revisar")]
 public class RecepcionesController(RepartoApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Conflictos(int pagina = 1, int tamanoPagina = 20) => View(new ConflictosViewModel
+    public async Task<IActionResult> Conflictos(int pagina = 1, int tamanoPagina = 20)
     {
         // La API trae la versión, el estado y el código del pedido de cada entrega en conflicto: alcanza con entregas.revisar.
-        Datos = await api.Get<Pagina<RecepcionDto>>($"recepciones/conflictos?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-        Pedidos = User.HasClaim("permiso", "pedidos.consultar") ? (await api.Todos<PedidoDto>("pedidos")).ToDictionary(x => x.Id) : []
-    });
+        var datos = await api.Get<Pagina<RecepcionDto>>($"recepciones/conflictos?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var ids = datos.Elementos.Where(x => x.PedidoId is not null).Select(x => x.PedidoId!.Value);
+        return View(new ConflictosViewModel
+        {
+            Datos = datos,
+            Pedidos = User.HasClaim("permiso", "pedidos.consultar") ? (await api.Varios<PedidoDto>("pedidos", ids)).ToDictionary(x => x.Id) : []
+        });
+    }
 
     public async Task<IActionResult> Revisar(Guid id) => View(await Completar(new RevisarFormViewModel { Id = id }));
 

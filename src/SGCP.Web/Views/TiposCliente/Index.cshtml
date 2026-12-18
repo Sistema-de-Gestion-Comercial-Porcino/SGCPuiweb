@@ -1,0 +1,45 @@
+@model TipoClienteFormViewModel
+@{
+    ViewData["Title"]="Tipos de cliente";
+    var tipos=ViewData["Tipos"] as List<TipoClienteDto> ?? [];
+    var edita=User.HasClaim("permiso","clientes.administrar");
+    var lider=tipos.Where(x=>x.VendidoUltimoAnio>0).OrderByDescending(x=>x.VendidoUltimoAnio).FirstOrDefault();
+    var max=tipos.Count==0?0:tipos.Max(x=>x.Participacion);
+}
+<div class="page-head">
+<div><span class="eyebrow">CLIENTES · SEGMENTOS</span>
+<h1>Tipos de cliente</h1>
+<p>Cada cliente tiene un tipo. Aquí se ve cuánto compró cada tipo en los <b>últimos 12 meses</b>: el que más participa es nuestro cliente objetivo.</p>
+</div><a class="button secondary" href="/Clientes">Volver a clientes</a>
+</div>
+@if(lider is not null){<section class="card"><p>El tipo que más compra es <b>@lider.Nombre</b>: @lider.Participacion.ToString("0.#") % de lo vendido (Bs @lider.VendidoUltimoAnio.ToString("N2") en @lider.PedidosUltimoAnio @(lider.PedidosUltimoAnio==1?"pedido":"pedidos") de @lider.ClientesActivos @(lider.ClientesActivos==1?"cliente activo":"clientes activos")).</p></section>}
+<section class="card">
+<div class="table-wrap">
+<table>
+<thead><tr><th>Tipo</th><th>Clientes</th><th>Pedidos · 12 meses</th><th>Vendido · 12 meses</th><th>Participación</th><th>Estado</th>@if(edita){<th></th>}</tr></thead>
+<tbody>@foreach(var t in tipos){<tr>
+<td class="strong">@t.Nombre@if(!string.IsNullOrWhiteSpace(t.Descripcion)){<small>@t.Descripcion</small>}</td>
+<td>@t.ClientesActivos@if(t.Clientes>t.ClientesActivos){<small class="muted">+@(t.Clientes-t.ClientesActivos) inactivos</small>}</td>
+<td>@t.PedidosUltimoAnio</td>
+<td>Bs @t.VendidoUltimoAnio.ToString("N2")</td>
+<td><div class="participacion" title="@t.Participacion.ToString("0.#") %"><span style="width:@((max>0?t.Participacion*100/max:0).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture))%"></span></div> @t.Participacion.ToString("0.#") %</td>
+<td>@if(t.Activo){<span class="badge">Activo</span>}else{<span class="badge aviso">Desactivado</span>}</td>
+@if(edita){<td class="row-actions"><a class="text-link" href="/TiposCliente?editar=@t.Id#formulario">Editar</a>
+<form method="post" asp-action="Estado" style="display:inline;margin-left:12px"><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="activo" value="@(t.Activo?"false":"true")"/><button class="text-button" type="submit">@(t.Activo?"Desactivar":"Activar")</button></form></td>}
+</tr>}</tbody>
+</table>
+</div>
+<p class="hint">Desactivar un tipo no cambia a sus clientes: solo deja de ofrecerse para clientes nuevos. Renombrarlo actualiza a todos sus clientes.</p>
+</section>
+@if(edita){<section class="card form-card" id="formulario">
+<h2>@(Model.Id is null?"Agregar un tipo":"Editar «"+Model.Nombre+"»")</h2>
+<form method="post">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<input asp-for="Id" type="hidden"/>
+<div class="form-grid">
+<div class="field"><label asp-for="Nombre">Nombre</label><input asp-for="Nombre" maxlength="60" required placeholder="Ej.: Hotel, Feria, Mayorista"/><span asp-validation-for="Nombre" class="validation"></span></div>
+<div class="field"><label asp-for="Descripcion">Descripción <span class="muted">(opcional)</span></label><input asp-for="Descripcion" maxlength="250" placeholder="A quién incluye este tipo"/></div>
+</div>
+<div class="form-actions">@if(Model.Id is not null){<a class="button secondary" href="/TiposCliente">Cancelar</a>}<button class="button" type="submit">@(Model.Id is null?"Agregar tipo":"Guardar cambios")</button></div>
+</form>
+</section>}

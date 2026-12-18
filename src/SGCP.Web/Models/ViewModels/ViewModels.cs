@@ -68,6 +68,29 @@ public class ClienteFormViewModel
     public string Nombre { get; set; } = ""; [Required] public string Tipo { get; set; } = "Consumidor final"; [Required,
         MaxLength(30), Display(Name = "Teléfono")]
     public string Telefono { get; set; } = ""; public string Direccion { get; set; } = ""; public string IdentificacionFiscal { get; set; } = ""; public string CondicionHabitual { get; set; } = "CONTADO"; public string Observaciones { get; set; } = "";
+    [EmailAddress(ErrorMessage = "Escribe un correo válido o déjalo vacío."), MaxLength(180), Display(Name = "Correo electrónico")]
+    public string? Correo { get; set; }
+}
+/// <summary>Alta o cambio de un tipo de cliente.</summary>
+public class TipoClienteFormViewModel
+{
+    public Guid? Id { get; set; }
+    [Required(ErrorMessage = "Escribe el nombre del tipo."), StringLength(60, MinimumLength = 3, ErrorMessage = "Usa de 3 a 60 caracteres.")]
+    public string Nombre { get; set; } = "";
+    [MaxLength(250)] public string? Descripcion { get; set; }
+}
+/// <summary>Un cliente que la chanchería ya registró termina su registro en el portal.</summary>
+public class ActivarCuentaViewModel
+{
+    [Required(ErrorMessage = "Escribe el teléfono que diste en la chanchería."), MaxLength(30), Display(Name = "Teléfono")]
+    public string Telefono { get; set; } = "";
+    [Required(ErrorMessage = "Escribe el código que te enviamos."), MaxLength(20), Display(Name = "Código")]
+    public string Codigo { get; set; } = "";
+    [Required, RegularExpression(@"[a-zA-Z0-9._-]{3,80}", ErrorMessage = "Usa 3 a 80 letras, números, punto o guion.")]
+    public string Login { get; set; } = "";
+    [Required, EmailAddress] public string Correo { get; set; } = "";
+    [Required, MinLength(10, ErrorMessage = "Usa al menos 10 caracteres.")] public string Clave { get; set; } = "";
+    [Compare("Clave", ErrorMessage = "Las contraseñas deben coincidir.")] public string Confirmacion { get; set; } = "";
 }
 public class ClasificacionFormViewModel
 {
@@ -288,8 +311,6 @@ public class ConsumoFormViewModel
 public class ResultadoFormViewModel
 {
     public Guid? ProductoId { get; set; }
-    [Required(ErrorMessage = "Escribe el código de lote."), MaxLength(80)]
-    public string CodigoLote { get; set; } = "";
     public DateTime Vencimiento { get; set; } = Hora.Local(DateTime.UtcNow.AddDays(7));
 }
 public class ConfirmarProduccionViewModel

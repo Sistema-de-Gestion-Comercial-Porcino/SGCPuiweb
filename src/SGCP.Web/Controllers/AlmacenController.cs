@@ -29,15 +29,24 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     }
 
     [Authorize(Policy = "inventario.administrar")]
-    public async Task<IActionResult> Pesajes(int pagina = 1, int tamanoPagina = 20) =>
-        View(new PesajeListaViewModel
+    public async Task<IActionResult> Pesajes(int pagina = 1, int tamanoPagina = 20)
+    {
+        // Rendimiento: solo los lotes y entradas de los pesajes de esta página, pedidos a la vez (antes, todos los de la historia).
+        var datos = await api.Get<Pagina<PesajeDto>>($"pesajes?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var lotes = api.Varios<LoteDto>("lotes", datos.Elementos.Select(x => x.LoteId));
+        var entradas = datos.Elementos.Count == 0 ? Task.FromResult(new List<EntradaInventarioDto>())
+            : api.Todos<EntradaInventarioDto>("entradas-inventario?pesajeIds=" + string.Join(",", datos.Elementos.Select(x => x.Id)));
+        var productos = Nombres.Productos(api);
+        var nombres = Nombres.Usuarios(api, User);
+        return View(new PesajeListaViewModel
         {
-            Datos = await api.Get<Pagina<PesajeDto>>($"pesajes?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-            Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id),
-            Productos = await Nombres.Productos(api),
-            Nombres = await Nombres.Usuarios(api, User),
-            ConEntrada = (await api.Todos<EntradaInventarioDto>("entradas-inventario")).Where(x => !x.Anulada).Select(x => x.PesajeId).ToHashSet()
+            Datos = datos,
+            Lotes = (await lotes).ToDictionary(x => x.Id),
+            Productos = await productos,
+            Nombres = await nombres,
+            ConEntrada = (await entradas).Where(x => !x.Anulada).Select(x => x.PesajeId).ToHashSet()
         });
+    }
 
     [Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Pesar(Guid? loteId) => View(await Completar(new PesajeFormViewModel { LoteId = loteId }));
@@ -75,15 +84,22 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     }
 
     [Authorize(Policy = "inventario.administrar")]
-    public async Task<IActionResult> Entradas(int pagina = 1, int tamanoPagina = 20) =>
-        View(new EntradaListaViewModel
+    public async Task<IActionResult> Entradas(int pagina = 1, int tamanoPagina = 20)
+    {
+        var datos = await api.Get<Pagina<EntradaInventarioDto>>($"entradas-inventario?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var lotes = api.Varios<LoteDto>("lotes", datos.Elementos.Select(x => x.LoteId));
+        var productos = Nombres.Productos(api);
+        var existencias = api.Todos<ExistenciaDto>("existencias");
+        var nombres = Nombres.Usuarios(api, User);
+        return View(new EntradaListaViewModel
         {
-            Datos = await api.Get<Pagina<EntradaInventarioDto>>($"entradas-inventario?pagina={pagina}&tamanoPagina={tamanoPagina}"),
-            Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id),
-            Productos = await Nombres.Productos(api),
-            Ubicaciones = (await api.Todos<ExistenciaDto>("existencias")).ToDictionary(x => x.Id, x => x.Ubicacion),
-            Nombres = await Nombres.Usuarios(api, User)
+            Datos = datos,
+            Lotes = (await lotes).ToDictionary(x => x.Id),
+            Productos = await productos,
+            Ubicaciones = (await existencias).ToDictionary(x => x.Id, x => x.Ubicacion),
+            Nombres = await nombres
         });
+    }
 
     [Authorize(Policy = "inventario.administrar")]
     public async Task<IActionResult> Entrada(Guid? pesajeId) => View(await Completar(new EntradaFormViewModel { PesajeId = pesajeId }));
@@ -145,9 +161,12 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     {
         estado = estado is "pendientes" or "completos" or "todos" ? estado : soloPendientes == false ? "todos" : "pendientes";
         if (tamanoPagina is not (10 or 20 or 50 or 100)) tamanoPagina = 10;
-        var pedidos = PedidoPorPreparar.Armar(
-            (await api.Todos<PedidoOperativoDto>("pedidos-operativos")).OrderBy(x => x.FechaComprometida),
-            await api.Todos<ReservaDto>("reservas"));
+        // Rendimiento: las reservas de los pedidos en curso, no las de toda la historia; las consultas van a la vez.
+        var operativos = api.Todos<PedidoOperativoDto>("pedidos-operativos");
+        var reservas = api.Todos<ReservaDto>("reservas?pedidosEnCurso=true");
+        var existenciasTarea = api.Todos<ExistenciaDto>("existencias");
+        var nombresTarea = Nombres.Usuarios(api, User);
+        var pedidos = PedidoPorPreparar.Armar((await operativos).OrderBy(x => x.FechaComprometida), await reservas);
         IEnumerable<PedidoPorPreparar> filtrados = estado switch
         {
             "pendientes" => pedidos.Where(x => !x.Completo),
@@ -163,8 +182,8 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         return View(new PedidosPorPrepararViewModel
         {
             Pedidos = lista.Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToList(),
-            Existencias = (await api.Todos<ExistenciaDto>("existencias")).ToDictionary(x => x.Id),
-            Nombres = await Nombres.Usuarios(api, User),
+            Existencias = (await existenciasTarea).ToDictionary(x => x.Id),
+            Nombres = await nombresTarea,
             SoloPendientes = estado == "pendientes",
             Estado = estado,
             Busqueda = busqueda?.Trim() ?? "",
@@ -227,7 +246,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
 
     private async Task<ReservaFormViewModel?> Completar(ReservaFormViewModel m)
     {
-        var pedido = (await api.Todos<PedidoOperativoDto>("pedidos-operativos")).FirstOrDefault(x => x.Id == m.PedidoId);
+        var pedido = await api.Uno<PedidoOperativoDto>("pedidos-operativos", m.PedidoId);
         var detalle = pedido?.Detalles.FirstOrDefault(x => x.Id == m.DetallePedidoId);
         if (pedido is null || detalle is null)
             return null;
@@ -253,7 +272,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
 
     public async Task<IActionResult> Movimientos(Guid id, int pagina = 1, int tamanoPagina = 20)
     {
-        var existencia = (await api.Todos<ExistenciaDto>("existencias")).FirstOrDefault(x => x.Id == id);
+        var existencia = await api.Uno<ExistenciaDto>("existencias", id);
         if (existencia is null)
             return NotFound();
         return View(new MovimientosViewModel
@@ -270,7 +289,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [Authorize(Policy = "produccion.administrar")]
     public async Task<IActionResult> RechazarLote(Guid id)
     {
-        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == id);
+        var lote = await api.Uno<LoteDto>("lotes", id);
         if (lote is null)
             return NotFound();
         if (lote.Estado != "APTO")
@@ -315,7 +334,6 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         if (ModelState.IsValid && await Intentar(async () => creado = await api.Post<CreadoDto>("lotes/externos", new
         {
             m.ProductoId,
-            Codigo = m.Codigo.Trim(),
             Referencia = m.Referencia.Trim(),
             Procedencia = m.Procedencia.Trim(),
             FechaProduccion = m.ProduccionUtc(),
@@ -323,7 +341,8 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         })))
         {
             // El lote nace sin cantidad: el siguiente paso es pesarlo, así que se abre el pesaje con el lote elegido.
-            Correcto($"Lote {m.Codigo.Trim()} recibido. Todavía no suma stock: pésalo y confirma su entrada física.");
+            var codigo = (await api.Uno<LoteDto>("lotes", creado!.Id))?.Codigo ?? "nuevo";
+            Correcto($"Lote {codigo} recibido. Todavía no suma stock: pésalo y confirma su entrada física.");
             return RedirectToAction(nameof(Pesar), new { loteId = creado!.Id });
         }
         return View(await Completar(m));
@@ -338,7 +357,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     // ENTRADA_YA_REGISTRADA: en lugar de un error rojo sin datos, se dice cuándo y quién la registró.
     private async Task<string> YaRegistrada(Guid pesajeId)
     {
-        var pesaje = (await api.Todos<PesajeDto>("pesajes")).FirstOrDefault(x => x.Id == pesajeId);
+        var pesaje = await api.Uno<PesajeDto>("pesajes", pesajeId);
         var previa = pesaje is null ? null : (await api.Todos<EntradaInventarioDto>("entradas-inventario"))
             .FirstOrDefault(x => !x.Anulada && x.LoteId == pesaje.LoteId && x.ProductoId == pesaje.ProductoId);
         if (previa is null)
@@ -350,21 +369,21 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
 
     private async Task<PesajeFormViewModel> Completar(PesajeFormViewModel m)
     {
-        var pesados = (await api.Todos<PesajeDto>("pesajes")).Select(x => x.LoteId).ToHashSet();
-        m.Lotes = (await api.Todos<LoteDto>("lotes"))
-            .Where(x => x.Estado == "APTO" && (!pesados.Contains(x.Id) || x.Id == m.LoteId))
-            .OrderBy(x => x.Codigo).ToList();
+        // Rendimiento: la API devuelve solo los lotes aptos sin pesar (antes, todos los lotes y todos los pesajes).
+        m.Lotes = (await api.Todos<LoteDto>("lotes?estado=APTO&sinPesaje=true")).OrderBy(x => x.Codigo).ToList();
+        if (m.LoteId is { } elegido && m.Lotes.All(x => x.Id != elegido) && await api.Uno<LoteDto>("lotes", elegido) is { Estado: "APTO" } lote)
+            m.Lotes.Insert(0, lote);
         m.Productos = await Nombres.Productos(api);
         return m;
     }
 
     private async Task<EntradaFormViewModel> Completar(EntradaFormViewModel m)
     {
-        var confirmados = (await api.Todos<EntradaInventarioDto>("entradas-inventario")).Where(x => !x.Anulada).Select(x => x.PesajeId).ToHashSet();
-        m.Pesajes = (await api.Todos<PesajeDto>("pesajes"))
-            .Where(x => !confirmados.Contains(x.Id) || x.Id == m.PesajeId)
-            .OrderByDescending(x => x.Fecha).ToList();
-        m.Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id);
+        // Rendimiento: solo los pesajes que esperan su entrada y sus lotes (antes, todas las entradas, pesajes y lotes).
+        m.Pesajes = (await api.Todos<PesajeDto>("pesajes?sinEntrada=true")).OrderByDescending(x => x.Fecha).ToList();
+        if (m.PesajeId is { } elegido && m.Pesajes.All(x => x.Id != elegido) && await api.Uno<PesajeDto>("pesajes", elegido) is { } pesaje)
+            m.Pesajes.Insert(0, pesaje);
+        m.Lotes = (await api.Varios<LoteDto>("lotes", m.Pesajes.Select(x => x.LoteId))).ToDictionary(x => x.Id);
         m.Productos = await Nombres.Productos(api);
         m.Camaras = [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos];
         return m;
@@ -374,7 +393,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarLote(Guid id)
     {
-        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == id);
+        var lote = await api.Uno<LoteDto>("lotes", id);
         if (lote is null)
             return NotFound();
         var m = ConfirmacionViewModel.ParaEliminar(id, $"el lote {lote.Codigo}", "/Almacen/Existencias",
@@ -390,10 +409,10 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarPesaje(Guid id)
     {
-        var pesaje = (await api.Todos<PesajeDto>("pesajes")).FirstOrDefault(x => x.Id == id);
+        var pesaje = await api.Uno<PesajeDto>("pesajes", id);
         if (pesaje is null)
             return NotFound();
-        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == pesaje.LoteId);
+        var lote = await api.Uno<LoteDto>("lotes", pesaje.LoteId);
         var m = ConfirmacionViewModel.ParaEliminar(id, $"el pesaje de {pesaje.Neto:0.###} {pesaje.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Pesajes",
             "Un pesaje con su entrada física vigente no se puede eliminar: anula primero la entrada. Sin entrada, se borra y el lote se puede volver a pesar.");
         m.Accion = nameof(EliminarPesaje);
@@ -407,10 +426,10 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarEntrada(Guid id)
     {
-        var entrada = (await api.Todos<EntradaInventarioDto>("entradas-inventario")).FirstOrDefault(x => x.Id == id);
+        var entrada = await api.Uno<EntradaInventarioDto>("entradas-inventario", id);
         if (entrada is null)
             return NotFound();
-        var lote = (await api.Todos<LoteDto>("lotes")).FirstOrDefault(x => x.Id == entrada.LoteId);
+        var lote = await api.Uno<LoteDto>("lotes", entrada.LoteId);
         var m = ConfirmacionViewModel.ParaEliminar(id, $"la entrada de {entrada.Cantidad:0.###} {lote?.Unidad} del lote {lote?.Codigo ?? "—"}", "/Almacen/Entradas",
             entrada.Anulada ? "La entrada ya está anulada; queda en la papelera porque su movimiento de stock la nombra."
                 : "La entrada se anula con este motivo (su cantidad sale de la existencia) y queda en la papelera. No se puede si su stock ya se reservó, consumió o despachó.");
@@ -425,7 +444,7 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> EliminarReserva(Guid id, Guid pedidoId)
     {
-        var reserva = (await api.Todos<ReservaDto>("reservas")).FirstOrDefault(x => x.Id == id);
+        var reserva = await api.Uno<ReservaDto>("reservas", id);
         if (reserva is null)
             return NotFound();
         var m = ConfirmacionViewModel.ParaEliminar(id, $"la reserva de {reserva.Cantidad:0.###}", $"/Almacen/Pedidos#pedido-{pedidoId}",

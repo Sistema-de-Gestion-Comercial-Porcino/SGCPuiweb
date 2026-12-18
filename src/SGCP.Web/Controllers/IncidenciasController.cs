@@ -16,17 +16,22 @@ public class IncidenciasController(InventarioApi api) : GestionControllerBase
     {
         estado = estado is "resueltas" or "todas" ? estado : "pendientes";
         var filtro = estado switch { "resueltas" => "&resuelta=true", "pendientes" => "&resuelta=false", _ => "" };
+        // Rendimiento: solo los lotes y animales de las incidencias de esta página (antes, todos los de la historia).
+        var datos = await api.Get<Pagina<IncidenciaDto>>($"incidencias?pagina={pagina}&tamanoPagina={tamanoPagina}{filtro}");
+        var lotes = api.Varios<LoteDto>("lotes", datos.Elementos.Where(x => x.LoteId is not null).Select(x => x.LoteId!.Value));
+        var productos = Nombres.Productos(api);
+        var nombres = Nombres.Usuarios(api, User);
         var m = new IncidenciasViewModel
         {
             Estado = estado,
-            Datos = await api.Get<Pagina<IncidenciaDto>>($"incidencias?pagina={pagina}&tamanoPagina={tamanoPagina}{filtro}"),
-            Lotes = (await api.Todos<LoteDto>("lotes")).ToDictionary(x => x.Id),
-            Productos = await Nombres.Productos(api),
-            Nombres = await Nombres.Usuarios(api, User)
+            Datos = datos,
+            Lotes = (await lotes).ToDictionary(x => x.Id),
+            Productos = await productos,
+            Nombres = await nombres
         };
         // Los animales los lee quien tiene produccion.consultar; sin ese permiso el origen se muestra abreviado.
         if (User.HasClaim("permiso", "produccion.consultar"))
-            m.Animales = (await api.Todos<AnimalDto>("animales")).ToDictionary(x => x.Id);
+            m.Animales = (await api.Varios<AnimalDto>("animales", datos.Elementos.Where(x => x.AnimalId is not null).Select(x => x.AnimalId!.Value))).ToDictionary(x => x.Id);
         return View(m);
     }
 
@@ -56,7 +61,7 @@ public class IncidenciasController(InventarioApi api) : GestionControllerBase
     [HttpGet, Authorize(Policy = "registros.eliminar")]
     public async Task<IActionResult> Eliminar(Guid id)
     {
-        var i = (await api.Todos<IncidenciaDto>("incidencias")).FirstOrDefault(x => x.Id == id);
+        var i = await api.Uno<IncidenciaDto>("incidencias", id);
         if (i is null)
             return NotFound();
         return View("Confirmacion", ConfirmacionViewModel.ParaEliminar(id, $"la incidencia del {Hora.Mostrar(i.Fecha)}", "/Incidencias?estado=resueltas",
