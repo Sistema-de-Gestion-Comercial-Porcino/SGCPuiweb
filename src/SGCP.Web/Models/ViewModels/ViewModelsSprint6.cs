@@ -1,4 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
+using Microsoft.AspNetCore.Html;
+using QRCoder;
 using SGCP.Web.Models.Dtos;
 namespace SGCP.Web.Models.ViewModels;
 
@@ -188,6 +191,29 @@ public static class TextosSprint6
         _ => string.Join("-", codigo.Chunk(4).Select(x => new string(x)))
     };
 
+    /// <summary>Código QR del texto dado, como SVG dentro de la página: se imprime nítido y no pide otra descarga.
+    /// Cada fila de módulos negros va en un solo trazo para que el SVG quede liviano.</summary>
+    public static IHtmlContent Qr(string texto, string titulo)
+    {
+        using var generador = new QRCodeGenerator();
+        using var datos = generador.CreateQrCode(texto, QRCodeGenerator.ECCLevel.M);
+        var filas = datos.ModuleMatrix;
+        var lado = filas.Count;
+        var trazo = new StringBuilder();
+        for (var y = 0; y < lado; y++)
+            for (var x = 0; x < lado; x++)
+            {
+                if (!filas[y][x])
+                    continue;
+                var inicio = x;
+                while (x + 1 < lado && filas[y][x + 1])
+                    x++;
+                trazo.Append('M').Append(inicio).Append(',').Append(y).Append('h').Append(x - inicio + 1).Append("v1h-").Append(x - inicio + 1).Append('z');
+            }
+        var svg = $"<svg class=\"qr\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {lado} {lado}\" role=\"img\" shape-rendering=\"crispEdges\"><title>{System.Net.WebUtility.HtmlEncode(titulo)}</title><rect width=\"{lado}\" height=\"{lado}\" fill=\"#fff\"/><path fill=\"#000\" d=\"{trazo}\"/></svg>";
+        return new HtmlString(svg);
+    }
+
     /// <summary>Mensaje de WhatsApp con el enlace de seguimiento; dice en qué paso va el pedido.</summary>
     public static string MensajeSeguimiento(SeguimientoDto s, string enlace)
     {
@@ -202,6 +228,7 @@ public static class TextosSprint6
             "CANCELADO" => "fue cancelado. Si tienes dudas, respóndenos por aquí",
             _ => "está confirmado y lo estamos preparando"
         };
-        return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}. Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
+        var punto = estado.EndsWith('!') ? "" : ".";
+        return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}{punto} Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
     }
 }

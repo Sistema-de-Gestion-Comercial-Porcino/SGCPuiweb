@@ -654,6 +654,12 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 .firmas { display: flex; justify-content: space-around; gap: 2rem; margin-top: 3rem; text-align: center; }
 .firmas div { flex: 1; max-width: 16rem; }
 .firmas span { display: block; border-top: 1px solid currentColor; margin-bottom: .35rem; }
+.firmas { align-items: flex-end; }
+.aviso-cliente { margin-top: .6rem; }
+.qr-seguimiento { flex: 0 0 auto !important; display: flex; flex-direction: column; align-items: center; gap: .15rem; color: inherit; text-decoration: none; }
+.qr-seguimiento .qr { width: 96px; height: 96px; display: block; }
+.qr-seguimiento small { font-size: .75rem; }
+.qr-seguimiento b { font-size: .72rem; letter-spacing: .03em; }
 
 /* Estado de cuenta: importes alineados, saldo anterior separado y pedidos vencidos resaltados. */
 .estado-cuenta .num { text-align: right; white-space: nowrap; }
