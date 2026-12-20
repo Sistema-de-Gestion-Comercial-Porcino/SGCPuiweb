@@ -1,3 +1,4 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
 @model FichaViewModel<PedidoDto>
 @{var p=Model.Datos;ViewData["Title"]=p.Codigo;}<div class="page-head">
 <div><span class="eyebrow">PEDIDO</span>
@@ -9,7 +10,7 @@
 </div>
 @if(ViewBag.Seguimiento is SeguimientoDto seg){
 var enlace=$"{Context.Request.Scheme}://{Context.Request.Host}/Seguimiento/{seg.CodigoSeguimiento}";
-var mensaje=TextosSprint6.MensajeSeguimiento(seg,enlace);
+var mensaje=TextosSprint6.MensajeSeguimiento(seg,enlace,await Plantillas.Texto("PEDIDO_ESTADO"));
 var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https://wa.me/?text="+Uri.EscapeDataString(mensaje);
 <section class="card seguimiento-card">
 <div class="seguimiento-cabecera"><div><span class="eyebrow">SEGUIMIENTO</span><h2>@seg.Estado</h2>

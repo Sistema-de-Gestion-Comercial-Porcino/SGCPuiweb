@@ -396,3 +396,28 @@ document.querySelectorAll('form[data-subir-fotos]').forEach(form => {
 document.querySelectorAll('[data-tipo-promocion]').forEach(s => s.addEventListener('change', () => {
   const f = s.closest('[data-promocion]'); if (f) f.dataset.tipo = s.value;
 }));
+
+// v6.1.11 · Al abrir WhatsApp con un mensaje para el cliente, se registra como enviado: «Por avisar» ya no lo muestra.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-mensaje]');
+  if (!a) return;
+  const token = document.querySelector('[name=__RequestVerificationToken]')?.value || '';
+  fetch('/Mensajes/Enviado', {
+    method: 'POST', keepalive: true, credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
+    body: JSON.stringify({ clave: a.dataset.mensaje, referencia: a.dataset.referencia, clienteId: a.dataset.cliente || null })
+  }).then(r => {
+    const fila = a.closest('[data-pendiente]');
+    if (r.ok && fila) { fila.classList.add('enviado'); const estado = fila.querySelector('[data-estado-envio]'); if (estado) estado.textContent = 'Enviado'; }
+  }).catch(() => { });
+});
+
+// Plantillas: tocar una variable la escribe donde está el cursor.
+document.querySelectorAll('[data-insertar-variable]').forEach(b => b.addEventListener('click', () => {
+  const area = document.getElementById(b.dataset.destino);
+  if (!area) return;
+  const texto = '{' + b.dataset.insertarVariable + '}';
+  const i = area.selectionStart ?? area.value.length, f = area.selectionEnd ?? i;
+  area.value = area.value.slice(0, i) + texto + area.value.slice(f);
+  area.focus(); area.selectionStart = area.selectionEnd = i + texto.length;
+}));

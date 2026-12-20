@@ -34,7 +34,8 @@ public static class MenuPrincipal
                 O("/Clientes", "Clientes", "client", P("clientes.consultar"), "Clientes", "TiposCliente"),
                 O("/Fidelidad", "Clientes fidelizados", "client", P("clientes.consultar"), "Fidelidad"),
                 O("/Avisos", "Lo que esperan", "alert", P("clientes.consultar") && !comprador, "Avisos"),
-                O("/Atencion", "Atención a clientes", "users", P("clientes.consultar") && !comprador, "Atencion")]),
+                O("/Atencion", "Atención a clientes", "users", P("clientes.consultar") && !comprador, "Atencion"),
+                O("/Mensajes", "Por avisar", "chat", P("clientes.consultar") && !comprador, "Mensajes")]),
             (true, comprador ? "CATÁLOGO" : "CATÁLOGO Y PRECIOS", [
                 O("/Productos", "Productos", "box", P("catalogo.consultar"), "Productos", "Clasificaciones"),
                 O("/Precios", "Gestión de costos", "coins", P("costos.consultar"), "Precios"),
@@ -69,6 +70,7 @@ public static class MenuPrincipal
                 O("/Recordatorios", "Recordatorios de cobro", "alert", P("saldos.consultar"), "Recordatorios"),
                 O("/EstadoCuenta/Mio", "Mi estado de cuenta", "wallet", comprador, "EstadoCuenta")]),
             (false, "CONSULTAS", [
+                O("/Negocio", "Cómo va tu negocio", "trend", P("saldos.consultar") && !comprador, "Negocio"),
                 O("/Reportes", comprador ? "Mis reportes" : "Reportes", "report", P("reportes.consultar"), "Reportes")]),
             (false, "ADMINISTRACIÓN", [
                 O("/Auditoria", "Auditoría", "report", P("auditoria.consultar"), "Auditoria"),

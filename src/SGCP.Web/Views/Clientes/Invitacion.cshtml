@@ -1,9 +1,10 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
 @model InvitacionPortalDto
 @{
     ViewData["Title"]="Invitación al portal";
     var enlace=$"{Context.Request.Scheme}://{Context.Request.Host}/Cuenta/Activar";
     var vence=Hora.Local(Model.ExpiraEn).ToString("dd/MM/yyyy");
-    var texto=$"Hola {Model.Cliente}, ya eres cliente de nuestra chanchería. Activa tu cuenta para ver tus pedidos y tu saldo: entra a {enlace}, escribe tu teléfono y el código {Model.Codigo}. El código vale hasta el {vence} y sirve una sola vez.";
+    var texto=await Plantillas.Mensaje("INVITACION_PORTAL",new Dictionary<string,string>{["cliente"]=Model.Cliente,["enlace"]=enlace,["codigo"]=Model.Codigo,["vence"]=vence});
 }
 <div class="page-head">
 <div><span class="eyebrow">PORTAL DEL CLIENTE</span>

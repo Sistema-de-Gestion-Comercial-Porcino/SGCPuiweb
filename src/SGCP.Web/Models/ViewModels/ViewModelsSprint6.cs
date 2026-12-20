@@ -227,7 +227,10 @@ public static class TextosSprint6
     }
 
     /// <summary>Mensaje de WhatsApp con el enlace de seguimiento; dice en qué paso va el pedido.</summary>
-    public static string MensajeSeguimiento(SeguimientoDto s, string enlace)
+    /// <summary>Texto de fábrica del aviso del pedido (el negocio lo cambia en «Plantillas de mensajes»).</summary>
+    public const string PlantillaSeguimiento = "Hola {cliente}, tu pedido {pedido} {estado} Puedes seguirlo aquí: {enlace} (código {codigo}).";
+
+    public static string MensajeSeguimiento(SeguimientoDto s, string enlace, string? plantilla = null)
     {
         var actual = s.Pasos.LastOrDefault(x => x.Estado != "PENDIENTE")?.Clave;
         var estado = actual switch
@@ -240,8 +243,12 @@ public static class TextosSprint6
             "CANCELADO" => "fue cancelado. Si tienes dudas, respóndenos por aquí",
             _ => "está confirmado y lo estamos preparando"
         };
-        var punto = estado.EndsWith('!') ? "" : ".";
-        return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}{punto} Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
+        if (!estado.EndsWith('!'))
+            estado += ".";
+        return SGCP.Web.Services.PlantillasMensajes.Aplicar(string.IsNullOrWhiteSpace(plantilla) ? PlantillaSeguimiento : plantilla, new Dictionary<string, string>
+        {
+            ["cliente"] = s.Cliente, ["pedido"] = s.Pedido, ["estado"] = estado, ["enlace"] = enlace, ["codigo"] = CodigoSeguimiento(s.CodigoSeguimiento)
+        });
     }
 }
 

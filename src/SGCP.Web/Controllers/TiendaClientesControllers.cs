@@ -51,7 +51,18 @@ public class PromocionesViewModel
 [Authorize(Policy = "costos.consultar")]
 public class PromocionesController(PreciosApi api, TiendaServicio tienda) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(Guid? editar) => View(await Completar(new PromocionesViewModel(), editar));
+    /// <summary>Con <paramref name="producto"/> (desde «Cómo va tu negocio», lo que no se mueve) el formulario llega con ese producto.</summary>
+    public async Task<IActionResult> Index(Guid? editar, Guid? producto)
+    {
+        var m = await Completar(new PromocionesViewModel(), editar);
+        if (editar is null && producto is Guid id && m.Productos.FirstOrDefault(x => x.Id == id) is { } p)
+        {
+            m.Nueva.Tipo = "OFERTA";
+            m.Nueva.ProductoId = id;
+            m.Nueva.Nombre = "Oferta de " + p.Nombre;
+        }
+        return View(m);
+    }
 
     private async Task<PromocionesViewModel> Completar(PromocionesViewModel m, Guid? editar = null)
     {

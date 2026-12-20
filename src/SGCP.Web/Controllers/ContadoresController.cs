@@ -30,6 +30,7 @@ public class ContadoresController(InventarioApi api, ClientesApi clientes, IMemo
                     var atenciones = clientes.Get<List<AtencionDto>>("atenciones?estado=PENDIENTE");
                     contadores["/Avisos"] = (await avisos).Count(x => x.DisponibleAhora);
                     contadores["/Atencion"] = (await atenciones).Count;
+                    contadores["/Mensajes"] = (await clientes.Get<List<PendienteMensajeDto>>("mensajes/pendientes")).Count;
                 }
             }
             catch (ApiException e)

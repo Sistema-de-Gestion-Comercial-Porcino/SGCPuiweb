@@ -1,5 +1,6 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
 @model SGCP.Web.Controllers.AtencionViewModel
-@{ ViewData["Title"] = "Atención a clientes"; var atiende = User.HasClaim("permiso", "clientes.administrar"); }
+@{ ViewData["Title"] = "Atención a clientes"; var atiende = User.HasClaim("permiso", "clientes.administrar"); var textoAtencion = await Plantillas.Texto("ATENCION"); }
 <div class="page-head">
 <div><span class="eyebrow">CLIENTES · ATENCIÓN</span>
 <h1>Atención a clientes</h1>
@@ -28,7 +29,7 @@ else
 {
 <div class="lista-atencion-acciones">
 @if (s.PrefiereLlamada && !string.IsNullOrWhiteSpace(s.Telefono)){<a class="button small" href="tel:@s.Telefono">Llamar</a>}
-@if (TextosSprint6.WhatsApp(s.Telefono, $"Hola {s.Cliente}, recibimos tu mensaje: «{s.Mensaje}». ") is string wa){<a class="button @(s.PrefiereLlamada ? "secondary" : "") small" href="@wa" target="_blank" rel="noopener">Escribir por WhatsApp</a>}
+@if (TextosSprint6.WhatsApp(s.Telefono, SGCP.Web.Services.PlantillasMensajes.Aplicar(textoAtencion, new Dictionary<string, string> { ["cliente"] = s.Cliente, ["mensaje"] = s.Mensaje })) is string wa){<a class="button @(s.PrefiereLlamada ? "secondary" : "") small" href="@wa" target="_blank" rel="noopener">Escribir por WhatsApp</a>}
 @if (atiende)
 {
 <form method="post" asp-controller="Atencion" asp-action="Atender" class="atender-form"><input type="hidden" name="id" value="@s.Id"/><label class="sr-only" for="resp-@s.Id">Qué se hizo</label><input id="resp-@s.Id" name="respuesta" maxlength="500" required minlength="3" placeholder="Qué se hizo o qué se le respondió"/><button class="button secondary small" type="submit">Marcar atendida</button></form>

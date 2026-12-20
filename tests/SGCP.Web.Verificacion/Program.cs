@@ -314,7 +314,7 @@ var perfiles = new Dictionary<string, string[]>
     // Sprint 6 · «Stock bajo» se suma con el mismo permiso que Existencias.
     ("/Almacen/StockBajo", (p, c) => p("inventario.consultar")),
     // Sprint 6 · Ofertas y cupones con el permiso de costos; «Avísame» y «Atención» para el personal de clientes y para el comprador.
-    ("/Promociones", (p, c) => p("costos.consultar")), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
+    ("/Promociones", (p, c) => p("costos.consultar")), ("/Mensajes", (p, c) => p("clientes.consultar") && !c), ("/Negocio", (p, c) => p("saldos.consultar") && !c), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
     ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
     ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
@@ -442,5 +442,28 @@ var productoOferta = System.Text.Json.JsonSerializer.Deserialize<ProductoPublico
 var confirmadoPromo = System.Text.Json.JsonSerializer.Deserialize<PedidoConfirmadoDto>("""{"descuento":{"tipo":"CUPON","importe":48,"detalle":"Cupón PARRILLA20 (20 %)"}}""", json)!;
 Check(productoOferta.Oferta?.Porcentaje == 15m && productoOferta.Precio == 45m && confirmadoPromo.Descuento?.Tipo == "CUPON" && confirmadoPromo.Descuento.Importe == 48m,
     "La tienda muestra la oferta junto al precio base y la confirmación del pedido dice qué descuento ganó");
+// Sprint 6 · plantillas de WhatsApp, «Por avisar» y «Cómo va tu negocio».
+var seguimientoPrueba = new SeguimientoDto { Cliente = "Ana", Pedido = "PED-9", CodigoSeguimiento = "ABCDEFGHJK",
+    Pasos = [new PasoSeguimientoDto { Clave = "ENTREGADO", Estado = "HECHO" }] };
+Check(TextosSprint6.MensajeSeguimiento(seguimientoPrueba, "https://x/S") == "Hola Ana, tu pedido PED-9 ya fue entregado. ¡Gracias por tu compra! Puedes seguirlo aquí: https://x/S (código ABCDE-FGHJK)."
+    && TextosSprint6.MensajeSeguimiento(seguimientoPrueba, "https://x/S", "{cliente}: {pedido} {estado} {enlace} {desconocida}") == "Ana: PED-9 ya fue entregado. ¡Gracias por tu compra! https://x/S {desconocida}"
+    && SGCP.Web.Services.PlantillasMensajes.Aplicar("Hola {cliente}, {producto}", new Dictionary<string, string> { ["cliente"] = "Luis" }) == "Hola Luis, {producto}",
+    "El aviso del pedido sale de la plantilla del negocio; las variables se reemplazan y lo desconocido queda como está");
+var opcionesFinanzas = MenuPrincipal.Secciones(Perfil("FINANZAS", perfiles["FINANZAS"]), "Negocio", "Index").SelectMany(x => x.Opciones).ToList();
+Check(opcionesFinanzas.Single(x => x.Activa).Nombre == "Cómo va tu negocio" && opcionesFinanzas.Any(x => x.Ruta == "/Mensajes" && x.Nombre == "Por avisar")
+    && !MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Inicio", "Index").SelectMany(x => x.Opciones).Any(x => x.Ruta is "/Negocio" or "/Mensajes")
+    && !opcionesComprador.Any(x => x.Ruta is "/Negocio" or "/Mensajes"),
+    "«Cómo va tu negocio» lo ve quien maneja dinero y «Por avisar» quien atiende clientes; Almacén y el comprador no");
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController))?.Policy == "clientes.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController), "Plantillas")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController), "Restaurar")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.NegocioController))?.Policy == "saldos.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajeEnviadoController)) is { Policy: null },
+    "Cambiar plantillas pide administrar clientes; el registro de lo enviado basta con la sesión (el repartidor también avisa)");
+var negocioPrueba = System.Text.Json.JsonSerializer.Deserialize<NegocioDto>("""{"meses":[{"mes":"2026-12","nombre":"dic 2026","vendido":120.5,"cobrado":100}],"resumen":{"mes":"2026-12","variacion":-12.5,"texto":"Resumen"},"sinMovimiento":[{"producto":"Manteca","stock":8}]}""", json)!;
+var pendientePrueba = System.Text.Json.JsonSerializer.Deserialize<List<PendienteMensajeDto>>("""[{"clave":"COBRO_VENCIDO","referencia":"x","enlaceWhatsApp":"https://wa.me/591","ir":"/Pedidos"}]""", json)!;
+Check(negocioPrueba.Meses.Single().Vendido == 120.5m && negocioPrueba.Resumen.Variacion == -12.5m && negocioPrueba.SinMovimiento.Single().Stock == 8
+    && pendientePrueba.Single().EnlaceWhatsApp == "https://wa.me/591",
+    "La web lee de la API los 12 meses, el resumen, lo que no se mueve y lo que falta avisar");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();
