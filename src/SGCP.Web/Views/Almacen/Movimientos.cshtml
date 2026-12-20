@@ -2,7 +2,7 @@
 @{var e=Model.Existencia;ViewData["Title"]="Movimientos de "+e.Lote;ViewData["Pagina"]=Model.Datos.PaginaNumero;ViewData["TotalPaginas"]=Model.Datos.TotalPaginas;ViewData["TotalRegistros"]=Model.Datos.TotalRegistros;}
 <div class="page-head">
 <div><span class="eyebrow">ALMACÉN · TRAZABILIDAD</span>
-<h1>@e.Producto · lote @e.Lote</h1>
+<h1>@e.Producto · lote @TextosSprint6.EnlaceLote(User,e.LoteId,e.Lote)</h1>
 <p>Cada cambio de la cantidad física, con su responsable. Las reservas no cambian la cantidad física: se ven en Reservada.</p>
 </div>
 <div class="actions"><a class="button secondary" asp-action="Existencias">Volver a Existencias</a></div>

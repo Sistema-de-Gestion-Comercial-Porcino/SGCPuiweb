@@ -2,7 +2,7 @@
     var actual = ViewContext.RouteData.Values["controller"]?.ToString();
     var acceso = User.Identity?.IsAuthenticated == true;
     // La página pública de seguimiento se ve igual con o sin sesión: es lo que ve el cliente.
-    var cuenta = actual is "Cuenta" or "Seguimiento";
+    var cuenta = actual is "Cuenta" or "Seguimiento" or "ProductoPublico";
     var accionActual = ViewContext.RouteData.Values["action"]?.ToString();
 }
 <!DOCTYPE html>
@@ -69,6 +69,11 @@
                 <svg class="icon" aria-hidden="true"><use href="/icons.svg#menu"></use></svg>
             </button>
             <span class="workspace-name">@AccesoPerfiles.Espacio(User)</span>
+            @* Buscador: un código abre su ficha directo (pedido, lote, nota, cotización, seguimiento); un nombre lista lo que coincide. *@
+            <form class="buscador" method="get" action="/Buscar" role="search">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+                <input type="search" name="q" placeholder="Buscar código o nombre" aria-label="Buscar un código o un nombre" value="@(actual=="Buscar"?ViewData["Q"]:"")" />
+            </form>
             <div class="account">
                 <span class="avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault())</span>
                 <span class="account-copy">@User.Identity?.Name<small>@string.Join(" · ", User.FindAll("rol").Select(x => x.Value.Replace('_', ' ')))</small></span>
@@ -87,7 +92,12 @@ else
         <aside class="auth-brand">
             <a href="/" class="brand"><span class="brand-mark"><img src="~/images/sgcp-logo.png" asp-append-version="true" alt="Logo SGCP" /></span><span>SGCP<small>Gestión comercial porcino</small></span></a>
             <div class="auth-story">
-                @if(actual=="Seguimiento"){
+                @if(actual=="ProductoPublico"){
+                <span class="eyebrow">CONOCE LO QUE COMPRAS</span>
+                <h1>Del corral<br />a tu mesa.</h1>
+                <p>Cada producto lleva su QR: escanéalo para ver qué es, cuánto cuesta y si hay hoy.</p>
+                <div class="story-steps"><span><b>01</b>Escanea la etiqueta</span><span><b>02</b>Mira el producto</span><span><b>03</b>Pídelo</span></div>
+                }else if(actual=="Seguimiento"){
                 <span class="eyebrow">SIGUE TU PEDIDO</span>
                 <h1>Tu pedido,<br />paso a paso.</h1>
                 <p>Con tu código ves en qué va tu pedido, sin crear una cuenta.</p>

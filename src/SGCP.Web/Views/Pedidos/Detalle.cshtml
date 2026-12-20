@@ -3,7 +3,7 @@
 <div><span class="eyebrow">PEDIDO</span>
 <h1>@p.Codigo <span class="badge">@EstadoPedido.Texto(p)</span>
 </h1>
-<p>@p.Cliente · Origen <a href="/Cotizaciones/Detalle/@p.CotizacionId">@p.Cotizacion aceptada</a>
+<p>@if(User.HasClaim("permiso","clientes.consultar")&&!User.IsInRole("COMPRADOR")){<a href="/Clientes/Detalle/@p.ClienteId">@p.Cliente</a>}else{@p.Cliente} · Origen <a href="/Cotizaciones/Detalle/@p.CotizacionId">@p.Cotizacion aceptada</a>
 </p>
 </div><div class="actions">@if(p.EstadoComercial is "CANCELADO" or "CERRADO"&&User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Pedidos/Eliminar/@p.Id">Eliminar pedido</a>}<a class="button secondary" href="/Pedidos">Volver al listado</a></div>
 </div>
@@ -30,11 +30,11 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </tr>
 </thead>
 <tbody>@foreach(var x in p.Detalles){var quitada=x.Estado=="CANCELADO";<tr class="@(quitada?"muted":"")">
-<td class="strong">@if(quitada){<s>@x.Producto</s>}else{@x.Producto}</td>
+<td class="strong">@if(quitada){<s>@x.Producto</s>}else if(User.HasClaim("permiso","catalogo.consultar")){<a href="/Productos/Detalle/@x.ProductoId">@x.Producto</a>}else{@x.Producto}</td>
 <td>@x.CantidadConfirmada.ToString("0.###") @x.Unidad@if(x.CantidadAcordada>0&&x.CantidadAcordada!=x.CantidadConfirmada&&!quitada){<small class="muted"> (acordado @x.CantidadAcordada.ToString("0.###"); peso real)</small>}</td>
 <td>Bs&nbsp;@x.PrecioAcordado.ToString("N2")/@x.Unidad</td>
 <td>Bs&nbsp;@x.Subtotal.ToString("N2")</td>
-@if(!User.IsInRole("COMPRADOR")){<td>@if(quitada){<span class="muted">Quitado del pedido</span>}else if(x.Falta>0){<span class="badge danger">Reservado @x.Reservado.ToString("0.###") · falta @x.Falta.ToString("0.###")</span>}else{<span>Reservado @x.Reservado.ToString("0.###") @x.Unidad</span>}</td>
+@if(!User.IsInRole("COMPRADOR")){<td>@if(quitada){<span class="muted">Quitado del pedido</span>}else if(x.Falta>0){<span class="badge danger">Reservado @x.Reservado.ToString("0.###") · falta @x.Falta.ToString("0.###")</span>}else{<span>Reservado @x.Reservado.ToString("0.###") @x.Unidad</span>}@if(ViewBag.Lotes is List<LoteDePedidoDto> lotesLinea&&lotesLinea.Any(l=>l.DetallePedidoId==x.Id)){<small class="lotes-linea">Lote @for(var k=0;k<lotesLinea.Count(l=>l.DetallePedidoId==x.Id);k++){var lt=lotesLinea.Where(l=>l.DetallePedidoId==x.Id).ElementAt(k);@(k>0?", ":"")<a href="/Almacen/Lote/@lt.LoteId">@lt.Lote</a>}</small>}</td>
 <td>@(quitada?"Quitado":x.Estado.Replace('_',' '))</td>}
 </tr>}</tbody>
 </table>

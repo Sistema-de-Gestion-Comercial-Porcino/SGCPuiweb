@@ -8,10 +8,10 @@
 </div>
 <section class="card">
 <dl class="facts">
-<div>
+@if(User.HasClaim("permiso","precios.consultar")){<div>
 <dt>Precio vigente</dt>
 <dd>@(p.PrecioVigente is null?"Sin registrar":"Bs\u00A0"+p.PrecioVigente.PrecioVenta.ToString("N2")+"/"+p.UnidadVenta)</dd>
-</div>
+</div>}
 <div>
 <dt>Presentación</dt>
 <dd>@p.Presentacion</dd>
@@ -28,3 +28,48 @@
 <p>@p.Descripcion</p>
 <p class="hint">El catálogo describe el producto; no representa existencia disponible.</p>
 </section>
+@{
+    var traza = ViewData["Traza"] as ProductoTrazabilidadDto;
+    var enlaceQr = $"{Context.Request.Scheme}://{Context.Request.Host}/p/{p.Id}";
+    string Cant(decimal n) => TextosSprint6.Cantidad(n);
+}
+@if(!User.IsInRole("COMPRADOR")){
+@* Cada producto tiene su QR desde que se crea; apunta a /p/{id}, que no cambia aunque se edite el código o el nombre. *@
+<section class="card qr-producto">
+<div class="qr-producto-codigo">@TextosSprint6.Qr(enlaceQr, "QR del producto " + p.Nombre)</div>
+<div>
+<h2>QR del producto</h2>
+<p>Imprímelo y pégalo en el producto o en su estante. Quien lo escanea sin cuenta ve el producto como en un catálogo: nombre, presentación, precio y si hay hoy. El personal que inicia sesión llega a esta ficha y ve lo que le toca según su perfil.</p>
+<p class="hint">Enlace: <span class="nowrap">@enlaceQr</span></p>
+<div class="actions"><a class="button" href="/Productos/Etiquetas/@p.Id">Imprimir etiquetas</a><a class="button secondary" href="/p/@p.Id?vista=cliente" target="_blank" rel="noopener">Ver como el cliente</a><button type="button" class="button secondary" data-copiar="@enlaceQr">Copiar enlace</button></div>
+</div>
+</section>
+}
+@if(traza?.Lotes is { } lotes){
+<section class="card">
+<div class="section-heading"><h2>Stock y lotes</h2><a class="button secondary small" href="/Almacen/Existencias?productoId=@p.Id">Ver existencias</a></div>
+<dl class="facts">
+<div><dt>En cámara (lotes aptos)</dt><dd>@Cant(traza.Fisico ?? 0) @p.UnidadVenta</dd></div>
+<div><dt>Reservado para pedidos</dt><dd>@Cant(traza.Reservado ?? 0) @p.UnidadVenta</dd></div>
+<div><dt>Disponible para vender</dt><dd>@Cant(traza.Disponible ?? 0) @p.UnidadVenta</dd></div>
+</dl>
+@if(lotes.Count==0){<p class="hint">Este producto todavía no tiene lotes.</p>}else{
+<div class="table-wrap"><table><thead><tr><th>Lote</th><th>Estado</th><th>Producido</th><th>Vence</th><th class="num">En cámara</th><th class="num">Disponible</th><th>Cámara</th></tr></thead>
+<tbody>@foreach(var l in lotes){<tr class="@(l.Fisico<=0?"muted":"")"><td><a class="strong" href="/Almacen/Lote/@l.Id">@l.Codigo</a></td><td><span class="badge @(l.Estado=="BLOQUEADO"?"danger":"")">@l.Estado</span></td><td>@Hora.Mostrar(l.FechaProduccion)</td><td>@Hora.Mostrar(l.Vencimiento)</td><td class="num">@Cant(l.Fisico) @l.Unidad</td><td class="num">@Cant(l.Disponible) @l.Unidad</td><td>@(string.IsNullOrEmpty(l.Camaras)?"—":l.Camaras)</td></tr>}</tbody></table></div>
+<p class="hint">Toca un lote para ver de dónde vino y a qué pedidos fue.</p>}
+</section>
+}
+@if(traza?.Pedidos is { Count: > 0 } pedidos){
+<section class="card">
+<div class="section-heading"><h2>Pedidos recientes con este producto</h2></div>
+<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="num">Cantidad</th><th>Estado</th></tr></thead>
+<tbody>@foreach(var x in pedidos){<tr><td><a class="strong" href="/Pedidos/Detalle/@x.PedidoId">@x.Pedido</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@x.Estado.Replace('_',' ')</span></td></tr>}</tbody></table></div>
+</section>
+}
+@if(traza?.Ordenes is { Count: > 0 } ordenes){
+<section class="card">
+<div class="section-heading"><h2>Órdenes de producción</h2></div>
+<div class="table-wrap"><table><thead><tr><th>Orden</th><th>Estado</th><th>Fecha</th><th>Lote obtenido</th><th class="num">Cantidad</th></tr></thead>
+<tbody>@foreach(var o in ordenes){<tr><td><a class="strong" href="/Produccion/Detalle/@o.OrdenId">@o.Orden</a></td><td>@o.Estado.Replace('_',' ')</td><td>@Hora.Mostrar(o.Fecha)</td><td>@if(o.LoteId is Guid lid){<a href="/Almacen/Lote/@lid">@o.Lote</a>}else{<span>—</span>}</td><td class="num">@(o.Cantidad is decimal c?Cant(c):"—")</td></tr>}</tbody></table></div>
+</section>
+}

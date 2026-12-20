@@ -342,5 +342,29 @@ Check(menuAlmacen.Count == 1 && menuAlmacen[0].Ruta == "/Almacen/Pedidos"
     && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS"])
     && menuComprador.SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/EstadoCuenta/Mio",
     "En Almacén se marca la opción correcta; el comprador ve Catálogo, Mis compras, Pagos y Consultas");
+// Sprint 6 · QR del producto, trazabilidad y buscador.
+var idRef = Guid.NewGuid();
+string Enlace(string tipo) => new ResultadoBusquedaDto { Tipo = tipo, Id = idRef }.Enlace;
+Check(Enlace("LOTE") == "/Almacen/Lote/" + idRef && Enlace("PEDIDO") == "/Pedidos/Detalle/" + idRef && Enlace("NOTA_VENTA") == "/NotasVenta/Detalle/" + idRef
+    && Enlace("PRODUCTO") == "/Productos/Detalle/" + idRef && Enlace("ORDEN") == "/Produccion/Detalle/" + idRef && Enlace("ANIMAL") == "/Sanidad/Detalle/" + idRef
+    && Enlace("COTIZACION") == "/Cotizaciones/Detalle/" + idRef && Enlace("CLIENTE") == "/Clientes/Detalle/" + idRef && Enlace("OTRO") == "/",
+    "Cada resultado del buscador abre su ficha en la web");
+var trazaLote = JsonSerializer.Deserialize<LoteTrazabilidadDto>("""{"id":"9aee8c23-313b-49a6-8c28-60fc5a1f52f7","codigo":"L-7","estado":"APTO","unidad":"kg","producto":{"id":"7df1ec39-d5c0-4596-840a-de3d204e49be","codigo":"CHO","nombre":"Chorizo"},"orden":{"id":"80fc0350-470d-4869-a537-ad6ee8e5daa9","codigo":"OP-3","tipo":"DERIVADOS","estado":"CERRADA","animal":{"id":"4eb39800-c287-41ad-8771-336b6095426e","identificacion":"CERDO-9","ultimoControl":"APTO"}},"hechoCon":[{"loteId":"bf5574f8-b8e2-4aaa-be2b-3ff4fdb841fb","lote":"L-1","producto":"Carne","cantidad":3.5,"unidad":"kg"}],"reservas":[{"pedido":"PED-9","cliente":null,"notaVenta":"NV-000002","estado":"CONSUMIDA"}],"fisico":4,"disponible":2.5,"veReservas":true}""", jsonWeb)!;
+Check(trazaLote.Producto.Nombre == "Chorizo" && trazaLote.Orden?.Animal?.Identificacion == "CERDO-9" && trazaLote.HechoCon.Single().Lote == "L-1"
+    && trazaLote.Reservas.Single().Cliente is null && trazaLote.Reservas.Single().NotaVenta == "NV-000002" && trazaLote.Disponible == 2.5m && trazaLote.Existencias.Count == 0,
+    "La trazabilidad del lote se lee completa de la API: producto, orden, animal, insumos y a qué pedido fue (sin el cliente si el perfil no lo ve)");
+var conInventario = Perfil("ALMACEN", perfiles["ALMACEN"]);
+var sinInventario = Perfil("VENTAS", perfiles["VENTAS"]);
+var loteId = Guid.NewGuid();
+Check(TextosSprint6.EnlaceLote(conInventario, loteId, "L<1>").ToString() == $"<a class=\"enlace-lote\" href=\"/Almacen/Lote/{loteId}\">L&lt;1&gt;</a>"
+    && TextosSprint6.EnlaceLote(sinInventario, loteId, "L-1").ToString() == "L-1" && TextosSprint6.EnlaceLote(conInventario, null, null).ToString() == "—",
+    "El código de un lote es un enlace a su trazabilidad solo para quien consulta inventario");
+Check(MenuPrincipal.Secciones(conInventario, "Almacen", "Lote").SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/Almacen/Existencias",
+    "La ficha del lote marca Existencias en el menú");
+var verPublico = typeof(SGCP.Web.Controllers.ProductoPublicoController).GetMethod("Ver")!;
+Check(typeof(SGCP.Web.Controllers.ProductoPublicoController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), true).Length == 1
+    && verPublico.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), true).Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Single().Template == "/p/{id:guid}"
+    && typeof(SGCP.Web.Controllers.BuscarController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Length == 1,
+    "El QR del producto abre /p/{id} sin iniciar sesión; el buscador pide sesión");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

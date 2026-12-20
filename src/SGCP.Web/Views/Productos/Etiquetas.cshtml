@@ -1,0 +1,48 @@
+@model EtiquetasProductoViewModel
+@{
+    Layout = null;
+    var p = Model.Producto;
+    var enlace = $"{Context.Request.Scheme}://{Context.Request.Host}/p/{p.Id}";
+    // Un solo SVG para todas las etiquetas de la hoja.
+    var qr = TextosSprint6.Qr(enlace, "QR del producto " + p.Nombre);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etiquetas · @p.Nombre · SGCP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="hoja-etiquetas">
+    <div class="no-print barra-etiquetas">
+        <a class="button secondary" href="/Productos/Detalle/@p.Id">Volver al producto</a>
+        <form method="get" class="actions">
+            <label for="cantidad">Etiquetas</label>
+            <input id="cantidad" name="cantidad" type="number" min="1" max="40" value="@Model.Cantidad" />
+            @if (User.HasClaim("permiso", "precios.consultar"))
+            {
+                <label class="check"><input type="checkbox" name="precio" value="true" checked="@Model.ConPrecio" /> Con precio</label>
+                <input type="hidden" name="precio" value="false" />
+            }
+            <button class="button secondary" type="submit">Actualizar</button>
+        </form>
+        <button class="button" type="button" onclick="window.print()">Imprimir</button>
+        <p class="hint">Hoja A4 de 3 × 7 etiquetas (63,5 × 38,1 mm). El QR abre @enlace: el cliente ve el producto; el personal, su ficha.</p>
+    </div>
+    <main class="etiquetas">
+        @for (var i = 0; i < Model.Cantidad; i++)
+        {
+            <div class="etiqueta">
+                <div class="etiqueta-qr">@qr</div>
+                <div class="etiqueta-texto">
+                    <b>@p.Nombre</b>
+                    <span>@p.Presentacion · @p.UnidadVenta</span>
+                    @if (Model.ConPrecio && p.PrecioVigente is not null) { <strong>Bs&nbsp;@p.PrecioVigente.PrecioVenta.ToString("N2")<small>/@p.UnidadVenta</small></strong> }
+                    <small class="etiqueta-codigo">@p.Codigo · escanea para verlo</small>
+                </div>
+            </div>
+        }
+    </main>
+</body>
+</html>

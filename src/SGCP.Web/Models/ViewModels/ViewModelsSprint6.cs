@@ -191,6 +191,14 @@ public static class TextosSprint6
         _ => string.Join("-", codigo.Chunk(4).Select(x => new string(x)))
     };
 
+    /// <summary>Código del lote como enlace a su trazabilidad, si el perfil consulta inventario; si no, solo el texto.</summary>
+    public static IHtmlContent EnlaceLote(System.Security.Claims.ClaimsPrincipal usuario, Guid? id, string? codigo)
+    {
+        var texto = System.Net.WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(codigo) ? "—" : codigo);
+        return id is Guid lote && lote != Guid.Empty && !string.IsNullOrWhiteSpace(codigo) && usuario.HasClaim("permiso", "inventario.consultar")
+            ? new HtmlString($"<a class=\"enlace-lote\" href=\"/Almacen/Lote/{lote}\">{texto}</a>") : new HtmlString(texto);
+    }
+
     /// <summary>Código QR del texto dado, como SVG dentro de la página: se imprime nítido y no pide otra descarga.
     /// Cada fila de módulos negros va en un solo trazo para que el SVG quede liviano.</summary>
     public static IHtmlContent Qr(string texto, string titulo)
@@ -231,4 +239,12 @@ public static class TextosSprint6
         var punto = estado.EndsWith('!') ? "" : ".";
         return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}{punto} Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
     }
+}
+
+/// <summary>Hoja de etiquetas con el QR del producto.</summary>
+public class EtiquetasProductoViewModel
+{
+    public ProductoDto Producto { get; set; } = new();
+    public int Cantidad { get; set; } = 12;
+    public bool ConPrecio { get; set; }
 }

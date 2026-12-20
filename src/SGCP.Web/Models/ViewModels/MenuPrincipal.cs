@@ -20,7 +20,7 @@ public static class MenuPrincipal
         bool P(string permiso) => u.HasClaim("permiso", permiso);
         var comprador = u.IsInRole("COMPRADOR");
         // Almacén usa un controlador para tres opciones; se distingue por la acción.
-        var almacen = accion switch { "Existencias" or "Movimientos" => "Existencias", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };
+        var almacen = accion switch { "Existencias" or "Movimientos" or "Lote" => "Existencias", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };
         (string Ruta, string Nombre, string Icono, bool Ver, bool Activa) O(string ruta, string nombre, string icono, bool ver, params string[] controladores)
         {
             var activa = controladores.Contains(controlador) && (controlador != "Almacen" || ruta == "/Almacen/" + almacen);

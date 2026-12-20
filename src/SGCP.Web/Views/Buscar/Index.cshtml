@@ -1,0 +1,12 @@
+@model List<ResultadoBusquedaDto>
+@{ViewData["Title"]="Buscar";var q=ViewData["Q"] as string??"";}
+<div class="page-head"><div><span class="eyebrow">BUSCAR</span><h1>Buscar una referencia</h1>
+<p>Escribe un código (PED-005, DEMO-L1, NV-000010, COT-003, el código de seguimiento) o un nombre. Un código exacto abre su ficha directo.</p></div></div>
+<section class="card">
+<form method="get" action="/Buscar" class="buscar-form"><input type="search" name="q" value="@q" placeholder="Código o nombre" aria-label="Código o nombre" autofocus /><button class="button" type="submit">Buscar</button></form>
+@if(q.Length is > 0 and < 2){<p class="hint">Escribe al menos 2 caracteres.</p>}
+else if(q.Length>=2&&Model.Count==0){<p class="hint">No encontramos nada con «@q» entre lo que tu perfil puede consultar.</p>}
+else if(Model.Count>0){
+<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Referencia</th><th>Estado</th></tr></thead>
+<tbody>@foreach(var r in Model){<tr><td>@r.Etiqueta</td><td><a class="strong" href="@r.Enlace">@r.Titulo</a></td><td>@r.Detalle.Replace('_',' ')</td></tr>}</tbody></table></div>}
+</section>

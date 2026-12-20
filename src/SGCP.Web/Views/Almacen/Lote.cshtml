@@ -1,0 +1,61 @@
+@model LoteTrazabilidadDto
+@{
+    ViewData["Title"] = "Lote " + Model.Codigo;
+    var l = Model;
+    string Cant(decimal n) => TextosSprint6.Cantidad(n);
+    var vencido = l.Vencimiento <= DateTime.UtcNow;
+}
+@* Trazabilidad del lote: hacia atrás (de dónde vino) y hacia adelante (a dónde fue). Cada referencia abre su ficha. *@
+<div class="page-head">
+<div><span class="eyebrow">LOTE · TRAZABILIDAD</span>
+<h1>@l.Codigo <span class="badge @(l.Estado=="BLOQUEADO"||vencido?"danger":"")">@(vencido&&l.Estado=="APTO"?"VENCIDO":l.Estado)</span></h1>
+<p>De <a href="/Productos/Detalle/@l.Producto.Id">@l.Producto.Nombre</a> · @l.Producto.Codigo</p></div>
+<div class="actions"><a class="button secondary" href="/Productos/Detalle/@l.Producto.Id">Ver producto</a><a class="button secondary" href="/Almacen/Existencias?productoId=@l.Producto.Id">Existencias del producto</a></div>
+</div>
+<section class="card">
+<dl class="facts">
+<div><dt>Producido</dt><dd>@Hora.Mostrar(l.FechaProduccion)</dd></div>
+<div><dt>Vence</dt><dd>@Hora.Mostrar(l.Vencimiento)</dd></div>
+<div><dt>En cámara</dt><dd>@Cant(l.Fisico) @l.Unidad</dd></div>
+<div><dt>Disponible para vender</dt><dd>@Cant(l.Disponible) @l.Unidad</dd></div>
+</dl>
+</section>
+
+<section class="card traza">
+<div class="section-heading"><h2>De dónde vino</h2></div>
+<ol class="traza-pasos">
+@if(l.Orden is { } o){
+<li><b>Orden de producción <a href="/Produccion/Detalle/@o.Id">@o.Codigo</a></b><span>@o.Tipo.Replace('_',' ').ToLowerInvariant() · @o.Estado.Replace('_',' ').ToLowerInvariant()@(o.Fin is DateTime fin?" · terminó "+Hora.Mostrar(fin):"")</span></li>
+@if(o.Animal is { } a){<li><b>Animal <a href="/Sanidad/Detalle/@a.Id">@a.Identificacion</a></b><span>@a.Procedencia@(string.IsNullOrWhiteSpace(a.Proveedor)?"":" · proveedor "+a.Proveedor) · ingresó @Hora.Mostrar(a.FechaIngreso)@(a.UltimoControl is null?" · sin control sanitario":" · control sanitario "+a.UltimoControl.Replace('_',' ').ToLowerInvariant()+" ("+Hora.Mostrar(a.FechaControl!.Value)+")")</span></li>}
+@if(l.HechoCon.Count>0){<li><b>Hecho con</b><span>@for(var i=0;i<l.HechoCon.Count;i++){var x=l.HechoCon[i];@(i>0?" · ":"")<a href="/Almacen/Lote/@x.LoteId">@x.Lote</a> <span>(@x.Producto, @Cant(x.Cantidad) @x.Unidad)</span>}</span></li>}
+}else{
+<li><b>Lote recibido de fuera</b><span>@(string.IsNullOrWhiteSpace(l.Procedencia)?"Procedencia sin registrar":l.Procedencia)@(string.IsNullOrWhiteSpace(l.ReferenciaExterna)?"":" · referencia "+l.ReferenciaExterna)</span></li>
+}
+@foreach(var p in l.Pesajes){<li><b>Pesaje</b><span>@Cant(p.Neto) @p.Unidad netos · @Hora.Mostrar(p.Fecha)</span></li>}
+@foreach(var e in l.Existencias.Where(x=>x.Ingreso is not null)){<li><b>Entrada a cámara</b><span>@(e.Camara??e.Ubicacion) · @Hora.Mostrar(e.Ingreso!.Value)</span></li>}
+</ol>
+</section>
+
+<section class="card">
+<div class="section-heading"><h2>Dónde está</h2></div>
+@if(l.Existencias.Count==0){<p class="hint">El lote todavía no entró a una cámara.</p>}else{
+<div class="table-wrap"><table><thead><tr><th>Cámara</th><th>Ubicación</th><th class="num">En cámara</th><th class="num">Reservado</th><th>Historial</th></tr></thead>
+<tbody>@foreach(var e in l.Existencias){<tr><td>@if(e.CamaraId is Guid cid){<a href="/Camaras/Detalle/@cid">@e.Camara</a>}else{<span>—</span>}</td><td>@e.Ubicacion</td><td class="num">@Cant(e.Fisico) @l.Unidad</td><td class="num">@Cant(e.Reservado) @l.Unidad</td><td class="row-actions"><a href="/Almacen/Movimientos/@e.Id">Movimientos</a></td></tr>}</tbody></table></div>}
+</section>
+
+<section class="card">
+<div class="section-heading"><h2>A dónde fue</h2></div>
+@if(!l.VeReservas){<p class="hint">Tu perfil no consulta pedidos.</p>}
+else if(l.Reservas.Count==0&&l.UsadoEn.Count==0){<p class="hint">Todavía no se reservó para ningún pedido ni se usó en producción.</p>}
+@if(l.Reservas.Count>0){
+<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th class="num">Cantidad</th><th>Reserva</th><th>Entrega</th><th>Nota de venta</th></tr></thead>
+<tbody>@foreach(var r in l.Reservas){<tr class="@(r.Estado=="LIBERADA"?"muted":"")"><td><a class="strong" href="/Pedidos/Detalle/@r.PedidoId">@r.Pedido</a></td><td>@if(r.ClienteId is Guid cl){<a href="/Clientes/Detalle/@cl">@r.Cliente</a>}else{<span>—</span>}</td><td class="num">@Cant(r.Cantidad) @l.Unidad</td><td>@(r.Estado switch{"ACTIVA"=>"Reservado","CONSUMIDA"=>"Entregado","LIBERADA"=>"Liberado",_=>r.Estado})</td><td>@(r.Entrega?.Replace('_',' ').ToLowerInvariant()??"—")</td><td>@if(r.NotaVentaId is Guid nv){<a href="/NotasVenta/Detalle/@nv">@r.NotaVenta</a>}else{<span>—</span>}</td></tr>}</tbody></table></div>}
+@if(l.UsadoEn.Count>0){<h3>Usado en producción</h3>
+<ul class="lista-simple">@foreach(var u in l.UsadoEn){<li><a href="/Produccion/Detalle/@u.OrdenId">@u.Orden</a> · @Cant(u.Cantidad) @u.Unidad · @Hora.Mostrar(u.Fecha)@if(u.Resultados.Count>0){<span> → </span>@for(var i=0;i<u.Resultados.Count;i++){var x=u.Resultados[i];@(i>0?", ":"")<a href="/Almacen/Lote/@x.LoteId">@x.Lote</a> <span>(@x.Producto)</span>}}</li>}</ul>}
+</section>
+
+@if(l.Incidencias.Count>0){
+<section class="card">
+<div class="section-heading"><h2>Incidencias</h2><a class="button secondary small" href="/Incidencias">Ver incidencias</a></div>
+<ul class="lista-simple">@foreach(var i in l.Incidencias){<li><span class="badge @(i.Resuelta?"":"danger")">@(i.Resuelta?"Resuelta":"Pendiente")</span> @i.Motivo · @Hora.Mostrar(i.Fecha)</li>}</ul>
+</section>}

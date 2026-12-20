@@ -20,7 +20,7 @@
 <table>
 <thead><tr><th>Lote</th><th>Producto</th><th>Cantidad</th><th>Equivale a</th><th>Estado</th><th>Vence</th></tr></thead>
 <tbody>@foreach(var l in Model.Lotes){<tr>
-<td class="strong">@l.Lote</td>
+<td class="strong">@TextosSprint6.EnlaceLote(User,l.LoteId,l.Lote)</td>
 <td>@l.Producto</td>
 <td>@(l.Unidad=="unidad"?$"{l.Cantidad:0} unidades":$"{l.Cantidad:0.###} {l.Unidad}")</td>
 <td>@(l.Unidad=="unidad"?"No ocupa kg":$"{l.Kg:#,##0.###} kg")</td>
