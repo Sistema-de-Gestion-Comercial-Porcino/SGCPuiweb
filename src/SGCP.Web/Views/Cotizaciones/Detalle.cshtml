@@ -35,12 +35,12 @@
 <tbody>@foreach(var x in c.Detalles){<tr>
 <td class="strong">@x.Producto</td>
 <td>@x.Cantidad.ToString("0.###") @x.Unidad</td>
-<td>@((c.PendienteRevision ? x.PrecioReferencia : x.PrecioUnitario) is decimal precio ? $"Bs {precio:N2}/{x.Unidad}" : "Por cotizar")</td>
-<td>@((c.PendienteRevision ? x.SubtotalReferencia : x.Subtotal) is decimal subtotal ? $"Bs {subtotal:N2}" : "Por cotizar")</td>
+<td>@((c.PendienteRevision ? x.PrecioReferencia : x.PrecioUnitario) is decimal precio ? $"Bs\u00A0{precio:N2}/{x.Unidad}" : "Por cotizar")</td>
+<td>@((c.PendienteRevision ? x.SubtotalReferencia : x.Subtotal) is decimal subtotal ? $"Bs\u00A0{subtotal:N2}" : "Por cotizar")</td>
 </tr>}</tbody>
 </table>
 </div>
-<div class="total-row"><span>@(c.PendienteRevision ? "Total estimado" : "Total de productos")</span><strong>@((c.PendienteRevision ? c.TotalReferencia : c.Total) is decimal total ? $"Bs {total:N2}" : "Hay productos por cotizar")</strong>
+<div class="total-row"><span>@(c.PendienteRevision ? "Total estimado" : "Total de productos")</span><strong>@((c.PendienteRevision ? c.TotalReferencia : c.Total) is decimal total ? $"Bs\u00A0{total:N2}" : "Hay productos por cotizar")</strong>
 </div>
 @if(!string.IsNullOrWhiteSpace(c.MotivoRespuesta)){<div class="notice"><b>Respuesta del cliente:</b> @c.MotivoRespuesta</div>}
 <div class="actions wrap">@if(c.Estado=="BORRADOR"&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar borrador</a>

@@ -31,8 +31,8 @@
 <td><span class="strong">@x.Nombre</span><small>@x.Codigo</small>
 </td>
 <td>@x.UnidadVenta</td>
-<td>@(x.PrecioVigente?.CostoReferencia is null?"Sin vigencia":"Bs "+x.PrecioVigente.CostoReferencia.Value.ToString("N2"))</td>
-<td>@(x.PrecioVigente is null?"Sin vigencia":"Bs "+x.PrecioVigente.PrecioVenta.ToString("N2"))</td>
+<td>@(x.PrecioVigente?.CostoReferencia is null?"Sin vigencia":"Bs\u00A0"+x.PrecioVigente.CostoReferencia.Value.ToString("N2"))</td>
+<td>@(x.PrecioVigente is null?"Sin vigencia":"Bs\u00A0"+x.PrecioVigente.PrecioVenta.ToString("N2"))</td>
 <td><a asp-action="Historial" asp-route-id="@x.Id">Ver vigencias →</a>
 </td>
 </tr>}</tbody>

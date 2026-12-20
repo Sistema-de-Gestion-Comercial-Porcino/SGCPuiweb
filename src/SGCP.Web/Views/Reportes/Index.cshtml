@@ -8,7 +8,7 @@
 </div>
 <div class="notice" role="note">@if(Model.EsComprador){<span>Solo ves <b>tus</b> datos. Los archivos que descargas traen exactamente lo mismo que la pantalla.</span>}else{<span>Los reportes son <b>de solo lectura</b>: no cambian estados ni recalculan importes. El margen que aparece es el histórico, guardado al confirmar el pedido.</span>}</div>
 @if(Model.Disponibles.Count==0){<section class="card"><div class="empty"><span class="empty-mark">⌕</span><h3>Tu perfil no tiene reportes</h3><p>Consulta con administración si necesitas alguno.</p></div></section>}else{
-<nav class="actions wrap" aria-label="Reportes disponibles">@foreach(var t in Model.Disponibles){<a class="button @(t==tipo?"":"secondary") small" href="/Reportes?tipo=@t">@Reportes.Nombre(t)</a>}</nav>
+<nav class="actions wrap pestanas" aria-label="Reportes disponibles">@foreach(var t in Model.Disponibles){<a class="button @(t==tipo?"":"secondary") small" href="/Reportes?tipo=@t">@Reportes.Nombre(t)</a>}</nav>
 @if(tipo is null){<section class="card"><div class="empty"><span class="empty-mark">⌕</span><h3>Elige un reporte</h3><p>El listado muestra solo los reportes que corresponden a tu perfil.</p></div></section>}else{
 <section class="card">
 <form method="get" class="form-grid">

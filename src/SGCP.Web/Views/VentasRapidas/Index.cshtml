@@ -38,7 +38,7 @@
 <tbody>
 @for(var i=0;i<Model.Lineas.Count;i++){<tr>
 <td><select name="Lineas[@i].ProductoId" aria-label="Producto de la fila @(i+1)"><option value="">—</option>
-@foreach(var p in Model.Productos){var d=Model.Disponibilidad.GetValueOrDefault(p.Id);<option value="@p.Id" selected="@(Model.Lineas[i].ProductoId==p.Id)">@p.Nombre · Bs @p.PrecioVigente!.PrecioVenta.ToString("N2")/@p.UnidadVenta@(d is null?"":" · disponible "+d.Disponible.ToString("0.###")+" "+p.UnidadVenta)</option>}
+@foreach(var p in Model.Productos){var d=Model.Disponibilidad.GetValueOrDefault(p.Id);<option value="@p.Id" selected="@(Model.Lineas[i].ProductoId==p.Id)">@p.Nombre · Bs&nbsp;@p.PrecioVigente!.PrecioVenta.ToString("N2")/@p.UnidadVenta@(d is null?"":" · disponible "+d.Disponible.ToString("0.###")+" "+p.UnidadVenta)</option>}
 </select></td>
 <td><input name="Lineas[@i].Cantidad" type="number" min="0" step="0.001" value="@Model.Lineas[i].Cantidad?.ToString(inv)" aria-label="Cantidad de la fila @(i+1)"/></td>
 <td class="muted">@if(i==0){<text>Se muestra junto a cada producto. Si se lo lleva ahora, debe haber todo en cámara; si se entrega después, lo que falta queda «por producir».</text>}</td>

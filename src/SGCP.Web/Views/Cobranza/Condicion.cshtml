@@ -3,7 +3,7 @@
 <div class="page-head">
 <div><span class="eyebrow">COBRANZA · RF-05</span>
 <h1>Condición de pago @p?.Codigo</h1>
-<p>@p?.Cliente · Productos Bs @p?.Total.ToString("N2")@if(Model.Saldo is decimal saldo&&saldo!=p?.Total){<text> · saldo del pedido con servicios y ajustes Bs @saldo.ToString("N2")</text>}. Se acuerda por operación: no hay plazo por defecto.</p>
+<p>@p?.Cliente · Productos Bs&nbsp;@p?.Total.ToString("N2")@if(Model.Saldo is decimal saldo&&saldo!=p?.Total){<text> · saldo del pedido con servicios y ajustes Bs&nbsp;@saldo.ToString("N2")</text>}. Se acuerda por operación: no hay plazo por defecto.</p>
 </div><a class="button secondary" href="/Pedidos/Detalle/@Model.PedidoId">Volver al pedido</a>
 </div>
 <div class="notice" role="note">Autorizar crédito <b>no cobra ni liquida</b> la deuda: solo permite despachar con saldo pendiente hasta el vencimiento acordado.</div>
@@ -30,7 +30,7 @@
 <tbody>@foreach(var c in Model.Historial){<tr>
 <td>@Hora.Mostrar(c.FechaAcuerdo)</td>
 <td>@Textos.Condicion(c.Modalidad)</td>
-<td>@(c.Modalidad=="CONTADO"?"—":"Bs "+c.ImporteAutorizado.ToString("N2"))</td>
+<td>@(c.Modalidad=="CONTADO"?"—":"Bs\u00A0"+c.ImporteAutorizado.ToString("N2"))</td>
 <td>@(c.Vencimiento is null?"—":Hora.Mostrar(c.Vencimiento.Value))</td>
 <td><span class="badge @(c.Activa?"":"muted-badge")">@(c.Activa?"Vigente":"Sustituida")</span></td>
 <td>@if(c.Modalidad == "CREDITO_ACORDADO"){<a class="button secondary small" asp-controller="Seguimientos" asp-action="Crear" asp-route-pedidoId="@Model.PedidoId" asp-route-condicionPagoId="@c.Id">Crear seguimiento</a>}</td>

@@ -745,3 +745,83 @@ select[data-buscar][hidden], .buscador-lista [hidden] { display: none; }
 ::view-transition-group(menu-lateral), ::view-transition-group(barra-superior) { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* ===== Orden visual (Sprint 6): revisión pantalla por pantalla en 1100, 1280, 1366, 1536 y 1920 px ===== */
+
+/* Cabecera: el título conserva su ancho y los botones van juntos a la derecha; si no caben, bajan enteros
+   debajo del título en vez de partirse en dos filas o de apretar el nombre en dos renglones. */
+.page-head { flex-wrap: wrap; justify-content: flex-start; column-gap: 10px; row-gap: 14px; min-height: 0; }
+.page-head > div:first-child { flex: 1 1 26rem; min-width: 0; margin-right: 14px; }
+.page-head > :is(a, button, form, .actions, .tag, .button):not(:first-child) { flex: 0 0 auto; }
+.page-head > :is(h1, p, span):not(:first-child) { flex: 1 1 100%; min-width: 0; }
+.page-head > .actions { flex-wrap: wrap; max-width: 100%; }
+.page-head > .actions.filtro-cabecera { align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+.page-head > .actions.filtro-cabecera select { width: auto; }
+.page-head h1 { overflow-wrap: break-word; }
+
+/* Títulos de tarjeta: aire antes del formulario o la tabla que encabezan. */
+.card > h2:first-child, .card > h3:first-child { margin-bottom: 18px; }
+.card > h2 + .form-grid, .card > h2 + form, .card > h2 + .table-wrap { margin-top: 6px; }
+.section-heading h2 { margin-bottom: 0; }
+
+/* Tablas: códigos, fechas e importes no se parten a la mitad («DEMO-» / «L4»). */
+td:first-child > b, td:first-child > strong, td:first-child > a:first-child, td.codigo, .nowrap { white-space: nowrap; }
+td.num, th.num { white-space: nowrap; text-align: right; }
+
+/* Acciones de fila: en una sola línea, con la misma letra y la misma separación en todas las tablas. */
+td.row-actions { font-size: 12px; white-space: nowrap; }
+td.row-actions > a, td.row-actions > form, td.row-actions > button, td.row-actions > span { display: inline-flex; vertical-align: middle; margin: 0 14px 0 0; }
+td.row-actions > :last-child { margin-right: 0; }
+td.row-actions a + a { margin-left: 0; }
+td.row-actions .text-link, td.row-actions .text-button, td.row-actions a { padding: 0; font-size: 12px; font-weight: 700; }
+td.row-actions .danger-text { font-weight: 600; }
+td.row-actions small { display: block; margin-top: 6px; white-space: normal; max-width: 260px; }
+td:last-child:has(> :is(a, form, button) ~ :is(a, form, button)) { white-space: nowrap; }
+td:last-child > form { display: inline-flex; margin: 0; }
+
+/* Acciones del pedido agrupadas por área. */
+.grupo-acciones { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: start; gap: 8px 24px; padding: 18px 0; border-top: 1px solid var(--line); }
+.grupo-acciones:first-of-type { border-top: 0; padding-top: 4px; }
+.grupo-acciones h3 { margin: 6px 0 2px; font-size: 16px; }
+.grupo-acciones .hint { margin: 0; font-size: 12px; }
+.aviso-fiscal { margin-top: -6px; }
+
+/* Grupos de opciones (radio y casillas) con el mismo marco que el resto del formulario. */
+fieldset { min-width: 0; margin: 0 0 20px; padding: 14px 18px 16px; border: 1px solid var(--line); border-radius: 9px; }
+fieldset > legend { padding: 0 7px; color: var(--ink-soft); font-size: 12px; font-weight: 750; }
+fieldset label { display: flex; align-items: center; margin: 6px 0; font-size: 13px; }
+
+/* Pestañas de reportes separadas de la tarjeta que abren. */
+.tabs, .report-tabs, .pestanas { margin-bottom: 18px; }
+
+/* Filtros en rejilla: la misma altura y anchos parejos, con etiquetas pequeñas. */
+.filters.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-items: end; }
+.filters.rejilla .field { margin: 0; }
+.filters.rejilla .field label { margin-bottom: 5px; font-size: 11px; }
+.filters.rejilla .search-field { grid-column: span 2; }
+.filters.rejilla .acciones-filtro { display: flex; gap: 10px; align-items: center; }
+
+@media (max-width: 760px) {
+  .grupo-acciones { grid-template-columns: 1fr; }
+  .page-head > div:first-child { flex-basis: 100%; margin-right: 0; }
+}
+/* La barra de ocupación de la cámara separada de las cifras que resume. */
+.card > .ocupacion:first-child { margin-bottom: 18px; }
+.card > .facts + h2, .card > .facts + .section-heading { margin-top: 26px; }
+/* Acciones dentro de una celda: en una fila. */
+td .actions { flex-wrap: nowrap; white-space: nowrap; }
+/* Tablero: los indicadores pequeños alinean su número aunque el título ocupe uno o dos renglones. */
+.tablero-operacion > .card { display: grid; grid-template-rows: minmax(2.8em, auto) auto 1fr; align-content: start; }
+.tablero-operacion > .card > h2 { margin-bottom: 8px; }
+.tablero-operacion > .card > strong { align-self: end; }
+/* El tablero apila título y fechas en columna hasta 1280 px: ahí el título no debe reservar alto. */
+@media (max-width: 1280px) { .tablero-head > div:first-child { flex-basis: auto; margin-right: 0; } }
+/* Los cinco indicadores caben en una fila desde 1100 px, sin dejar uno suelto debajo. */
+.tablero-operacion { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+.hint.nota-suelta { margin: 0 0 22px; }
+.notice > form, .notice .row-actions { margin-top: 10px; }
+/* El sello decorativo no se dibuja detrás de los botones de la cabecera (portal del cliente). */
+.dashboard-head:has(> .actions) .trace-stamp { display: none; }
+/* Un indicador solo (según el perfil) no se estira a todo el ancho. */
+.tablero-operacion > .card:only-child { max-width: 300px; }
+@media (min-width: 901px) { .metrics:has(> .metric:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

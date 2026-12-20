@@ -28,7 +28,7 @@
 <td>@x.Reservada.ToString("0.###") @x.Unidad</td>
 <td class="strong">@x.Disponible.ToString("0.###") @x.Unidad<small>@(apto?x.CantidadFisica.ToString("0.###")+" − "+x.Reservada.ToString("0.###"):"No disponible")</small></td>
 <td><span class="badge @(apto?"":"danger")">@(vencido?"VENCIDO":x.Estado)</span></td>
-<td><a class="text-link" asp-action="Movimientos" asp-route-id="@x.Id">Movimientos</a>@if(x.Estado=="APTO"&&User.HasClaim("permiso","produccion.administrar")){<br/><a class="text-link danger-text" asp-action="RechazarLote" asp-route-id="@x.LoteId">Rechazar lote</a>}@if(x.CantidadFisica==0&&x.Reservada==0&&User.HasClaim("permiso","registros.eliminar")){<br/><a class="text-link danger-text" href="/Almacen/EliminarLote/@x.LoteId">Eliminar lote</a>}</td>
+<td class="row-actions"><a class="text-link" asp-action="Movimientos" asp-route-id="@x.Id">Movimientos</a>@if(x.Estado=="APTO"&&User.HasClaim("permiso","produccion.administrar")){<a class="text-link danger-text" asp-action="RechazarLote" asp-route-id="@x.LoteId">Rechazar lote</a>}@if(x.CantidadFisica==0&&x.Reservada==0&&User.HasClaim("permiso","registros.eliminar")){<a class="text-link danger-text" href="/Almacen/EliminarLote/@x.LoteId">Eliminar lote</a>}</td>
 </tr>}</tbody>
 </table>
 </div>}

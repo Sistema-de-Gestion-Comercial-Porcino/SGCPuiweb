@@ -5,7 +5,7 @@
 <h1>Recordatorios de cobro</h1>
 <p>Créditos vencidos o que vencen en los próximos @dias días, con saldo. El mensaje ya está escrito: un clic lo abre en WhatsApp para enviarlo.</p>
 </div>
-<form method="get" class="actions"><label for="dias" class="muted">Vencen en</label><select id="dias" name="dias" onchange="this.form.submit()">@foreach(var d in new[]{0,3,7,15,30}){<option value="@d" selected="@(d==dias)">@d días</option>}</select><noscript><button class="button secondary small" type="submit">Ver</button></noscript></form>
+<form method="get" class="actions filtro-cabecera"><label for="dias" class="muted">Vencen en</label><select id="dias" name="dias" onchange="this.form.submit()">@foreach(var d in new[]{0,3,7,15,30}){<option value="@d" selected="@(d==dias)">@d días</option>}</select><noscript><button class="button secondary small" type="submit">Ver</button></noscript></form>
 </div>
 @if(Model.Count==0){<section class="card"><p class="lead">No hay créditos vencidos ni por vencer con saldo.</p></section>}else{
 <section class="card">
@@ -16,10 +16,9 @@
 <td class="strong"><a href="/Clientes/Detalle/@r.ClienteId">@r.Cliente</a><small> @r.Telefono</small></td>
 <td><a href="/Pedidos/Detalle/@r.PedidoId">@r.Pedido</a></td>
 <td>@Hora.Mostrar(r.Vencimiento)</td>
-<td>Bs @r.Saldo.ToString("N2")</td>
+<td>Bs&nbsp;@r.Saldo.ToString("N2")</td>
 <td>@if(r.Estado=="VENCIDO"){<span class="badge danger">Vencido@(r.DiasVencido>0?$" hace {r.DiasVencido} días":"")</span>}else{<span class="badge">Por vencer</span>}</td>
-<td>@if(r.EnlaceWhatsApp is not null){<a class="button small" href="@r.EnlaceWhatsApp" target="_blank" rel="noopener">Enviar por WhatsApp</a>}else{<span class="muted">Sin teléfono válido</span>}<details><summary class="muted">Ver mensaje</summary><p>@r.Mensaje</p></details>
-@if(r.Estado=="VENCIDO"&&User.HasClaim("permiso","pagos.administrar")){<a class="text-link" href="/Garantias?pedidoId=@r.PedidoId">Garantías</a>}</td>
+<td><div class="actions">@if(r.EnlaceWhatsApp is not null){<a class="button small" href="@r.EnlaceWhatsApp" target="_blank" rel="noopener">Enviar por WhatsApp</a>}else{<span class="muted">Sin teléfono válido</span>}@if(r.Estado=="VENCIDO"&&User.HasClaim("permiso","pagos.administrar")){<a class="text-link" href="/Garantias?pedidoId=@r.PedidoId">Garantías</a>}</div><details><summary class="muted">Ver mensaje</summary><p>@r.Mensaje</p></details></td>
 </tr>}</tbody>
 </table>
 </div>
