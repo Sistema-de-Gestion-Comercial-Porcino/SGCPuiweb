@@ -29,6 +29,51 @@
 <p class="hint">El catálogo describe el producto; no representa existencia disponible.</p>
 </section>
 @{
+    var fotosProducto = ViewData["Fotos"] as List<FotoProductoDto> ?? [];
+    var editaFotos = User.HasClaim("permiso", "catalogo.administrar");
+}
+@if (editaFotos || fotosProducto.Count > 0)
+{
+@* Sprint 6 · Fotos que se ven en la tienda y al escanear el QR. La primera es la portada. *@
+<section class="card fotos-producto" id="fotos">
+<div class="section-heading"><h2>Fotos</h2><span class="hint">@fotosProducto.Count de 6 · la primera es la portada en la tienda</span></div>
+@if (fotosProducto.Count == 0)
+{
+<p class="hint">Todavía no tiene fotos. En la tienda se muestra un dibujo genérico hasta que subas una.</p>
+}
+else
+{
+<ul class="fotos-lista">
+@foreach (var f in fotosProducto.Select((x, i) => (x, i)))
+{
+<li>
+<img src="/fotos/@f.x.Id" alt="Foto @(f.i + 1) de @p.Nombre" loading="lazy" width="160" height="160">
+@if (f.i == 0) { <span class="badge success">Portada</span> }
+@if (editaFotos)
+{
+<div class="fotos-acciones">
+@if (f.i > 0)
+{
+<form method="post" asp-controller="Productos" asp-action="PortadaFoto" asp-route-id="@p.Id"><input type="hidden" name="fotoId" value="@f.x.Id"><button class="button secondary small">Hacer portada</button></form>
+}
+<form method="post" asp-controller="Productos" asp-action="QuitarFoto" asp-route-id="@p.Id" data-confirmar="¿Quitar esta foto? Deja de verse en la tienda."><input type="hidden" name="fotoId" value="@f.x.Id"><button class="button secondary small danger-text">Quitar</button></form>
+</div>
+}
+</li>
+}
+</ul>
+}
+@if (editaFotos && fotosProducto.Count < 6)
+{
+<form method="post" enctype="multipart/form-data" asp-controller="Productos" asp-action="SubirFotos" asp-route-id="@p.Id" class="fotos-subir" data-subir-fotos data-restantes="@(6 - fotosProducto.Count)">
+<label class="button secondary">Elegir fotos<input type="file" name="archivos" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+<button class="button">Subir</button>
+<span class="hint" data-fotos-estado>JPG, PNG o WebP. Se reducen solas antes de subir; desde el celular puedes tomarlas con la cámara.</span>
+</form>
+}
+</section>
+}
+@{
     var traza = ViewData["Traza"] as ProductoTrazabilidadDto;
     var enlaceQr = $"{Context.Request.Scheme}://{Context.Request.Host}/p/{p.Id}";
     string Cant(decimal n) => TextosSprint6.Cantidad(n);
@@ -52,7 +97,11 @@
 <div><dt>En cámara (lotes aptos)</dt><dd>@Cant(traza.Fisico ?? 0) @p.UnidadVenta</dd></div>
 <div><dt>Reservado para pedidos</dt><dd>@Cant(traza.Reservado ?? 0) @p.UnidadVenta</dd></div>
 <div><dt>Disponible para vender</dt><dd>@Cant(traza.Disponible ?? 0) @p.UnidadVenta</dd></div>
+<div><dt>Stock mínimo</dt><dd>@if(p.StockMinimo is decimal min){<span>@Cant(min) @p.UnidadVenta</span>if((traza.Disponible ?? 0)<min){<span class="badge @((traza.Disponible ?? 0)<=0?"danger":"aviso")">@((traza.Disponible ?? 0)<=0?"Agotado":"Bajo el mínimo")</span>}}else{<span class="muted">Sin aviso</span>}</dd></div>
 </dl>
+@if(User.HasClaim("permiso","catalogo.administrar")||User.HasClaim("permiso","inventario.administrar")){
+<form method="post" asp-controller="Almacen" asp-action="StockMinimo" class="minimo-form"><input type="hidden" name="productoId" value="@p.Id"/><input type="hidden" name="volver" value="/Productos/Detalle/@p.Id"/>
+<label>Cambiar stock mínimo <input name="minimo" type="number" min="0" step="0.001" value="@(p.StockMinimo?.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture))" placeholder="Sin aviso"/> @p.UnidadVenta</label><button class="button secondary small" type="submit">Guardar mínimo</button></form>}
 @if(lotes.Count==0){<p class="hint">Este producto todavía no tiene lotes.</p>}else{
 <div class="table-wrap"><table><thead><tr><th>Lote</th><th>Estado</th><th>Producido</th><th>Vence</th><th class="num">En cámara</th><th class="num">Disponible</th><th>Cámara</th></tr></thead>
 <tbody>@foreach(var l in lotes){<tr class="@(l.Fisico<=0?"muted":"")"><td><a class="strong" href="/Almacen/Lote/@l.Id">@l.Codigo</a></td><td><span class="badge @(l.Estado=="BLOQUEADO"?"danger":"")">@l.Estado</span></td><td>@Hora.Mostrar(l.FechaProduccion)</td><td>@Hora.Mostrar(l.Vencimiento)</td><td class="num">@Cant(l.Fisico) @l.Unidad</td><td class="num">@Cant(l.Disponible) @l.Unidad</td><td>@(string.IsNullOrEmpty(l.Camaras)?"—":l.Camaras)</td></tr>}</tbody></table></div>

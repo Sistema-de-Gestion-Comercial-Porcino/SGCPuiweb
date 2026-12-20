@@ -1,0 +1,27 @@
+@model SGCP.Web.Models.Dtos.ProductoPublicoDto
+@{
+    var p = Model;
+    var foto = p.Fotos.Count > 0 ? "/fotos/" + p.Fotos[0] : "/images/tienda/" + (p.Familia == "Derivado" ? "derivado" : "carne") + ".svg";
+    var precio = p.Precio is decimal v ? v.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-BO")) : null;
+    var invariante = System.Globalization.CultureInfo.InvariantCulture;
+}
+<article class="t-tarjeta" data-producto data-id="@p.Id" data-nombre="@p.Nombre" data-buscar="@(p.Nombre + " " + p.Clasificacion + " " + p.Presentacion + " " + p.Descripcion)"
+         data-cat="@p.ClasificacionId" data-fam="@p.Familia" data-precio="@(p.Precio?.ToString(invariante) ?? "")" data-disp="@(p.Disponible ? "1" : "0")"
+         data-unidad="@p.UnidadVenta" data-foto="@foto">
+    <a class="t-tarjeta-foto @(p.Fotos.Count > 0 ? "real" : "")" href="/p/@p.Id" tabindex="-1" aria-hidden="true">
+        <img src="@foto" alt="" loading="lazy" width="400" height="300" />
+    </a>
+    <span class="t-etiqueta">@p.Clasificacion</span>
+    <button type="button" class="t-favorito" data-favorito="@p.Id" aria-pressed="false" aria-label="Guardar @p.Nombre en favoritos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.1 3.1 4 7 4c2.1 0 3.6 1.1 5 2.9C13.4 5.1 14.9 4 17 4c3.9 0 6.1 4.1 4.6 7.7C19.5 16.4 12 21 12 21z"/></svg>
+    </button>
+    <div class="t-tarjeta-cuerpo">
+        <h3><a href="/p/@p.Id">@p.Nombre</a></h3>
+        <p class="t-meta">@p.Presentacion · por @p.UnidadVenta</p>
+        <p class="t-disp @(p.Disponible ? "si" : "no")">@(p.Disponible ? "Disponible hoy" : "A pedido")</p>
+        <div class="t-tarjeta-pie">
+            <p class="t-precio">@if (precio is not null) { <strong>Bs&nbsp;@precio</strong><span>/@p.UnidadVenta</span> } else { <strong class="consultar">Consultar</strong> }</p>
+            <button type="button" class="button small" data-agregar aria-label="Añadir @p.Nombre a mi selección">Añadir</button>
+        </div>
+    </div>
+</article>

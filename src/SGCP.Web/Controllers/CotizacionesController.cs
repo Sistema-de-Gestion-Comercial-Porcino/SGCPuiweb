@@ -37,12 +37,15 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         return View(new FichaViewModel<CotizacionDto> { Datos = c });
     }
     [Authorize(Policy = "cotizaciones.solicitar"), Authorize(Roles = "COMPRADOR")]
-    public async Task<IActionResult> Solicitar(Guid? id, Guid? productoId)
+    public async Task<IActionResult> Solicitar(Guid? id, Guid? productoId, string? seleccion)
     {
         var m = new SolicitudCotizacionViewModel();
         // Desde el QR del producto: la solicitud empieza con ese producto.
         if (id is null && productoId is not null)
             m.Detalles = [new DetalleSolicitudViewModel { ProductoId = productoId.Value, Cantidad = 1 }];
+        // Desde «Mi selección» de la tienda: id:cantidad separados por comas.
+        if (id is null && SeleccionTienda.Leer(seleccion) is { Count: > 0 } lineas)
+            m.Detalles = lineas.Select(x => new DetalleSolicitudViewModel { ProductoId = x.ProductoId, Cantidad = x.Cantidad }).ToList();
         if (id is not null)
         {
             var c = await api.Get<CotizacionDto>("cotizaciones/" + id);
@@ -193,4 +196,22 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
     /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "cotizaciones/" + m.Id, "/Cotizaciones");
+}
+
+/// <summary>Sprint 6 · La selección de la tienda llega como «id:cantidad,id:cantidad». Lo que no se entiende se descarta.</summary>
+public static class SeleccionTienda
+{
+    public static List<(Guid ProductoId, decimal Cantidad)> Leer(string? valor)
+    {
+        var lineas = new List<(Guid, decimal)>();
+        foreach (var parte in (valor ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(30))
+        {
+            var datos = parte.Split(':');
+            if (datos.Length == 2 && Guid.TryParse(datos[0], out var id)
+                && decimal.TryParse(datos[1], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var cantidad)
+                && cantidad > 0 && cantidad <= 100000 && lineas.All(x => x.Item1 != id))
+                lineas.Add((id, Math.Round(cantidad, 3)));
+        }
+        return lineas;
+    }
 }

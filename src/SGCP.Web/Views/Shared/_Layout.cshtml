@@ -34,7 +34,7 @@
                 <p class="nav-label">@(seccion.Paso is int n ? $"{n} · " : "")@seccion.Titulo</p>
                 @foreach (var item in seccion.Opciones)
                 {
-                    <a class="@(item.Activa ? "active" : "")" href="@item.Ruta" aria-current="@(item.Activa ? "page" : null)">
+                    <a class="@(item.Activa ? "active" : "")" href="@item.Ruta" data-ruta="@item.Ruta" aria-current="@(item.Activa ? "page" : null)">
                         <svg class="nav-icon" aria-hidden="true"><use href="/icons.svg#@item.Icono"></use></svg><span>@item.Nombre</span>
                     </a>
                 }

@@ -101,6 +101,8 @@ public class ProductoDto
     public string Descripcion { get; set; } = "";
     public bool Activo { get; set; }
     public Guid ClasificacionProductoId { get; set; }
+    /// <summary>Por debajo de este disponible el producto aparece en «Stock bajo». Null: sin aviso.</summary>
+    public decimal? StockMinimo { get; set; }
     public ClasificacionDto Clasificacion { get; set; } = new()
     ;
     public PrecioDto? PrecioVigente { get; set; }

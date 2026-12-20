@@ -1,15 +1,64 @@
-@model ProductoPublicoDto
-@{ViewData["Title"]=Model.Nombre;var comprador=User.IsInRole("COMPRADOR");}
-@* Lo que ve cualquiera que escanea la etiqueta del producto: como un catálogo impreso, sin costos ni existencias exactas. *@
-<span class="eyebrow">@Model.Familia.ToUpperInvariant() · @Model.Codigo</span>
-<h1>@Model.Nombre</h1>
-<p class="muted">@Model.Clasificacion · @Model.Presentacion · se vende por @Model.UnidadVenta</p>
-<section class="producto-publico">
-@if(Model.Precio is decimal precio){<p class="precio-publico"><strong>Bs&nbsp;@precio.ToString("N2")</strong><span>por @Model.UnidadVenta</span></p>}
-<p><span class="badge @(Model.Disponible?"":"aviso")">@(Model.Disponible?"Disponible hoy":"A pedido: lo preparamos para ti")</span></p>
-@if(!string.IsNullOrWhiteSpace(Model.Descripcion)){<p>@Model.Descripcion</p>}
-<p class="hint">El precio puede variar según tu acuerdo comercial; el que vale es el de tu cotización.</p>
-</section>
-@if(comprador){<a class="button full" href="/Cotizaciones/Solicitar?productoId=@Model.Id">Pedir este producto</a>}
-else{<a class="button full" href="/Cuenta/IniciarSesion?returnUrl=@Uri.EscapeDataString("/p/"+Model.Id)">Pedir este producto</a>
-<p class="auth-note">Para pedir, <a href="/Cuenta/IniciarSesion?returnUrl=@Uri.EscapeDataString("/p/"+Model.Id)">inicia sesión</a> o <a href="/Cuenta/Registro">crea tu cuenta de comprador</a>. ¿Ya tienes un pedido? <a href="/Seguimiento">Rastréalo con tu código</a>.</p>}
+@model SGCP.Web.Controllers.ProductoPaginaViewModel
+@{
+    Layout = "_LayoutTienda";
+    var p = Model.Producto;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-BO");
+    var invariante = System.Globalization.CultureInfo.InvariantCulture;
+    var placeholder = "/images/tienda/" + (p.Familia == "Derivado" ? "derivado" : "carne") + ".svg";
+    var fotos = p.Fotos.Select(f => "/fotos/" + f).ToList();
+    if (fotos.Count == 0) { fotos.Add(placeholder); }
+    ViewData["Title"] = p.Nombre;
+    ViewData["Descripcion"] = $"{p.Nombre} · {p.Presentacion}" + (p.Precio is decimal pr ? $" · Bs {pr.ToString("N2", es)} por {p.UnidadVenta}" : "") + (string.IsNullOrWhiteSpace(p.Descripcion) ? "" : " · " + p.Descripcion);
+    ViewData["Imagen"] = fotos[0];
+    ViewData["Canonica"] = "/p/" + p.Id;
+    ViewData["TipoOg"] = "product";
+    var paso = p.UnidadVenta switch { "kg" => "0.5", "g" => "100", _ => "1" };
+    var inicial = p.UnidadVenta == "g" ? "500" : "1";
+}
+<div class="t-contenedor">
+    <nav class="t-miga" aria-label="Estás en"><a href="/">Inicio</a> / <a href="/#catalogo">Catálogo</a> / <span>@p.Clasificacion</span></nav>
+    <article class="t-ficha" data-producto data-id="@p.Id" data-nombre="@p.Nombre" data-precio="@(p.Precio?.ToString(invariante) ?? "")" data-unidad="@p.UnidadVenta" data-foto="@fotos[0]">
+        <div class="t-galeria" data-galeria>
+            <div class="t-galeria-principal @(p.Fotos.Count > 0 ? "real" : "")"><img src="@fotos[0]" alt="@p.Nombre" data-galeria-principal width="800" height="600" /></div>
+            @if (fotos.Count > 1)
+            {
+                <div class="t-galeria-miniaturas" role="group" aria-label="Fotos de @p.Nombre">
+                    @for (var i = 0; i < fotos.Count; i++)
+                    {
+                        <button type="button" data-galeria-foto="@fotos[i]" aria-pressed="@(i == 0 ? "true" : "false")" aria-label="Foto @(i + 1) de @fotos.Count"><img src="@fotos[i]" alt="" loading="lazy" width="96" height="72" /></button>
+                    }
+                </div>
+            }
+        </div>
+        <div class="t-ficha-info">
+            <span class="t-etiqueta estatica">@p.Familia · @p.Clasificacion</span>
+            <h1>@p.Nombre</h1>
+            <p class="t-meta">@p.Presentacion · se vende por @p.UnidadVenta · código @p.Codigo</p>
+            <p class="t-precio grande">@if (p.Precio is decimal precio) { <strong>Bs&nbsp;@precio.ToString("N2", es)</strong><span>por @p.UnidadVenta</span> } else { <strong class="consultar">Consultar precio</strong> }</p>
+            <p class="t-disp @(p.Disponible ? "si" : "no")">@(p.Disponible ? "Disponible hoy" : "A pedido: lo preparamos para tu fecha")</p>
+            <div class="t-compra">
+                <div class="t-cantidad">
+                    <button type="button" data-menos aria-label="Menos">−</button>
+                    <label class="sr-only" for="cantidad">Cantidad en @p.UnidadVenta</label>
+                    <input id="cantidad" type="number" inputmode="decimal" min="@paso" step="@paso" value="@inicial" data-cantidad />
+                    <span>@p.UnidadVenta</span>
+                    <button type="button" data-mas aria-label="Más">+</button>
+                </div>
+                <button type="button" class="button" data-agregar data-con-cantidad>Añadir a mi selección</button>
+            </div>
+            <div class="t-ficha-enlaces">
+                <button type="button" class="t-enlace" data-compartir data-titulo="@p.Nombre">Compartir este producto</button>
+                <button type="button" class="t-enlace" data-favorito="@p.Id" aria-pressed="false">♥ Guardar en favoritos</button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(p.Descripcion)) { <div class="t-ficha-descripcion"><h2>Descripción</h2><p>@p.Descripcion</p></div> }
+            <p class="t-nota">El precio es el base. Según tu tipo de cliente o la cantidad puede ser mejor; el que vale es el de tu cotización.</p>
+        </div>
+    </article>
+    @if (Model.Relacionados.Count > 0)
+    {
+        <section class="t-relacionados" aria-labelledby="titulo-relacionados">
+            <h2 id="titulo-relacionados">También te puede interesar</h2>
+            <div class="t-grilla">@foreach (var r in Model.Relacionados) { <partial name="_TarjetaProducto" model="r" /> }</div>
+        </section>
+    }
+</div>

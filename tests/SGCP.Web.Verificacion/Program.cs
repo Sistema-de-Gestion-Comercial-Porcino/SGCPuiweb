@@ -311,6 +311,8 @@ var perfiles = new Dictionary<string, string[]>
     ("/VentasRapidas", (p, c) => p("pedidos.administrar")), ("/Fidelidad", (p, c) => p("clientes.consultar")),
     ("/Sanidad", (p, c) => p("produccion.consultar")), ("/Produccion", (p, c) => p("produccion.consultar")), ("/PorProducir", (p, c) => p("produccion.consultar")),
     ("/Incidencias", (p, c) => p("inventario.consultar")), ("/Almacen/Existencias", (p, c) => p("inventario.consultar")),
+    // Sprint 6 · «Stock bajo» se suma con el mismo permiso que Existencias.
+    ("/Almacen/StockBajo", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
     ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
@@ -366,5 +368,43 @@ Check(typeof(SGCP.Web.Controllers.ProductoPublicoController).GetCustomAttributes
     && verPublico.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), true).Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Single().Template == "/p/{id:guid}"
     && typeof(SGCP.Web.Controllers.BuscarController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Length == 1,
     "El QR del producto abre /p/{id} sin iniciar sesión; el buscador pide sesión");
+// Sprint 6 · stock mínimo.
+var stockBajo = System.Text.Json.JsonSerializer.Deserialize<List<ProductoStockBajoDto>>("""
+[{"productoId":"b7bcd540-fe2b-4ca0-8a4b-8502a9551c39","codigo":"DEMO-PIE","nombre":"Pierna","unidad":"kg","minimo":10.0,"fisico":0,"reservado":0,"disponible":0,"falta":10.0,"enProduccion":4.5,"agotado":true}]
+""", new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+var producto = System.Text.Json.JsonSerializer.Deserialize<ProductoDto>("""{"id":"b7bcd540-fe2b-4ca0-8a4b-8502a9551c39","nombre":"Pierna","stockMinimo":12.5}""",
+    new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+Check(stockBajo.Single().Agotado && stockBajo[0].Falta == 10m && stockBajo[0].EnProduccion == 4.5m && producto.StockMinimo == 12.5m,
+    "La lista de stock bajo y el mínimo del producto se leen de la API");
+var menuStock = MenuPrincipal.Secciones(conInventario, "Almacen", "StockBajo").SelectMany(x => x.Opciones).ToList();
+Check(menuStock.Single(x => x.Activa).Ruta == "/Almacen/StockBajo" && !MenuPrincipal.Secciones(sinInventario, "Inicio", "Index").SelectMany(x => x.Opciones).Any(x => x.Ruta == "/Almacen/StockBajo"),
+    "«Stock bajo» aparece en Almacén para quien consulta inventario y se marca al abrirlo; Ventas no lo ve");
+var rangoMinimo = typeof(SGCP.Web.Models.ViewModels.ProductoFormViewModel).GetProperty("StockMinimo")!.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.RangeAttribute), true).Cast<System.ComponentModel.DataAnnotations.RangeAttribute>().Single();
+Check(typeof(SGCP.Web.Controllers.ContadoresController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Length == 1
+    && !rangoMinimo.IsValid(-1m) && rangoMinimo.IsValid(0m) && rangoMinimo.IsValid(null),
+    "Los contadores del menú piden sesión; el stock mínimo es opcional y no admite negativos");
+// Sprint 6 · fotos y tienda pública.
+var idA = Guid.NewGuid(); var idB = Guid.NewGuid();
+var seleccion = SGCP.Web.Controllers.SeleccionTienda.Leer($"{idA}:1.5,{idB}:3,{idA}:9,basura,{Guid.NewGuid()}:-2,{Guid.NewGuid()}:abc");
+Check(seleccion.Count == 2 && seleccion[0] == (idA, 1.5m) && seleccion[1] == (idB, 3m) && SGCP.Web.Controllers.SeleccionTienda.Leer(null).Count == 0
+    && SGCP.Web.Controllers.SeleccionTienda.Leer(string.Join(",", Enumerable.Range(0, 40).Select(_ => Guid.NewGuid() + ":1"))).Count == 30,
+    "«Mi selección» llega a la solicitud de cotización con sus cantidades; lo repetido, negativo o ilegible se descarta");
+var negocio = new SGCP.Web.Models.NegocioOpciones { WhatsApp = "59170000000" };
+Check(negocio.TieneWhatsApp && negocio.WhatsAppVisible == "70000000" && negocio.EnlaceWhatsApp("Hola & chau") == "https://wa.me/59170000000?text=Hola%20%26%20chau"
+    && !new SGCP.Web.Models.NegocioOpciones().TieneWhatsApp && !new SGCP.Web.Models.NegocioOpciones { WhatsApp = "+591 700" }.TieneWhatsApp,
+    "El WhatsApp del negocio se configura; sin número válido la tienda no ofrece WhatsApp");
+var productoTienda = System.Text.Json.JsonSerializer.Deserialize<ProductoPublicoDto>($$"""{"id":"{{idA}}","nombre":"Costilla","precio":45,"disponible":true,"fotos":["{{idB}}"],"clasificacionId":"{{idA}}"}""",
+    new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+Check(productoTienda.Fotos.Single() == idB && productoTienda.ClasificacionId == idA,
+    "La tienda lee de la API las fotos del producto y su clasificación");
+bool Anonimo(Type t, string? metodo = null) => (metodo is null ? t : (System.Reflection.MemberInfo)t.GetMethods().First(m => m.Name == metodo))
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), true).Length == 1;
+string? Politica(string metodo) => typeof(SGCP.Web.Controllers.ProductosController).GetMethods().Single(m => m.Name == metodo)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().SingleOrDefault()?.Policy;
+bool SoloPost(string metodo) => typeof(SGCP.Web.Controllers.ProductosController).GetMethods().Single(m => m.Name == metodo)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1;
+Check(Anonimo(typeof(SGCP.Web.Controllers.TiendaController)) && Anonimo(typeof(SGCP.Web.Controllers.InicioController), "Index")
+    && new[] { "SubirFotos", "QuitarFoto", "PortadaFoto" }.All(m => Politica(m) == "catalogo.administrar" && SoloPost(m)),
+    "La portada y la tienda se ven sin cuenta; subir, quitar u ordenar fotos pide administrar el catálogo y solo por POST");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

@@ -1,0 +1,126 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SGCP.Web.Models.NegocioOpciones> OpcionesNegocio
+@{
+    var negocio = OpcionesNegocio.Value;
+    var acceso = User.Identity?.IsAuthenticated == true;
+    var comprador = User.IsInRole("COMPRADOR");
+    var sesion = !acceso ? "anonimo" : comprador ? "comprador" : "personal";
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var titulo = ViewData["Title"] as string;
+    var descripcion = ViewData["Descripcion"] as string ?? negocio.Lema;
+    var imagen = ViewData["Imagen"] as string ?? "/images/sgcp-logo.png";
+    var canonica = ViewData["Canonica"] as string ?? Context.Request.Path.ToString();
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#123f34" />
+    <title>@(string.IsNullOrEmpty(titulo) ? negocio.Nombre + " · " + negocio.Lema : titulo + " · " + negocio.Nombre)</title>
+    <meta name="description" content="@descripcion" />
+    <link rel="canonical" href="@(baseUrl + canonica)" />
+    <meta property="og:type" content="@(ViewData["TipoOg"] as string ?? "website")" />
+    <meta property="og:site_name" content="@negocio.Nombre" />
+    <meta property="og:title" content="@(titulo ?? negocio.Nombre)" />
+    <meta property="og:description" content="@descripcion" />
+    <meta property="og:image" content="@(baseUrl + imagen)" />
+    <meta property="og:url" content="@(baseUrl + canonica)" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tienda.css" asp-append-version="true" />
+</head>
+<body class="tienda" data-sesion="@sesion" data-negocio="@negocio.Nombre" data-whatsapp="@(negocio.TieneWhatsApp ? negocio.WhatsApp : "")">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="t-cabecera">
+    <div class="t-contenedor t-cabecera-fila">
+        <a class="t-marca" href="/" aria-label="@negocio.Nombre, inicio">
+            <img src="~/images/sgcp-logo.png" asp-append-version="true" alt="" width="40" height="40" />
+            <span>@negocio.Nombre<small>@negocio.Ciudad</small></span>
+        </a>
+        <nav class="t-nav" aria-label="Secciones">
+            <a href="/#catalogo">Catálogo</a>
+            <a href="/#como-comprar">Cómo comprar</a>
+            <a href="/#nosotros">Nosotros</a>
+            <a href="/#contacto">Contacto</a>
+        </nav>
+        <div class="t-acciones">
+            <button type="button" class="t-boton-seleccion" data-abrir-seleccion aria-haspopup="dialog" aria-controls="seleccion">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#cart"></use></svg>
+                <span>Mi selección</span><b class="t-contador" data-contador-seleccion hidden>0</b>
+            </button>
+            @if (!acceso)
+            {
+                <a class="button small" href="/Cuenta/IniciarSesion?returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)">Entrar</a>
+            }
+            else
+            {
+                <a class="button small" href="/Inicio">@(comprador ? "Mi cuenta" : "Ir al sistema")</a>
+            }
+        </div>
+    </div>
+</header>
+<main id="contenido">
+    @if (TempData["Exito"] is string exito) { <div class="t-contenedor"><p class="t-aviso exito" role="status">@exito</p></div> }
+    @if (TempData["Error"] is string error) { <div class="t-contenedor"><p class="t-aviso error" role="alert">@error</p></div> }
+    @RenderBody()
+</main>
+<footer class="t-pie">
+    <div class="t-contenedor t-pie-grid">
+        <div>
+            <a class="t-marca claro" href="/"><img src="~/images/sgcp-logo.png" asp-append-version="true" alt="" width="40" height="40" /><span>@negocio.Nombre<small>@negocio.Ciudad</small></span></a>
+            <p>@negocio.Lema</p>
+        </div>
+        <div>
+            <h2>La tienda</h2>
+            <a href="/#catalogo">Catálogo</a>
+            <a href="/#como-comprar">Cómo comprar</a>
+            <a href="/Seguimiento">Sigue tu pedido</a>
+            <a href="/Cuenta/Registro">Crear mi cuenta</a>
+        </div>
+        <div>
+            <h2>Contacto</h2>
+            @if (negocio.TieneWhatsApp) { <a href="@negocio.EnlaceWhatsApp("Hola " + negocio.Nombre + ", quiero hacer una consulta.")" target="_blank" rel="noopener">WhatsApp @negocio.WhatsAppVisible</a> }
+            @if (!string.IsNullOrWhiteSpace(negocio.Direccion)) { <span>@negocio.Direccion</span> }
+            <span>@negocio.Horario</span>
+        </div>
+        <div>
+            <h2>Equipo</h2>
+            <a href="/Cuenta/IniciarSesion">Acceso del equipo</a>
+            <span class="t-nota">Precios en bolivianos · hora de Bolivia</span>
+        </div>
+    </div>
+</footer>
+
+<div class="t-seleccion-fondo" data-cerrar-seleccion hidden></div>
+<aside class="t-seleccion" id="seleccion" role="dialog" aria-modal="true" aria-labelledby="seleccion-titulo" hidden>
+    <div class="t-seleccion-cabeza">
+        <h2 id="seleccion-titulo">Mi selección</h2>
+        <button type="button" class="t-cerrar" data-cerrar-seleccion aria-label="Cerrar mi selección">✕</button>
+    </div>
+    <div class="t-seleccion-cuerpo" data-lista-seleccion></div>
+    <div class="t-seleccion-pie" data-pie-seleccion>
+        <p class="t-total"><span>Total de referencia</span><strong data-total-seleccion>Bs&nbsp;0,00</strong></p>
+        <p class="t-nota">Es el precio base. Tu cotización confirma el precio final, la fecha y la entrega; enviar la selección no cobra ni reserva nada.</p>
+        <div class="t-seleccion-botones">
+            @if (comprador)
+            {
+                <a class="button full" data-enviar-seleccion href="/Cotizaciones/Solicitar">Enviar mi solicitud</a>
+            }
+            else if (!acceso)
+            {
+                <a class="button full" data-enviar-seleccion data-con-cuenta href="/Cuenta/IniciarSesion">Pedir con mi cuenta</a>
+                <a class="t-enlace" href="/Cuenta/Registro">¿No tienes cuenta? Créala en un minuto</a>
+            }
+            else
+            {
+                <p class="t-nota">Estás con una cuenta del equipo: la selección se envía desde la cuenta de un comprador.</p>
+            }
+            @if (negocio.TieneWhatsApp) { <a class="button secondary full" data-whatsapp-seleccion href="#" target="_blank" rel="noopener">Consultar por WhatsApp</a> }
+        </div>
+    </div>
+</aside>
+<div class="t-toast" role="status" aria-live="polite" data-toast hidden></div>
+<script src="~/js/tienda.js" asp-append-version="true" defer></script>
+</body>
+</html>

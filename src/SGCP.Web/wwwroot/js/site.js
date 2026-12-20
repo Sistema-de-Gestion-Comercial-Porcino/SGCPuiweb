@@ -1,4 +1,20 @@
 (() => {
+  // Contadores del menú (stock bajo, …): se piden después de cargar la página y se muestran junto a cada opción.
+  const enlacesMenu = document.querySelectorAll('#navegacion a[data-ruta]');
+  if (enlacesMenu.length) {
+    fetch('/Contadores', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(r => r.ok ? r.json() : {})
+      .then(c => enlacesMenu.forEach(a => {
+        const n = c[a.dataset.ruta];
+        if (!n) return;
+        const b = document.createElement('b');
+        b.className = 'nav-badge';
+        b.textContent = n > 99 ? '99+' : String(n);
+        b.setAttribute('aria-label', n + ' pendientes');
+        a.appendChild(b);
+      }))
+      .catch(() => {});
+  }
   const toggle = document.querySelector('.menu-toggle');
   const sidebar = document.getElementById('navegacion');
   const shade = document.getElementById('sombra');
@@ -319,3 +335,59 @@ document.querySelectorAll('[data-copiar]').forEach(boton => boton.addEventListen
   catch { window.prompt('Copia el enlace:', texto); }
   setTimeout(() => { boton.textContent = original; }, 2000);
 }));
+
+// Sprint 6 · Confirmación corta para acciones que no tienen página propia (por ejemplo, quitar una foto).
+document.querySelectorAll('form[data-confirmar]').forEach(f => f.addEventListener('submit', e => {
+    if (!confirm(f.dataset.confirmar)) e.preventDefault();
+}));
+
+// Sprint 6 · Fotos del producto: se reducen a 1600 px en el navegador (WebP, o JPG si no hay WebP) y se suben juntas.
+document.querySelectorAll('form[data-subir-fotos]').forEach(form => {
+    const entrada = form.querySelector('input[type=file]');
+    const estado = form.querySelector('[data-fotos-estado]');
+    const restantes = Number(form.dataset.restantes || 6);
+    const reducir = archivo => new Promise(resolver => {
+        const url = URL.createObjectURL(archivo);
+        const img = new Image();
+        img.onload = () => {
+            const escala = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            const lienzo = document.createElement('canvas');
+            lienzo.width = Math.round(img.naturalWidth * escala);
+            lienzo.height = Math.round(img.naturalHeight * escala);
+            lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
+            URL.revokeObjectURL(url);
+            const terminar = (blob, ext) => resolver(blob ? new File([blob], archivo.name.replace(/\.[^.]+$/, '') + ext, { type: blob.type }) : archivo);
+            lienzo.toBlob(b => b && b.type === 'image/webp' ? terminar(b, '.webp')
+                : lienzo.toBlob(j => terminar(j, '.jpg'), 'image/jpeg', 0.85), 'image/webp', 0.85);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolver(archivo); };
+        img.src = url;
+    });
+    entrada.addEventListener('change', () => {
+        const n = entrada.files.length;
+        estado.textContent = n === 0 ? 'Ninguna foto elegida.' : n > restantes ? `Elegiste ${n}; caben ${restantes} más. Se subirán las primeras ${restantes}.` : `${n} ${n === 1 ? 'foto elegida' : 'fotos elegidas'}. Pulsa «Subir».`;
+    });
+    form.addEventListener('submit', async e => {
+        if (!window.fetch || !window.FormData) return;
+        e.preventDefault();
+        const archivos = [...entrada.files].slice(0, restantes);
+        if (archivos.length === 0) { estado.textContent = 'Primero elige una o más fotos.'; return; }
+        const boton = form.querySelector('button');
+        boton.disabled = true;
+        estado.textContent = 'Preparando las fotos…';
+        const datos = new FormData();
+        datos.append('__RequestVerificationToken', form.querySelector('[name=__RequestVerificationToken]').value);
+        for (const a of archivos) datos.append('archivos', await reducir(a));
+        estado.textContent = 'Subiendo…';
+        try {
+            const r = await fetch(form.action, { method: 'POST', body: datos, headers: { Accept: 'application/json' } });
+            if (!r.ok) throw new Error();
+        } catch {
+            estado.textContent = 'No se pudo subir. Revisa la conexión y vuelve a intentar.';
+            boton.disabled = false;
+            return;
+        }
+        location.href = location.pathname + '#fotos';
+        location.reload();
+    });
+});

@@ -874,3 +874,21 @@ td .actions { flex-wrap: nowrap; white-space: nowrap; }
 .qr-producto .hint { margin-bottom: 14px; }
 .buscar-form { display: flex; gap: 10px; margin-bottom: 18px; } .buscar-form input { flex: 1 1 auto; min-width: 0; }
 .lotes-linea { display: block; margin-top: 4px; font-size: 11px; } .lotes-linea a { font-weight: 700; }
+
+/* Sprint 6 · stock mínimo: contador del menú y formulario corto del mínimo. */
+.sidebar nav a .nav-badge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#c0392b;color:#fff;font-size:.75rem;font-weight:750;line-height:22px;text-align:center;flex:0 0 auto}
+.sidebar nav a.active .nav-badge{background:#c0392b;color:#fff}
+.minimo-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.minimo-form label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.minimo-form input[type=number]{width:120px}
+td .minimo-form{margin-top:0;flex-wrap:nowrap}
+.facts dd .badge{margin-left:8px}
+/* Sprint 6 · Fotos del producto */
+.fotos-lista{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.fotos-lista li{position:relative;display:flex;flex-direction:column;gap:8px}
+.fotos-lista img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line,#e5e7eb);background:#f6f4f1}
+.fotos-lista .badge{position:absolute;top:8px;left:8px}
+.fotos-acciones{display:flex;flex-wrap:wrap;gap:6px}
+.fotos-acciones form{margin:0}
+.fotos-subir{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.fotos-subir label.button{cursor:pointer}
