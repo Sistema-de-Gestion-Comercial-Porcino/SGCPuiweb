@@ -121,6 +121,8 @@ public class DetalleCotizacionDto
 }
 public class CotizacionDto
 {
+    /// <summary>Sprint 6 · Cupón que pidió usar el cliente.</summary>
+    public string Cupon { get; set; } = "";
     public Guid Id { get; set; }
     public string Codigo { get; set; } = "";
     public int Version { get; set; }
@@ -178,6 +180,8 @@ public class PedidoDto
     public decimal Total { get; set; }
     /// <summary>Sprint 6: porcentaje del descuento por fidelidad aplicado al confirmar (0 = sin descuento).</summary>
     public decimal DescuentoFidelidad { get; set; }
+    /// <summary>Sprint 6 · Porcentaje del cupón aplicado (0 = sin cupón).</summary>
+    public decimal DescuentoCupon { get; set; }
     /// <summary>Sprint 6: código para seguir el pedido sin iniciar sesión (/Seguimiento/CODIGO).</summary>
     public string? CodigoSeguimiento { get; set; }
     public List<DetallePedidoDto> Detalles { get; set; } = []

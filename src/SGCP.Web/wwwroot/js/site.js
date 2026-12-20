@@ -391,3 +391,8 @@ document.querySelectorAll('form[data-subir-fotos]').forEach(form => {
         location.reload();
     });
 });
+
+// v6.1.10 · Ofertas y cupones: el formulario muestra el producto o el código según el tipo.
+document.querySelectorAll('[data-tipo-promocion]').forEach(s => s.addEventListener('change', () => {
+  const f = s.closest('[data-promocion]'); if (f) f.dataset.tipo = s.value;
+}));

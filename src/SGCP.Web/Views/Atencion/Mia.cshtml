@@ -1,0 +1,38 @@
+@model SGCP.Web.Controllers.AtencionViewModel
+@{ ViewData["Title"] = "Atención"; var n = Model.Nueva; }
+<div class="page-head">
+<div><span class="eyebrow">MI CUENTA</span>
+<h1>¿Te ayudamos?</h1>
+<p>Escríbenos una duda, un pedido grande o un reclamo. Alguien del equipo te responde por WhatsApp o te llama, y aquí ves la respuesta.</p>
+</div>
+</div>
+<section class="card form-card">
+<h2>Nueva solicitud</h2>
+<form method="post" asp-controller="Atencion" asp-action="Index">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<div class="form-grid">
+<div class="field"><label for="Nueva_Tema">¿De qué se trata?</label><select id="Nueva_Tema" name="Nueva.Tema">
+@foreach (var t in new[] { "CONSULTA", "PEDIDO_GRANDE", "RECLAMO", "OTRO" }){<option value="@t" selected="@(n.Tema==t)">@AtencionDto.NombreTema(t)</option>}
+</select></div>
+<div class="field campo-casilla"><label class="checkbox"><input type="checkbox" name="Nueva.PrefiereLlamada" value="true" checked="@n.PrefiereLlamada"/> Prefiero que me llamen</label><input type="hidden" name="Nueva.PrefiereLlamada" value="false"/></div>
+<div class="field wide"><label for="Nueva_Mensaje">Tu mensaje</label><textarea id="Nueva_Mensaje" name="Nueva.Mensaje" rows="4" maxlength="500" required placeholder="Ej.: Necesito 40 kg de costilla para el sábado">@n.Mensaje</textarea></div>
+</div>
+<div class="form-actions"><button class="button" type="submit">Enviar</button></div>
+</form>
+</section>
+@if (Model.Solicitudes.Count > 0)
+{
+<section class="card">
+<h2>Mis solicitudes</h2>
+<ul class="lista-atencion">
+@foreach (var s in Model.Solicitudes)
+{
+<li>
+<div class="lista-atencion-cabeza"><span class="strong">@AtencionDto.NombreTema(s.Tema)</span><span class="hint">@Hora.Mostrar(s.CreadaEn)</span>@if (s.Estado == "ATENDIDA"){<span class="badge success">Atendida</span>}else{<span class="badge aviso">Pendiente</span>}</div>
+<p>@s.Mensaje</p>
+@if (s.Estado == "ATENDIDA"){<p class="respuesta"><b>Respuesta:</b> @s.Respuesta</p>}
+</li>
+}
+</ul>
+</section>
+}

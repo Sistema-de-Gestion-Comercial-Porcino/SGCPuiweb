@@ -75,6 +75,10 @@
         }
         <span class="t-filtros-separador" aria-hidden="true"></span>
         <button type="button" class="t-chip" data-filtro-disp aria-pressed="false">Disponibles hoy</button>
+        @if (Model.Productos.Any(x => x.Oferta is not null))
+        {
+            <button type="button" class="t-chip t-chip-oferta" data-filtro-oferta aria-pressed="false">En oferta <span>@Model.Productos.Count(x => x.Oferta is not null)</span></button>
+        }
         <button type="button" class="t-chip" data-filtro-fav aria-pressed="false">♥ Mis favoritos <span data-conteo-fav>0</span></button>
     </div>
     <p class="t-resultado" data-resultado aria-live="polite">@Model.Productos.Count @(Model.Productos.Count == 1 ? "producto" : "productos")</p>

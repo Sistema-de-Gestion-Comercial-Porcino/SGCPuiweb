@@ -10,7 +10,7 @@ namespace SGCP.Web.Controllers;
 /// cargar, para que ninguna pantalla espere por ellos; cada usuario los tiene guardados un minuto.
 /// </summary>
 [Authorize]
-public class ContadoresController(InventarioApi api, IMemoryCache cache, ILogger<ContadoresController> registro) : Controller
+public class ContadoresController(InventarioApi api, ClientesApi clientes, IMemoryCache cache, ILogger<ContadoresController> registro) : Controller
 {
     [HttpGet("/Contadores")]
     public async Task<IActionResult> Index()
@@ -23,6 +23,14 @@ public class ContadoresController(InventarioApi api, IMemoryCache cache, ILogger
             {
                 if (User.HasClaim("permiso", "inventario.consultar") && !User.IsInRole("COMPRADOR"))
                     contadores["/Almacen/StockBajo"] = (await api.Get<List<ProductoStockBajoDto>>("inventario/stock-bajo")).Count;
+                if (User.HasClaim("permiso", "clientes.consultar") && !User.IsInRole("COMPRADOR"))
+                {
+                    // «Lo que esperan» cuenta solo lo que ya volvió y falta avisar; «Atención», lo pendiente.
+                    var avisos = clientes.Get<List<AvisoDisponibilidadDto>>("avisos-disponibilidad?pendientes=true");
+                    var atenciones = clientes.Get<List<AtencionDto>>("atenciones?estado=PENDIENTE");
+                    contadores["/Avisos"] = (await avisos).Count(x => x.DisponibleAhora);
+                    contadores["/Atencion"] = (await atenciones).Count;
+                }
             }
             catch (ApiException e)
             {

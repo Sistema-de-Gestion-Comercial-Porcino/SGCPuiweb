@@ -44,6 +44,8 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         if (id is null && productoId is not null)
             m.Detalles = [new DetalleSolicitudViewModel { ProductoId = productoId.Value, Cantidad = 1 }];
         // Desde «Mi selección» de la tienda: id:cantidad separados por comas.
+        if (id is null && Request.Query.TryGetValue("cupon", out var cuponTienda))
+            m.Cupon = cuponTienda.ToString();
         if (id is null && SeleccionTienda.Leer(seleccion) is { Count: > 0 } lineas)
             m.Detalles = lineas.Select(x => new DetalleSolicitudViewModel { ProductoId = x.ProductoId, Cantidad = x.Cantidad }).ToList();
         if (id is not null)
@@ -55,6 +57,7 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
                 return RedirectToAction(nameof(Detalle), new { id });
             }
             m.Id = id;
+            m.Cupon = c.Cupon;
             m.Detalles = c.Detalles.Select(x => new DetalleSolicitudViewModel { ProductoId = x.ProductoId, Cantidad = x.Cantidad }).ToList();
         }
         m.Productos = await api.Todos<ProductoDto>("productos?activo=true");
@@ -67,7 +70,7 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         Guid id = Guid.Empty;
         if (ModelState.IsValid && await Intentar(async () =>
         {
-            var cuerpo = new { detalles = m.Detalles.Select(x => new { x.ProductoId, x.Cantidad }) };
+            var cuerpo = new { detalles = m.Detalles.Select(x => new { x.ProductoId, x.Cantidad }), cupon = m.Cupon?.Trim() ?? "" };
             var r = m.Id is null ? await api.Post<CreadoDto>("cotizaciones/solicitudes", cuerpo)
                 : await api.Put<CreadoDto>($"cotizaciones/{m.Id}/solicitud", cuerpo);
             id = r.Id;

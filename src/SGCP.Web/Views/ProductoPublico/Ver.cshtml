@@ -35,7 +35,19 @@
             <h1>@p.Nombre</h1>
             <p class="t-meta">@p.Presentacion · se vende por @p.UnidadVenta · código @p.Codigo</p>
             <p class="t-precio grande">@if (p.Precio is decimal precio) { <strong>Bs&nbsp;@precio.ToString("N2", es)</strong><span>por @p.UnidadVenta</span> } else { <strong class="consultar">Consultar precio</strong> }</p>
+            @if (p.Oferta is { } oferta)
+            {
+                <p class="t-oferta-ficha"><span class="t-oferta estatica">−@oferta.Porcentaje.ToString("0.##") %</span> @oferta.Nombre · hasta el @Hora.Local(oferta.Hasta).ToString("dd/MM"). Se descuenta al confirmar tu pedido.</p>
+            }
             <p class="t-disp @(p.Disponible ? "si" : "no")">@(p.Disponible ? "Disponible hoy" : "A pedido: lo preparamos para tu fecha")</p>
+            @if (!p.Disponible && (User.Identity?.IsAuthenticated != true || User.IsInRole("COMPRADOR")))
+            {
+                <form method="post" asp-controller="Avisos" asp-action="Pedir" class="t-avisame" id="avisame">
+                    <input type="hidden" name="productoId" value="@p.Id" />
+                    <button type="submit" class="button secondary">🔔 Avísame cuando vuelva</button>
+                    <span>@(User.Identity?.IsAuthenticated == true ? "Te escribimos por WhatsApp apenas lo tengamos." : "Inicia sesión y te escribimos por WhatsApp apenas lo tengamos.")</span>
+                </form>
+            }
             <div class="t-compra">
                 <div class="t-cantidad">
                     <button type="button" data-menos aria-label="Menos">−</button>

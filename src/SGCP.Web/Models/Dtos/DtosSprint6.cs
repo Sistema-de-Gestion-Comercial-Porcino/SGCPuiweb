@@ -24,6 +24,7 @@ public class PedidoConfirmadoDto
     public string Codigo { get; set; } = "";
     public List<LineaReservadaDto> Lineas { get; set; } = [];
     public decimal DescuentoFidelidad { get; set; }
+    public DescuentoPedidoDto? Descuento { get; set; }
 }
 
 public class DisponibilidadDto
@@ -134,6 +135,7 @@ public class VentaRapidaRealizadaDto
     public string Pedido { get; set; } = "";
     public decimal Total { get; set; }
     public decimal DescuentoFidelidad { get; set; }
+    public DescuentoPedidoDto? Descuento { get; set; }
     public decimal Pagado { get; set; }
     public decimal Saldo { get; set; }
     public string Modalidad { get; set; } = "";

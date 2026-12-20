@@ -1,0 +1,74 @@
+@model SGCP.Web.Controllers.PromocionesViewModel
+@{
+    ViewData["Title"] = "Ofertas y cupones";
+    var edita = User.HasClaim("permiso", "costos.administrar");
+    var n = Model.Nueva;
+    var ic = System.Globalization.CultureInfo.InvariantCulture;
+    string Fecha(DateTime utc) => Hora.Local(utc).ToString("dd/MM/yyyy");
+}
+<div class="page-head">
+<div><span class="eyebrow">VENTAS · PROMOCIONES</span>
+<h1>Ofertas y cupones</h1>
+<p>Una <b>oferta</b> baja el precio de un producto entre dos fechas y se ve en la tienda. Un <b>cupón</b> es un código que el cliente escribe al pedir y descuenta todo su pedido. Cada pedido lleva <b>un solo descuento</b>: al confirmarlo se aplica el mayor entre fidelización, ofertas y cupón.</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Fidelidad">Clientes fidelizados</a></div>
+</div>
+@if (edita)
+{
+<section class="card form-card" id="formulario">
+<h2>@(n.Id is null ? "Nueva promoción" : "Editar promoción")</h2>
+<form method="post" asp-controller="Promociones" asp-action="Index" data-promocion data-tipo="@n.Tipo">
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<input type="hidden" name="Nueva.Id" value="@n.Id"/>
+<div class="form-grid">
+<div class="field"><label for="Nueva_Tipo">Tipo</label>
+@if (n.Id is null)
+{
+<select id="Nueva_Tipo" name="Nueva.Tipo" data-tipo-promocion><option value="OFERTA" selected="@(n.Tipo=="OFERTA")">Oferta de un producto</option><option value="CUPON" selected="@(n.Tipo=="CUPON")">Cupón para todo el pedido</option></select>
+}
+else
+{
+<input type="hidden" name="Nueva.Tipo" value="@n.Tipo"/><input id="Nueva_Tipo" value="@(n.Tipo=="CUPON"?"Cupón":"Oferta")" readonly/>
+}
+</div>
+<div class="field"><label for="Nueva_Nombre">Nombre</label><input id="Nueva_Nombre" name="Nueva.Nombre" value="@n.Nombre" maxlength="120" required placeholder="Ej.: Fin de semana parrillero"/></div>
+<div class="field" data-solo-oferta><label for="Nueva_ProductoId">Producto</label><select id="Nueva_ProductoId" name="Nueva.ProductoId" data-buscar=""><option value="">Elegir producto…</option>@foreach (var p in Model.Productos){<option value="@p.Id" selected="@(n.ProductoId==p.Id)">@p.Nombre · @p.Presentacion</option>}</select></div>
+<div class="field" data-solo-cupon><label for="Nueva_Codigo">Código del cupón</label><input id="Nueva_Codigo" name="Nueva.Codigo" value="@n.Codigo" maxlength="30" autocomplete="off" style="text-transform:uppercase" placeholder="Ej.: PARRILLA10"/><small class="hint">De 4 a 30 letras, números o guiones.</small></div>
+<div class="field"><label for="Nueva_Porcentaje">Descuento · %</label><input id="Nueva_Porcentaje" name="Nueva.Porcentaje" type="number" min="1" max="90" step="0.01" value="@n.Porcentaje.ToString("0.##", ic)" required/></div>
+<div class="field"><label for="Nueva_Desde">Desde</label><input id="Nueva_Desde" name="Nueva.Desde" type="date" value="@n.Desde?.ToString("yyyy-MM-dd")" required/></div>
+<div class="field"><label for="Nueva_Hasta">Hasta (incluido)</label><input id="Nueva_Hasta" name="Nueva.Hasta" type="date" value="@n.Hasta?.ToString("yyyy-MM-dd")" required/></div>
+<div class="field" data-solo-cupon><label for="Nueva_UsosMaximos">Tope de pedidos · opcional</label><input id="Nueva_UsosMaximos" name="Nueva.UsosMaximos" type="number" min="1" max="100000" value="@n.UsosMaximos"/><small class="hint">Vacío: sin tope.</small></div>
+</div>
+<div class="form-actions">@if (n.Id is not null){<a class="button secondary" href="/Promociones">Cancelar</a>}<button class="button" type="submit">@(n.Id is null ? "Crear promoción" : "Guardar cambios")</button></div>
+</form>
+</section>
+}
+<section class="card">
+<div class="section-heading"><h2>Promociones</h2><span class="hint">@Model.Promociones.Count(x => x.Vigente) vigentes</span></div>
+@if (Model.Promociones.Count == 0)
+{
+<div class="empty"><span class="empty-mark">%</span><h3>Sin promociones todavía</h3><p>Crea una oferta para mover un producto o un cupón para una campaña por WhatsApp.</p></div>
+}
+else
+{
+<div class="table-wrap"><table>
+<thead><tr><th>Promoción</th><th>Para</th><th class="num">Descuento</th><th>Fechas</th><th>Usos</th><th>Estado</th>@if (edita){<th></th>}</tr></thead>
+<tbody>@foreach (var p in Model.Promociones)
+{
+<tr>
+<td><span class="strong">@p.Nombre</span><small>@(p.Tipo == "CUPON" ? "Cupón" : "Oferta")</small></td>
+<td>@if (p.Tipo == "CUPON"){<code class="codigo-cupon">@p.Codigo</code><small>todo el pedido</small>}else{<a href="/Productos/Detalle/@p.ProductoId">@p.Producto</a>}</td>
+<td class="num strong">@p.Porcentaje.ToString("0.##") %</td>
+<td class="nowrap">@Fecha(p.Desde) – @Fecha(p.Hasta)</td>
+<td>@(p.Tipo == "CUPON" ? p.Usos + (p.UsosMaximos is int t ? " de " + t : "") : "—")</td>
+<td>@if (p.Vigente){<span class="badge success">Vigente</span>}else if (!p.Activa){<span class="badge">Pausada</span>}else if (p.Hasta < DateTime.UtcNow){<span class="badge">Terminó</span>}else if (p.Desde > DateTime.UtcNow){<span class="badge aviso">Programada</span>}else{<span class="badge">Agotado</span>}</td>
+@if (edita)
+{
+<td class="row-actions"><a class="button secondary small" href="/Promociones?editar=@p.Id#formulario">Editar</a>
+<form method="post" asp-controller="Promociones" asp-action="Estado" class="inline-form"><input type="hidden" name="id" value="@p.Id"/><input type="hidden" name="activa" value="@((!p.Activa).ToString().ToLowerInvariant())"/><button class="button secondary small" type="submit">@(p.Activa ? "Pausar" : "Activar")</button></form></td>
+}
+</tr>
+}</tbody></table></div>
+}
+@if (!edita){<p class="hint">Solo quien administra costos y precios crea o cambia promociones.</p>}
+</section>

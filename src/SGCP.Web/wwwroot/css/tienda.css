@@ -205,3 +205,12 @@ body.tienda { background: var(--paper); }
 @media (prefers-reduced-motion: reduce) {
   .t-tarjeta, .t-tarjeta-foto img, .t-categoria { transition: none; }
 }
+/* v6.1.10 · Ofertas y «Avísame cuando vuelva» */
+.t-oferta { position: absolute; top: 44px; left: 12px; padding: 4px 10px; border-radius: 999px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .3px; }
+.t-oferta.estatica { position: static; display: inline-block; margin-right: 6px; }
+.t-oferta-texto { margin: -8px 0 12px; color: var(--clay-dark); font-size: 12px; font-weight: 700; }
+.t-oferta-ficha { margin: 0 0 12px; color: var(--clay-dark); font-size: 14px; font-weight: 650; }
+.t-chip-oferta[aria-pressed="true"] { border-color: var(--clay); background: var(--clay); color: #fff; }
+.t-avisame { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--white); }
+.t-avisame span { color: var(--muted); font-size: 13px; }
+@media (max-width: 620px) { .t-oferta { top: 12px; } }

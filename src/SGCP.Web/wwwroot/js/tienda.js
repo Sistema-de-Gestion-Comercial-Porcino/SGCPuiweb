@@ -140,14 +140,14 @@
 
   // ---------- Filtros del catálogo ----------
   const grilla = document.querySelector('[data-grilla]');
-  const filtros = { texto: '', cat: '', disp: false, fav: false, orden: '' };
+  const filtros = { texto: '', cat: '', disp: false, oferta: false, fav: false, orden: '' };
   const tarjetas = grilla ? [...grilla.querySelectorAll('[data-producto]')] : [];
   tarjetas.forEach((t, i) => { t.dataset.posicion = String(i); t.dataset.normal = normalizar(t.dataset.buscar); });
   function aplicar() {
     if (!grilla) return;
     const texto = normalizar(filtros.texto);
     const palabras = texto.split(/\s+/).filter(Boolean);
-    const pasa = t => palabras.every(p => t.dataset.normal.includes(p)) && (!filtros.disp || t.dataset.disp === '1') && (!filtros.fav || favoritos.includes(t.dataset.id));
+    const pasa = t => palabras.every(p => t.dataset.normal.includes(p)) && (!filtros.disp || t.dataset.disp === '1') && (!filtros.oferta || t.dataset.oferta === '1') && (!filtros.fav || favoritos.includes(t.dataset.id));
     let visibles = 0;
     const conteo = {};
     tarjetas.forEach(t => {
@@ -185,12 +185,14 @@
     document.getElementById('catalogo')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }));
   document.querySelector('[data-filtro-disp]')?.addEventListener('click', e => { filtros.disp = !filtros.disp; e.currentTarget.setAttribute('aria-pressed', String(filtros.disp)); aplicar(); });
+  document.querySelector('[data-filtro-oferta]')?.addEventListener('click', e => { filtros.oferta = !filtros.oferta; e.currentTarget.setAttribute('aria-pressed', String(filtros.oferta)); aplicar(); });
   document.querySelector('[data-filtro-fav]')?.addEventListener('click', e => { filtros.fav = !filtros.fav; e.currentTarget.setAttribute('aria-pressed', String(filtros.fav)); aplicar(); });
   document.querySelector('[data-limpiar-filtros]')?.addEventListener('click', () => {
-    filtros.texto = ''; filtros.disp = false; filtros.fav = false;
+    filtros.texto = ''; filtros.disp = false; filtros.oferta = false; filtros.fav = false;
     const t = document.querySelector('[data-filtro-texto]'); if (t) t.value = '';
     document.querySelector('[data-filtro-disp]')?.setAttribute('aria-pressed', 'false');
     document.querySelector('[data-filtro-fav]')?.setAttribute('aria-pressed', 'false');
+    document.querySelector('[data-filtro-oferta]')?.setAttribute('aria-pressed', 'false');
     marcarCategoria('');
   });
 

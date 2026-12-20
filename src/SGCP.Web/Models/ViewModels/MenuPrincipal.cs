@@ -32,14 +32,19 @@ public static class MenuPrincipal
             (true, "USUARIOS Y CLIENTES", [
                 O("/Usuarios", "Usuarios", "users", P("usuarios.consultar"), "Usuarios"),
                 O("/Clientes", "Clientes", "client", P("clientes.consultar"), "Clientes", "TiposCliente"),
-                O("/Fidelidad", "Clientes fidelizados", "client", P("clientes.consultar"), "Fidelidad")]),
+                O("/Fidelidad", "Clientes fidelizados", "client", P("clientes.consultar"), "Fidelidad"),
+                O("/Avisos", "Lo que esperan", "alert", P("clientes.consultar") && !comprador, "Avisos"),
+                O("/Atencion", "Atención a clientes", "users", P("clientes.consultar") && !comprador, "Atencion")]),
             (true, comprador ? "CATÁLOGO" : "CATÁLOGO Y PRECIOS", [
                 O("/Productos", "Productos", "box", P("catalogo.consultar"), "Productos", "Clasificaciones"),
-                O("/Precios", "Gestión de costos", "coins", P("costos.consultar"), "Precios")]),
+                O("/Precios", "Gestión de costos", "coins", P("costos.consultar"), "Precios"),
+                O("/Promociones", "Ofertas y cupones", "coins", P("costos.consultar"), "Promociones")]),
             (true, comprador ? "MIS COMPRAS" : "VENTAS", [
                 O("/VentasRapidas", "Venta directa", "cart", P("pedidos.administrar"), "VentasRapidas"),
                 O("/Cotizaciones", comprador ? "Mis cotizaciones" : "Cotizaciones", "document", P("cotizaciones.consultar"), "Cotizaciones"),
-                O("/Pedidos", comprador ? "Mis pedidos" : "Pedidos", "cart", P("pedidos.consultar"), "Pedidos")]),
+                O("/Pedidos", comprador ? "Mis pedidos" : "Pedidos", "cart", P("pedidos.consultar"), "Pedidos"),
+                O("/Avisos", "Mis avisos", "alert", comprador, "Avisos"),
+                O("/Atencion", "Atención", "users", comprador, "Atencion")]),
             (true, "PRODUCCIÓN", [
                 O("/PorProducir", "Por producir", "layers", P("produccion.consultar"), "PorProducir"),
                 O("/Sanidad", "Sanidad", "shield", P("produccion.consultar"), "Sanidad"),

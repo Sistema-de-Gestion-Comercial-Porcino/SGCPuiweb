@@ -29,6 +29,9 @@ public class VentaRapidaViewModel
     [MaxLength(40, ErrorMessage = "El documento tiene hasta 40 caracteres.")]
     public string? NuevoDocumento { get; set; }
     public string Canal { get; set; } = "LOCAL";
+    /// <summary>Sprint 6 · Cupón que trae el cliente, opcional.</summary>
+    [System.ComponentModel.DataAnnotations.StringLength(30)]
+    public string? Cupon { get; set; }
     public string Modalidad { get; set; } = "CONTADO";
     public DateTime? FechaEntrega { get; set; }
     /// <summary>Venta de mostrador: el cliente se lleva el producto ahora; el pedido se entrega en el acto y sale la nota de venta.</summary>
@@ -84,6 +87,7 @@ public class VentaRapidaViewModel
             TipoDocumento = string.IsNullOrWhiteSpace(NuevoDocumento) ? "SIN_ESPECIFICAR" : NuevoTipoDocumento
         } : null,
         Canal,
+        Cupon = string.IsNullOrWhiteSpace(Cupon) ? null : Cupon.Trim(),
         Modalidad,
         SeLlevaAhora,
         FechaEntrega = SeLlevaAhora ? null : FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,

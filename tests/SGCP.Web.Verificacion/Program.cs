@@ -313,6 +313,8 @@ var perfiles = new Dictionary<string, string[]>
     ("/Incidencias", (p, c) => p("inventario.consultar")), ("/Almacen/Existencias", (p, c) => p("inventario.consultar")),
     // Sprint 6 · «Stock bajo» se suma con el mismo permiso que Existencias.
     ("/Almacen/StockBajo", (p, c) => p("inventario.consultar")),
+    // Sprint 6 · Ofertas y cupones con el permiso de costos; «Avísame» y «Atención» para el personal de clientes y para el comprador.
+    ("/Promociones", (p, c) => p("costos.consultar")), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
     ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
     ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
@@ -406,5 +408,39 @@ bool SoloPost(string metodo) => typeof(SGCP.Web.Controllers.ProductosController)
 Check(Anonimo(typeof(SGCP.Web.Controllers.TiendaController)) && Anonimo(typeof(SGCP.Web.Controllers.InicioController), "Index")
     && new[] { "SubirFotos", "QuitarFoto", "PortadaFoto" }.All(m => Politica(m) == "catalogo.administrar" && SoloPost(m)),
     "La portada y la tienda se ven sin cuenta; subir, quitar u ordenar fotos pide administrar el catálogo y solo por POST");
+// Sprint 6 · ofertas y cupones, «Avísame cuando vuelva» y atención a clientes.
+var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+var idProducto = Guid.NewGuid();
+var pCupon = System.Text.Json.JsonSerializer.SerializeToElement(new SGCP.Web.Controllers.PromocionFormViewModel
+    { Tipo = "CUPON", Nombre = " Campaña ", Codigo = " parrilla10 ", ProductoId = idProducto, Porcentaje = 10, Desde = new DateTime(2026, 12, 20), Hasta = new DateTime(2026, 12, 27), UsosMaximos = 50 }.Peticion(), json);
+var pOferta = System.Text.Json.JsonSerializer.SerializeToElement(new SGCP.Web.Controllers.PromocionFormViewModel
+    { Tipo = "OFERTA", Nombre = "Costilla", Codigo = "NOVA", ProductoId = idProducto, Porcentaje = 15, Desde = new DateTime(2026, 12, 20), Hasta = new DateTime(2026, 12, 20), UsosMaximos = 3 }.Peticion(), json);
+Check(pCupon.GetProperty("codigo").GetString() == "PARRILLA10" && pCupon.GetProperty("productoId").ValueKind == System.Text.Json.JsonValueKind.Null && pCupon.GetProperty("nombre").GetString() == "Campaña"
+    && pCupon.GetProperty("usosMaximos").GetInt32() == 50
+    && pOferta.GetProperty("codigo").ValueKind == System.Text.Json.JsonValueKind.Null && pOferta.GetProperty("productoId").GetGuid() == idProducto
+    && pOferta.GetProperty("usosMaximos").ValueKind == System.Text.Json.JsonValueKind.Null
+    && pOferta.GetProperty("desde").GetDateTime() == new DateTime(2026, 12, 20, 4, 0, 0) && pOferta.GetProperty("hasta").GetDateTime() == new DateTime(2026, 12, 21, 3, 59, 59),
+    "Un cupón lleva su código en mayúsculas y no un producto; una oferta lleva el producto, y sus fechas cubren el día entero en hora de Bolivia");
+var opcionesVentas = MenuPrincipal.Secciones(Perfil("VENTAS", perfiles["VENTAS"]), "Atencion", "Index").SelectMany(x => x.Opciones).ToList();
+var opcionesComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "Avisos", "Index").SelectMany(x => x.Opciones).ToList();
+Check(opcionesVentas.Any(x => x.Ruta == "/Promociones" && x.Nombre == "Ofertas y cupones") && opcionesVentas.Single(x => x.Activa).Nombre == "Atención a clientes"
+    && opcionesVentas.Any(x => x.Nombre == "Lo que esperan")
+    && opcionesComprador.Single(x => x.Activa).Nombre == "Mis avisos" && opcionesComprador.Any(x => x.Nombre == "Atención") && !opcionesComprador.Any(x => x.Ruta == "/Promociones"),
+    "Ventas ve «Ofertas y cupones», «Lo que esperan» y «Atención a clientes»; el comprador ve «Mis avisos» y «Atención», no las promociones");
+T? Atributo<T>(Type t, string? metodo = null) where T : Attribute => (metodo is null ? t : (System.Reflection.MemberInfo)t.GetMethods().First(m => m.Name == metodo && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1))
+    .GetCustomAttributes(typeof(T), true).Cast<T>().FirstOrDefault();
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController))?.Policy == "costos.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController), "Index")?.Policy == "costos.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController), "Estado")?.Policy == "costos.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Pedir") is not null
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Cancelar")?.Roles == "COMPRADOR"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Avisado")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AtencionController), "Index")?.Roles == "COMPRADOR"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AtencionController), "Atender")?.Policy == "clientes.administrar",
+    "Crear o pausar promociones pide administrar costos; «Avísame» se pide desde la tienda (sin sesión lleva a iniciarla); marcar avisado y atender piden administrar clientes");
+var productoOferta = System.Text.Json.JsonSerializer.Deserialize<ProductoPublicoDto>($$$"""{"id":"{{{idA}}}","nombre":"Costilla","precio":45,"oferta":{"porcentaje":15,"hasta":"2026-12-28T03:59:59Z","nombre":"Fin de semana"}}""", json)!;
+var confirmadoPromo = System.Text.Json.JsonSerializer.Deserialize<PedidoConfirmadoDto>("""{"descuento":{"tipo":"CUPON","importe":48,"detalle":"Cupón PARRILLA20 (20 %)"}}""", json)!;
+Check(productoOferta.Oferta?.Porcentaje == 15m && productoOferta.Precio == 45m && confirmadoPromo.Descuento?.Tipo == "CUPON" && confirmadoPromo.Descuento.Importe == 48m,
+    "La tienda muestra la oferta junto al precio base y la confirmación del pedido dice qué descuento ganó");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

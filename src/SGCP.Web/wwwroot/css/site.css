@@ -892,3 +892,21 @@ td .minimo-form{margin-top:0;flex-wrap:nowrap}
 .fotos-acciones form{margin:0}
 .fotos-subir{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .fotos-subir label.button{cursor:pointer}
+/* v6.1.10 · Ofertas y cupones, avísame y atención a clientes */
+.badge.success{background:#e3f1e6;color:var(--green)}
+.inline-form{display:inline-flex;margin:0}
+tr.fila-destacada td{background:#f3f8f1}
+code.codigo-cupon{display:inline-block;padding:2px 8px;border:1px dashed var(--line);border-radius:6px;font-weight:700;letter-spacing:.04em}
+.lista-atencion{list-style:none;margin:0;padding:0}
+.lista-atencion>li{padding:16px 0;border-bottom:1px solid var(--line)}
+.lista-atencion>li:last-child{border-bottom:0}
+.lista-atencion>li>p{margin:8px 0 0;white-space:pre-line}
+.lista-atencion-cabeza{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.lista-atencion-cabeza .hint{margin:0;font-size:12px}
+.lista-atencion-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.atender-form{display:flex;flex:1 1 320px;gap:8px;margin:0}
+.atender-form input{flex:1;min-width:0}
+.respuesta{padding:10px 12px;border-left:3px solid var(--green);background:#f3f8f1;border-radius:0 6px 6px 0}
+[data-promocion][data-tipo="OFERTA"] [data-solo-cupon],[data-promocion][data-tipo="CUPON"] [data-solo-oferta]{display:none}
+@media (max-width:620px){.atender-form{flex-direction:column}}
+.campo-casilla{display:flex;align-items:flex-end;padding-bottom:12px}@media (max-width:620px){.campo-casilla{padding-bottom:0}}

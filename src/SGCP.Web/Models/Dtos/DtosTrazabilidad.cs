@@ -3,6 +3,8 @@ namespace SGCP.Web.Models.Dtos;
 /// <summary>Lo que ve quien escanea el QR del producto: nombre, presentación, precio de venta y si hay stock hoy.</summary>
 public class ProductoPublicoDto
 {
+    /// <summary>Sprint 6 · La mejor oferta vigente, si tiene. El precio que se muestra sigue siendo el base.</summary>
+    public OfertaVigenteDto? Oferta { get; set; }
     public Guid Id { get; set; }
     public string Codigo { get; set; } = "";
     public string Nombre { get; set; } = "";

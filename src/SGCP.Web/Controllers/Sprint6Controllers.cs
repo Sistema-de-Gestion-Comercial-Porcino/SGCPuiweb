@@ -54,6 +54,8 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
         var partes = new List<string> { $"Venta {r.Pedido} registrada por Bs {r.Total:N2}" };
         if (r.DescuentoFidelidad > 0)
             partes.Add($"con {r.DescuentoFidelidad:0.##} % de descuento por fidelización");
+        else if (r.Descuento is { Importe: > 0 } d)
+            partes.Add($"con Bs {d.Importe:N2} de descuento ({d.Detalle})");
         if (r.Pagado > 0)
             partes.Add($"pagó Bs {r.Pagado:N2}");
         partes.Add(r.Modalidad == "CREDITO_ACORDADO" ? $"crédito por Bs {r.Saldo:N2}" : r.Saldo > 0 ? $"saldo al contado Bs {r.Saldo:N2}" : "sin saldo");
