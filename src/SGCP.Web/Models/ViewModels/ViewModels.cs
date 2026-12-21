@@ -221,7 +221,7 @@ public static class Hora
     public static string Mostrar(DateTime? utc) => utc is DateTime fecha ? Mostrar(fecha) : "Pendiente de revisión";
     public static DateTime Local(DateTime utc) => DateTime.SpecifyKind(utc,
         DateTimeKind.Utc).AddHours(-4); public static DateTime Utc(DateTime local) => DateTime.SpecifyKind(local.AddHours(4),
-        DateTimeKind.Utc); public static string Mostrar(DateTime utc) => Local(utc).ToString("dd/MM/yyyy HH:mm");
+        DateTimeKind.Utc); public static string Mostrar(DateTime utc) => Local(utc).ToString("dd/MM/yyyy") + "\u00A0" + Local(utc).ToString("HH:mm");
 }
 
 // Sprint 2 · S2-P2. Todo [Range] sobre decimal lleva las dos propiedades de cultura invariante:

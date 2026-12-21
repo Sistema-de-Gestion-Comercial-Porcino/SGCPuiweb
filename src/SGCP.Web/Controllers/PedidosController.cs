@@ -40,6 +40,13 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
             { m.Fiscal = await api.Get<ComprobanteFiscalDto>($"pedidos/{id}/registro-fiscal"); }
             catch (ApiException e) when (e.Estado == 404) { }
         }
+        // Trazabilidad: de qué lotes sale cada línea, para quien consulta inventario.
+        if (User.HasClaim("permiso", "inventario.consultar") && !User.IsInRole("COMPRADOR"))
+        {
+            try
+            { ViewBag.Lotes = await api.Get<List<LoteDePedidoDto>>($"trazabilidad/pedidos/{id}/lotes"); }
+            catch (ApiException) { }
+        }
         // Sprint 6 · Barra de estado y enlace de seguimiento (el mismo que ve el cliente sin iniciar sesión).
         if (m.Datos.CodigoSeguimiento is { } codigo)
         {

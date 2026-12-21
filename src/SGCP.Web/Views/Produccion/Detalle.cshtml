@@ -31,7 +31,7 @@
 <tbody>@foreach(var r in Model.Detalle.Resultados){<tr>
 <td class="strong">@r.Producto</td>
 <td>@r.TipoCarneODerivado<small>@r.Familia.Replace('_',' ')</small></td>
-<td>@r.Lote</td>
+<td>@TextosSprint6.EnlaceLote(User,r.LoteId,r.Lote)</td>
 <td>@(r.CantidadReal is null?"Pendiente de pesaje":r.CantidadReal.Value.ToString("0.###")+" "+r.Unidad)</td>
 <td><span class="badge @(r.Estado=="BLOQUEADO"?"danger":r.Estado=="CONFIRMADO"?"":"muted-badge")">@r.Estado.Replace('_',' ')</span>@if(r.Estado=="PENDIENTE_PESAJE"&&User.HasClaim("permiso","inventario.administrar")){<small><a href="/Almacen/Pesar?loteId=@r.LoteId">Registrar pesaje</a></small>}</td>
 </tr>}</tbody>
@@ -47,5 +47,5 @@
 @if(o.Tipo=="FABRICACION"){<section class="card">
 <h2>Insumos realmente consumidos</h2>
 @if(Model.Detalle.Insumos.Count==0){<p class="muted">Sin consumos registrados. Una fabricación necesita al menos uno para confirmarse.</p>}else{<div class="table-wrap"><table><thead><tr><th>Insumo</th><th>Lote</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead>
-<tbody>@foreach(var i in Model.Detalle.Insumos){var e=Model.Existencias.GetValueOrDefault(i.ExistenciaId);<tr><td>@(e?.Producto??"Existencia")</td><td>@(e?.Lote??"—")</td><td>@i.Cantidad.ToString("0.###") @i.Unidad</td><td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,i.ResponsableId)</td><td>@Hora.Mostrar(i.Fecha)</td></tr>}</tbody></table></div>}
+<tbody>@foreach(var i in Model.Detalle.Insumos){var e=Model.Existencias.GetValueOrDefault(i.ExistenciaId);<tr><td>@(e?.Producto??"Existencia")</td><td>@TextosSprint6.EnlaceLote(User,e?.LoteId,e?.Lote)</td><td>@i.Cantidad.ToString("0.###") @i.Unidad</td><td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,i.ResponsableId)</td><td>@Hora.Mostrar(i.Fecha)</td></tr>}</tbody></table></div>}
 </section>}

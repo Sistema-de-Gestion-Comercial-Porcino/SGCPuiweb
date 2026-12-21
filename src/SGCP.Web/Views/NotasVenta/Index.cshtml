@@ -26,7 +26,7 @@
                     <td class="strong">@nota.Codigo</td>
                     <td>@nota.NombreCliente</td>
                     <td>@Hora.Mostrar(nota.Fecha)</td>
-                    <td>Bs @nota.Total.ToString("N2")</td>
+                    <td>Bs&nbsp;@nota.Total.ToString("N2")</td>
                     <td>@(nota.Anulada ? "ANULADA" : "Vigente")</td>
                     <td><a class="text-link" asp-action="Detalle" asp-route-id="@nota.Id">Ver</a></td>
                 </tr>

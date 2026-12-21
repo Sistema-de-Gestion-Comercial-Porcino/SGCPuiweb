@@ -35,5 +35,7 @@ public class NotaVentaDto
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
     public DateTime? AnuladaEn { get; set; }
+    /// <summary>Código de seguimiento del pedido; la nota lo imprime como QR para que el cliente siga su pedido.</summary>
+    public string? CodigoSeguimiento { get; set; }
     public List<NotaVentaLineaDto> Lineas { get; set; } = [];
 }

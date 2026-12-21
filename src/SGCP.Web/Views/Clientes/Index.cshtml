@@ -27,7 +27,7 @@
 </tr>
 </thead>
 <tbody>@foreach(var x in Model.Datos.Elementos){<tr>
-<td><a class="strong" asp-action="Detalle" asp-route-id="@x.Id">@x.Nombre</a><small>@x.Tipo · @x.IdentificacionFiscal</small>
+<td><a class="strong" asp-action="Detalle" asp-route-id="@x.Id">@x.Nombre</a><small>@x.Tipo@(string.IsNullOrWhiteSpace(x.IdentificacionFiscal)?"":" · "+x.IdentificacionFiscal)</small>
 </td>
 <td>@x.Telefono</td>
 <td>@x.CondicionHabitual.Replace('_',' ')</td>

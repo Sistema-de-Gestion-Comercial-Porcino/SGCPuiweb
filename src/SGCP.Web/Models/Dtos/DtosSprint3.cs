@@ -137,6 +137,9 @@ public class EntregaDto
     // API v5.1.8: el repartidor identifica sus entregas sin consultar pedidos.
     public string PedidoCodigo { get; set; } = "";
     public string Cliente { get; set; } = "";
+    // Sprint 6 (API v6.1.12): para avisar al cliente por WhatsApp en qué paso va su pedido.
+    public string? CodigoSeguimiento { get; set; }
+    public Guid? ClienteId { get; set; }
     // H-10 (API v5.1.22): código y zona de la ruta, para quien no consulta rutas (el repartidor).
     public string? RutaCodigo { get; set; }
     public string? RutaZona { get; set; }

@@ -34,28 +34,28 @@
                     <td>@linea.Cantidad.ToString("0.###")</td>
                     <td>@linea.Unidad</td>
                     <td>@linea.Concepto</td>
-                    <td>Bs @linea.PrecioUnitario.ToString("N2")</td>
-                    <td>Bs @linea.Subtotal.ToString("N2")</td>
+                    <td>Bs&nbsp;@linea.PrecioUnitario.ToString("N2")</td>
+                    <td>Bs&nbsp;@linea.Subtotal.ToString("N2")</td>
                 </tr>
             }
             </tbody>
         </table>
     </div>
-    <div class="total-row"><span>Total</span><strong>Bs @Model.Total.ToString("N2")</strong></div>
+    <div class="total-row"><span>Total</span><strong>Bs&nbsp;@Model.Total.ToString("N2")</strong></div>
     <p><b>Son:</b> @Model.ImporteEnLetras</p>
     @if (Model.Condicion is null)
     {
         <dl class="facts">
-            <div><dt>Pagado a la fecha</dt><dd>Bs @Model.Pagado.ToString("N2")</dd></div>
-            <div><dt>Saldo</dt><dd>Bs @Model.Saldo.ToString("N2")</dd></div>
+            <div><dt>Pagado a la fecha</dt><dd>Bs&nbsp;@Model.Pagado.ToString("N2")</dd></div>
+            <div><dt>Saldo</dt><dd>Bs&nbsp;@Model.Saldo.ToString("N2")</dd></div>
         </dl>
     }
     else if (!Model.Credito)
     {
         <dl class="facts">
             <div><dt>Venta</dt><dd>Al contado</dd></div>
-            <div><dt>Pagado al entregar</dt><dd>Bs @((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
-            @if (Model.SaldoAlEmitir > 0) { <div><dt>Por cobrar</dt><dd>Bs @Model.SaldoAlEmitir.Value.ToString("N2")</dd></div> }
+            <div><dt>Pagado al entregar</dt><dd>Bs&nbsp;@((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            @if (Model.SaldoAlEmitir > 0) { <div><dt>Por cobrar</dt><dd>Bs&nbsp;@Model.SaldoAlEmitir.Value.ToString("N2")</dd></div> }
         </dl>
     }
     else
@@ -63,15 +63,25 @@
         @* Una venta al crédito es una venta: se entregó y se documenta hoy; el dinero llega después y cada pago lleva su recibo. *@
         <dl class="facts">
             <div><dt>Venta</dt><dd>Al crédito</dd></div>
-            <div><dt>A cuenta</dt><dd>Bs @((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
-            <div><dt>Saldo a crédito</dt><dd>Bs @((Model.SaldoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            <div><dt>A cuenta</dt><dd>Bs&nbsp;@((Model.PagadoAlEmitir ?? 0).ToString("N2"))</dd></div>
+            <div><dt>Saldo a crédito</dt><dd>Bs&nbsp;@((Model.SaldoAlEmitir ?? 0).ToString("N2"))</dd></div>
             <div><dt>Vence</dt><dd>@(Model.Vencimiento is DateTime v ? Hora.Mostrar(v) : "—")</dd></div>
         </dl>
-        <p class="no-print hint">Pagos registrados hasta hoy: Bs @Model.Pagado.ToString("N2") · saldo hoy: Bs @Model.Saldo.ToString("N2"). Cada pago tiene su recibo (REC-…).</p>
-        <p style="margin-top:14px">Reconozco adeudar <b>Bs @((Model.SaldoAlEmitir ?? 0).ToString("N2"))</b> por la mercadería de esta nota, que pagaré hasta el @(Model.Vencimiento is DateTime vence ? Hora.Local(vence).ToString("dd/MM/yyyy") : "la fecha acordada").</p>
+        <p class="no-print hint">Pagos registrados hasta hoy: Bs&nbsp;@Model.Pagado.ToString("N2") · saldo hoy: Bs&nbsp;@Model.Saldo.ToString("N2"). Cada pago tiene su recibo (REC-…).</p>
+        <p style="margin-top:14px">Reconozco adeudar <b>Bs&nbsp;@((Model.SaldoAlEmitir ?? 0).ToString("N2"))</b> por la mercadería de esta nota, que pagaré hasta el @(Model.Vencimiento is DateTime vence ? Hora.Local(vence).ToString("dd/MM/yyyy") : "la fecha acordada").</p>
     }
     <div class="firmas">
         <div><span></span>Entregué conforme</div>
+        @if (!Model.Anulada && !string.IsNullOrEmpty(Model.CodigoSeguimiento))
+        {
+            @* El cliente escanea el QR con el celular y abre la página pública del seguimiento, sin iniciar sesión. *@
+            var enlaceSeguimiento = $"{Context.Request.Scheme}://{Context.Request.Host}/Seguimiento/{Model.CodigoSeguimiento}";
+            <a class="qr-seguimiento" href="@enlaceSeguimiento" target="_blank" rel="noopener">
+                @TextosSprint6.Qr(enlaceSeguimiento, "QR para seguir el pedido")
+                <small>Sigue tu pedido</small>
+                <b>@TextosSprint6.CodigoSeguimiento(Model.CodigoSeguimiento)</b>
+            </a>
+        }
         <div><span></span>@(Model.Credito ? "Recibí conforme y reconozco la deuda" : "Recibí conforme")</div>
     </div>
 </section>
@@ -83,7 +93,7 @@
         <p class="hint">Una nota anulada no se borra: conserva su número y se puede emitir otra para el mismo pedido.</p>
         <form method="post" asp-action="Anular" asp-route-id="@Model.Id" class="filters">
             @Html.ValidationSummary(true, "", new { @class = "validation", role = "alert" })
-            <div class="field"><label for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" maxlength="500" required value="@ViewContext.ModelState["motivo"]?.AttemptedValue" />@Html.ValidationMessage("motivo", new { @class = "validation" })</div>
+            <div class="field search-field"><label for="motivo">Motivo de la anulación</label><input id="motivo" name="motivo" maxlength="500" required value="@ViewContext.ModelState["motivo"]?.AttemptedValue" />@Html.ValidationMessage("motivo", new { @class = "validation" })</div>
             <button class="button secondary danger-text" type="submit">Anular nota @Model.Codigo</button>
         </form>
     </section>

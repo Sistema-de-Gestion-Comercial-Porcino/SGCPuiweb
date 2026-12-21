@@ -37,9 +37,12 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         return View(new FichaViewModel<CotizacionDto> { Datos = c });
     }
     [Authorize(Policy = "cotizaciones.solicitar"), Authorize(Roles = "COMPRADOR")]
-    public async Task<IActionResult> Solicitar(Guid? id)
+    public async Task<IActionResult> Solicitar(Guid? id, Guid? productoId)
     {
         var m = new SolicitudCotizacionViewModel();
+        // Desde el QR del producto: la solicitud empieza con ese producto.
+        if (id is null && productoId is not null)
+            m.Detalles = [new DetalleSolicitudViewModel { ProductoId = productoId.Value, Cantidad = 1 }];
         if (id is not null)
         {
             var c = await api.Get<CotizacionDto>("cotizaciones/" + id);

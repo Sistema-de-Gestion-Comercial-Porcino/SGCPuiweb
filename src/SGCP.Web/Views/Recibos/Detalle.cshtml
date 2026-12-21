@@ -9,9 +9,9 @@
 <section class="card document-note">
     @if (Model.Anulado) { <div class="notice danger-text"><b>ANULADO</b> · Motivo: @Model.MotivoAnulacion</div> }
     <p><b>Recibí de:</b> @Model.NombreCliente</p>
-    <p><b>La suma de:</b> Bs @Model.Importe.ToString("N2") (@Model.ImporteEnLetras)</p>
+    <p><b>La suma de:</b> Bs&nbsp;@Model.Importe.ToString("N2") (@Model.ImporteEnLetras)</p>
     <p><b>Por concepto de:</b></p>
-    <ul>@foreach (var a in Model.Aplicaciones) { <li>@a.Pedido · @a.Concepto: Bs @a.Importe.ToString("N2")</li> }</ul>
+    <ul>@foreach (var a in Model.Aplicaciones) { <li>@a.Pedido · @a.Concepto: Bs&nbsp;@a.Importe.ToString("N2")</li> }</ul>
     <p><b>Medio:</b> @Model.Medio@if (!string.IsNullOrWhiteSpace(Model.Comprobante)) { <text> · comprobante <b>@Model.Comprobante</b></text> }</p>
     @if (Model.Tipo == "SENA" && !string.IsNullOrWhiteSpace(Model.PedidoCodigo)) { <p><b>Anticipo del pedido @Model.PedidoCodigo</b></p> }
     @if (Model.ImporteDevuelto is not null)
@@ -19,7 +19,7 @@
         <div class="notice">
             <b>Devolución de la seña</b>
             <dl class="facts">
-                <div><dt>Importe</dt><dd>Bs @Model.ImporteDevuelto.Value.ToString("N2")</dd></div>
+                <div><dt>Importe</dt><dd>Bs&nbsp;@Model.ImporteDevuelto.Value.ToString("N2")</dd></div>
                 <div><dt>Fecha</dt><dd>@(Model.FechaDevolucion is { } f ? Hora.Mostrar(f) : "—")</dd></div>
                 <div><dt>Medio</dt><dd>@(string.IsNullOrWhiteSpace(Model.MedioDevolucion) ? "—" : Model.MedioDevolucion)</dd></div>
                 <div><dt>Referencia</dt><dd>@(string.IsNullOrWhiteSpace(Model.ReferenciaDevolucion) ? "—" : Model.ReferenciaDevolucion)</dd></div>
@@ -27,5 +27,5 @@
         </div>
     }
     <p>Documento sin valor fiscal.</p>
-    <p><b>Saldo actual del cliente:</b> Bs @Model.SaldoActualCliente.ToString("N2")</p>
+    <p><b>Saldo actual del cliente:</b> Bs&nbsp;@Model.SaldoActualCliente.ToString("N2")</p>
 </section>

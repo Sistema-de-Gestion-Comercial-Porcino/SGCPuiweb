@@ -12,6 +12,24 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "inventario.consultar")]
 public class AlmacenController(InventarioApi api) : GestionControllerBase
 {
+    /// <summary>
+    /// Trazabilidad del lote, por identificador o por código: de dónde vino (producto, orden, animal, insumos) y a dónde fue
+    /// (cámara, reservas, pedidos, entregas, notas de venta).
+    /// </summary>
+    [HttpGet("/Almacen/Lote/{lote}")]
+    public async Task<IActionResult> Lote(string lote)
+    {
+        try
+        {
+            return View(await api.Get<LoteTrazabilidadDto>("trazabilidad/lotes/" + Uri.EscapeDataString(lote.Trim())));
+        }
+        catch (ApiException e) when (e.Estado == 404)
+        {
+            TempData["Error"] = $"No hay un lote con el código «{lote}».";
+            return RedirectToAction(nameof(Existencias));
+        }
+    }
+
     public async Task<IActionResult> Existencias(Guid? productoId, Guid? camaraId, int pagina = 1, int tamanoPagina = 20)
     {
         var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId)

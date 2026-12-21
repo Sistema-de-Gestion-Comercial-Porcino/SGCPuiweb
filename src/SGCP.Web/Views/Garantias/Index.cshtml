@@ -3,7 +3,7 @@
 <div class="page-head">
 <div><span class="eyebrow">COBRANZA · CRÉDITO</span>
 <h1>Garantías @p.Codigo</h1>
-<p>@p.Cliente · saldo del pedido Bs @Model.Saldo.ToString("N2"). Para vender a crédito, el cliente deja garantías por al menos el <b>30 %</b> del crédito (con todo el saldo a crédito: Bs @Model.MinimaParaSaldo.ToString("N2")). Hoy hay Bs @Model.Vigentes.ToString("N2") vigentes.</p>
+<p>@p.Cliente · saldo del pedido Bs&nbsp;@Model.Saldo.ToString("N2"). Para vender a crédito, el cliente deja garantías por al menos el <b>30 %</b> del crédito (con todo el saldo a crédito: Bs&nbsp;@Model.MinimaParaSaldo.ToString("N2")). Hoy hay Bs&nbsp;@Model.Vigentes.ToString("N2") vigentes.</p>
 </div>
 <div class="actions"><a class="button secondary" href="/Cobranza/Condicion?pedidoId=@p.Id">Condición de pago</a><a class="button secondary" href="/Pedidos/Detalle/@p.Id">Volver al pedido</a></div>
 </div>
@@ -31,7 +31,7 @@
 <tbody>@foreach(var g in Model.Garantias){<tr>
 <td>@Hora.Mostrar(g.Fecha)</td>
 <td>@TextosSprint6.Garantia(g.Tipo)</td>
-<td>Bs @g.Importe.ToString("N2")</td>
+<td>Bs&nbsp;@g.Importe.ToString("N2")</td>
 <td>@g.Descripcion@if(!string.IsNullOrEmpty(g.Referencia)){<small> · @g.Referencia</small>}</td>
 <td><span class="badge @(g.Estado=="VIGENTE"?"":"muted-badge")">@TextosSprint6.EstadoGarantia(g.Estado)</span>@if(g.CerradaEn is not null){<small> @Hora.Mostrar(g.CerradaEn.Value) · @g.MotivoCierre</small>}</td>
 <td>@if(g.Estado=="VIGENTE"){<a class="text-link" asp-action="Devolver" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Devolver</a><text> · </text><a class="text-link danger-text" asp-action="Ejecutar" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Ejecutar</a>}</td>

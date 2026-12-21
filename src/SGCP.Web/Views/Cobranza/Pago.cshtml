@@ -15,7 +15,7 @@
 <div class="field"><label asp-for="ImporteRecibido">Importe recibido · Bs</label>
 <input asp-for="ImporteRecibido" type="number" min="0.01" max="@Model.Deuda.ToString(inv)" step="0.01" value="@Model.ImporteRecibido?.ToString(inv)" autofocus/>
 <span asp-validation-for="ImporteRecibido" class="validation"></span>
-<small class="hint">Debe Bs @Model.Deuda.ToString("N2"). <button type="button" class="text-link" data-cobrar-todo="@Model.Deuda.ToString(inv)">Cobrar todo</button></small></div>
+<small class="hint">Debe Bs&nbsp;@Model.Deuda.ToString("N2"). <button type="button" class="text-link" data-cobrar-todo="@Model.Deuda.ToString(inv)">Cobrar todo</button></small></div>
 <div class="field"><label asp-for="Medio">Medio</label><select asp-for="Medio"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option></select></div>
 <div class="field"><label asp-for="Comprobante">N.º de transferencia, QR o cheque (opcional)</label><input asp-for="Comprobante" maxlength="80" autocomplete="off"/><span asp-validation-for="Comprobante" class="validation"></span><small class="hint">En efectivo, déjalo vacío.</small></div>
 <div class="field"><label asp-for="Fecha">Fecha del pago · Bolivia</label><input asp-for="Fecha" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
@@ -30,7 +30,7 @@
 <td>@a.Pedido<input type="hidden" name="Aplicaciones[@i].CargoId" value="@a.CargoId"/><input type="hidden" name="Aplicaciones[@i].Pedido" value="@a.Pedido"/><input type="hidden" name="Aplicaciones[@i].Concepto" value="@a.Concepto"/><input type="hidden" name="Aplicaciones[@i].Tipo" value="@a.Tipo"/><input type="hidden" name="Aplicaciones[@i].Saldo" value="@a.Saldo.ToString(inv)"/></td>
 <td>@a.Concepto</td>
 <td>@(a.Tipo switch{"SERVICIO"=>"Servicio","AJUSTE"=>"Descuento acordado",_=>"Producto"})</td>
-<td>Bs @a.Saldo.ToString("N2")</td>
+<td>Bs&nbsp;@a.Saldo.ToString("N2")</td>
 <td><input type="number" name="Aplicaciones[@i].Importe" value="@(a.Importe?.ToString(inv))" min="0" max="@a.Saldo.ToString(inv)" step="0.01" aria-label="Importe aplicado a @a.Concepto"/></td>
 </tr>}</tbody>
 </table>

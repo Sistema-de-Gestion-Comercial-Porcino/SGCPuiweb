@@ -6,7 +6,7 @@
 </div>
 <section class="card">
     <h2>@Model.Pago.ReferenciaUnica</h2>
-    <p>Recibido: <b>Bs @Model.Pago.Importe.ToString("N2")</b> · @Model.Pago.Medio · @Hora.Mostrar(Model.Pago.Fecha)</p>
+    <p>Recibido: <b>Bs&nbsp;@Model.Pago.Importe.ToString("N2")</b> · @Model.Pago.Medio · @Hora.Mostrar(Model.Pago.Fecha)</p>
     <p>Situación: @Model.Sena.Situacion(Model.Pago)</p>
 </section>
 @if (Model.Sena.ResueltaEn is not null || Model.Pago.Anulado)

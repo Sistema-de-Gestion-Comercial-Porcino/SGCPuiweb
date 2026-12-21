@@ -2,7 +2,7 @@
 @{ViewData["Title"] = "Registrar gestión"; var s = Model.Seguimiento!;}
 <div class="page-head"><div><span class="eyebrow">COBRANZA · SEGUIMIENTO</span><h1>Registrar gestión de cobro</h1><p>@s.Cliente · @s.Pedido</p></div>
 <a class="button secondary" asp-action="Index" asp-route-clienteId="@Model.ClienteId">Volver al seguimiento</a></div>
-<div class="notice">Saldo actual: <b>Bs @Model.Saldo.ToString("N2")</b>. Con deuda pendiente debes acordar la próxima gestión. Si el saldo ya está cubierto, registrar la gestión cierra el seguimiento.</div>
+<div class="notice">Saldo actual: <b>Bs&nbsp;@Model.Saldo.ToString("N2")</b>. Con deuda pendiente debes acordar la próxima gestión. Si el saldo ya está cubierto, registrar la gestión cierra el seguimiento.</div>
 @if(s.Estado != "PENDIENTE"){<section class="card"><p>Este seguimiento ya no está pendiente y no admite otra gestión.</p></section>}
 else{<section class="card form-card">
 @if(s.FechaGestion is DateTime ultima){<p><b>Última gestión · @Hora.Mostrar(ultima)</b><br/>@s.Resultado</p>}

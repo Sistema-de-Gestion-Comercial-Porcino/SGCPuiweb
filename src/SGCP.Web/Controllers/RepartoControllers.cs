@@ -190,7 +190,8 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
         var domicilio = m.Modalidad == "DOMICILIO";
         if (domicilio && m.RutaId is null)
             ModelState.AddModelError(nameof(m.RutaId), "La entrega a domicilio necesita una ruta.");
-        var error = ModelState.IsValid ? await IntentarConCodigo(async () => await api.Post<CreadoDto>("entregas", new
+        CreadoDto? creada = null;
+        var error = ModelState.IsValid ? await IntentarConCodigo(async () => creada = await api.Post<CreadoDto>("entregas", new
         {
             m.PedidoId,
             RutaId = domicilio ? m.RutaId : null,
@@ -202,6 +203,8 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
         if (ModelState.IsValid && error is null)
         {
             Correcto("Entrega preparada. Despáchala cuando la condición de pago esté resuelta.");
+            if (creada is not null)
+                await PrepararAviso(creada.Id);
             return RedirectToAction(nameof(Index));
         }
         if (error is not null)
@@ -220,7 +223,10 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
     {
         var error = await IntentarConCodigo(async () => await api.Post<object>($"entregas/{id}/despachar"));
         if (error is null)
+        {
             Correcto("Entrega despachada. Ya aparece en la app del responsable para descargar.");
+            await PrepararAviso(id);
+        }
         else
             TempData["Error"] = error.Codigo switch
             {
@@ -230,6 +236,34 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
                 _ => error.Message
             };
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Sprint 6 · «Avisar al cliente». Tras preparar, despachar o recibir, deja listo el enlace de WhatsApp con el mensaje del
+    /// paso en que va el pedido y su enlace de seguimiento; el mensaje de éxito lo muestra como botón. Va al número del cliente
+    /// si el perfil puede consultar clientes; si no (el repartidor), WhatsApp pide elegir el contacto. Si algo falla aquí,
+    /// la operación ya quedó hecha y solo no aparece el botón.
+    /// </summary>
+    private async Task PrepararAviso(Guid entregaId)
+    {
+        try
+        {
+            var e = await api.Uno<EntregaDto>("entregas", entregaId);
+            if (e?.CodigoSeguimiento is not { } codigo)
+                return;
+            var seguimiento = await api.Get<SeguimientoDto>("seguimiento/" + codigo);
+            string? telefono = null;
+            if (e.ClienteId is Guid cliente && User.HasClaim("permiso", "clientes.consultar"))
+            {
+                try
+                { telefono = (await api.Get<ClienteDto>("clientes/" + cliente)).Telefono; }
+                catch (ApiException) { }
+            }
+            var mensaje = TextosSprint6.MensajeSeguimiento(seguimiento, $"{Request.Scheme}://{Request.Host}/Seguimiento/{codigo}");
+            TempData["AvisoWhatsApp"] = TextosSprint6.WhatsApp(telefono, mensaje) ?? "https://wa.me/?text=" + Uri.EscapeDataString(mensaje);
+            TempData["AvisoCliente"] = seguimiento.Cliente;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { }
     }
 
     [Authorize(Policy = "entregas.administrar"), Authorize(Policy = "entregas.revisar")]
@@ -325,6 +359,8 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
                     ? "La recepción quedó en conflicto: la entrega cambió. Una persona autorizada debe revisarla."
                     : m.Conforme ? "Recepción confirmada: la entrega quedó ENTREGADA. El saldo del cliente no cambia."
                     : "Recepción confirmada con observaciones: la entrega quedó OBSERVADA. No es un rechazo.");
+                if (estado != "CONFLICTO")
+                    await PrepararAviso(m.EntregaId);
                 return RedirectToAction(nameof(Index));
             }
         }

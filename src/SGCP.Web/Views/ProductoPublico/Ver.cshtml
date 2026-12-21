@@ -1,0 +1,15 @@
+@model ProductoPublicoDto
+@{ViewData["Title"]=Model.Nombre;var comprador=User.IsInRole("COMPRADOR");}
+@* Lo que ve cualquiera que escanea la etiqueta del producto: como un catálogo impreso, sin costos ni existencias exactas. *@
+<span class="eyebrow">@Model.Familia.ToUpperInvariant() · @Model.Codigo</span>
+<h1>@Model.Nombre</h1>
+<p class="muted">@Model.Clasificacion · @Model.Presentacion · se vende por @Model.UnidadVenta</p>
+<section class="producto-publico">
+@if(Model.Precio is decimal precio){<p class="precio-publico"><strong>Bs&nbsp;@precio.ToString("N2")</strong><span>por @Model.UnidadVenta</span></p>}
+<p><span class="badge @(Model.Disponible?"":"aviso")">@(Model.Disponible?"Disponible hoy":"A pedido: lo preparamos para ti")</span></p>
+@if(!string.IsNullOrWhiteSpace(Model.Descripcion)){<p>@Model.Descripcion</p>}
+<p class="hint">El precio puede variar según tu acuerdo comercial; el que vale es el de tu cotización.</p>
+</section>
+@if(comprador){<a class="button full" href="/Cotizaciones/Solicitar?productoId=@Model.Id">Pedir este producto</a>}
+else{<a class="button full" href="/Cuenta/IniciarSesion?returnUrl=@Uri.EscapeDataString("/p/"+Model.Id)">Pedir este producto</a>
+<p class="auth-note">Para pedir, <a href="/Cuenta/IniciarSesion?returnUrl=@Uri.EscapeDataString("/p/"+Model.Id)">inicia sesión</a> o <a href="/Cuenta/Registro">crea tu cuenta de comprador</a>. ¿Ya tienes un pedido? <a href="/Seguimiento">Rastréalo con tu código</a>.</p>}

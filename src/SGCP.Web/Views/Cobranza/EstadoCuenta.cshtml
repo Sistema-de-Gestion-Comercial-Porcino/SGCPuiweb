@@ -41,25 +41,25 @@
             {
                 if (m.EsSaldoAnterior)
                 {
-                    <tr class="saldo-anterior"><td></td><td></td><td><b>Saldo anterior</b></td><td></td><td></td><td class="num"><b>Bs @m.Saldo.ToString("N2")</b></td></tr>
+                    <tr class="saldo-anterior"><td></td><td></td><td><b>Saldo anterior</b></td><td></td><td></td><td class="num"><b>Bs&nbsp;@m.Saldo.ToString("N2")</b></td></tr>
                     continue;
                 }
                 <tr>
                     <td>@Hora.Local(m.Fecha).ToString("dd/MM/yyyy")</td>
                     <td>@m.Documento</td>
                     <td>@m.Concepto</td>
-                    <td class="num">@(m.Debe == 0 ? "" : "Bs " + m.Debe.ToString("N2"))</td>
-                    <td class="num">@(m.Haber == 0 ? "" : "Bs " + m.Haber.ToString("N2"))</td>
-                    <td class="num">Bs @m.Saldo.ToString("N2")</td>
+                    <td class="num">@(m.Debe == 0 ? "" : "Bs\u00A0" + m.Debe.ToString("N2"))</td>
+                    <td class="num">@(m.Haber == 0 ? "" : "Bs\u00A0" + m.Haber.ToString("N2"))</td>
+                    <td class="num">Bs&nbsp;@m.Saldo.ToString("N2")</td>
                 </tr>
             }
             </tbody>
             <tfoot>
-                <tr><td colspan="3"><b>Totales del periodo</b></td><td class="num"><b>Bs @Model.TotalDebe.ToString("N2")</b></td><td class="num"><b>Bs @Model.TotalHaber.ToString("N2")</b></td><td></td></tr>
+                <tr><td colspan="3"><b>Totales del periodo</b></td><td class="num"><b>Bs&nbsp;@Model.TotalDebe.ToString("N2")</b></td><td class="num"><b>Bs&nbsp;@Model.TotalHaber.ToString("N2")</b></td><td></td></tr>
             </tfoot>
         </table>
     </div>
-    <div class="total-row"><span>Saldo a la fecha</span><strong>Bs @Model.Saldo.ToString("N2")</strong></div>
+    <div class="total-row"><span>Saldo a la fecha</span><strong>Bs&nbsp;@Model.Saldo.ToString("N2")</strong></div>
     <p><b>Son:</b> @Model.SaldoEnLetras</p>
 
     @if (Model.Pedidos.Count > 0)
@@ -73,7 +73,7 @@
                 {
                     <tr class="@(p.Vencido ? "vencido" : "")">
                         <td>@p.Pedido@(p.NotaVenta is null ? "" : " · " + p.NotaVenta)</td>
-                        <td class="num">Bs @p.Saldo.ToString("N2")</td>
+                        <td class="num">Bs&nbsp;@p.Saldo.ToString("N2")</td>
                         <td>@(p.Vencimiento is { } v ? Hora.Local(v).ToString("dd/MM/yyyy") : "Sin vencimiento acordado")</td>
                         <td>@if (p.Vencido) { <span class="badge danger"><b>Vencido</b> · @p.DiasAtraso día@(p.DiasAtraso == 1 ? "" : "s") de atraso</span> } else { <span>Al día</span> }</td>
                     </tr>

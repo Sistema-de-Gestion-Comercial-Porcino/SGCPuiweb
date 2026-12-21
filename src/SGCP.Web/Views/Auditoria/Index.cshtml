@@ -2,15 +2,15 @@
 @{ ViewData["Title"] = "Auditoría"; ViewData["Pagina"] = Model.Datos.PaginaNumero; ViewData["TotalPaginas"] = Model.Datos.TotalPaginas; ViewData["TotalRegistros"] = Model.Datos.TotalRegistros; }
 <div class="page-head"><div><h1>Auditoría</h1><p>Historial de acciones del sistema. Solo consulta. Fechas en hora de Bolivia.</p></div></div>
 <section class="card">
-<form method="get" class="filters">
-<div asp-validation-summary="All" class="validation" role="alert"></div>
-<label class="sr-only" for="usuario">Usuario</label><input id="usuario" name="usuario" value="@Model.Usuario" placeholder="Usuario o nombre…"/>
-<label class="sr-only" for="modulo">Módulo</label><select data-buscar="" id="modulo" name="modulo"><option value="">Todos los módulos</option>@foreach(var x in Model.Modulos){<option value="@x" selected="@(Model.Modulo==x)">@x</option>}</select>
-<label class="sr-only" for="accion">Acción</label><input id="accion" name="accion" value="@Model.Accion" placeholder="Acción (p. ej. CANCELAR)…"/>
-<label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")"/>
-<label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")"/>
-<label class="sr-only" for="tamanoPagina">Registros por página</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.TamanoPagina==n)">@n por página</option>}</select>
-<button class="button secondary" type="submit">Filtrar</button><a class="text-link" asp-action="Index">Limpiar</a>
+<form method="get" class="filters rejilla">
+<div asp-validation-summary="All" class="validation wide" role="alert"></div>
+<div class="field search-field"><label for="usuario">Usuario</label><input id="usuario" name="usuario" value="@Model.Usuario" placeholder="Usuario o nombre…"/></div>
+<div class="field"><label for="modulo">Módulo</label><select data-buscar="" id="modulo" name="modulo"><option value="">Todos los módulos</option>@foreach(var x in Model.Modulos){<option value="@x" selected="@(Model.Modulo==x)">@x</option>}</select></div>
+<div class="field"><label for="accion">Acción</label><input id="accion" name="accion" value="@Model.Accion" placeholder="p. ej. CANCELAR"/></div>
+<div class="field"><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")"/></div>
+<div class="field"><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")"/></div>
+<div class="field"><label for="tamanoPagina">Registros</label><select id="tamanoPagina" name="tamanoPagina">@foreach(var n in new[]{10,20,50,100}){<option value="@n" selected="@(Model.TamanoPagina==n)">@n por página</option>}</select></div>
+<div class="acciones-filtro"><button class="button secondary" type="submit">Filtrar</button><a class="text-link" asp-action="Index">Limpiar</a></div>
 </form>
 @if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span><h3>No hay registros para esos filtros</h3></div>}else{
 <div class="table-wrap"><table>

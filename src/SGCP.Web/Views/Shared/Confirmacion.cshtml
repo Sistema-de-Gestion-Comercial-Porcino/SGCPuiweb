@@ -1,7 +1,7 @@
 @model ConfirmacionViewModel
-@{ViewData["Title"]=Model.Titulo;}<div class="page-head"><span class="eyebrow">REVISAR OPERACIÓN</span>
+@{ViewData["Title"]=Model.Titulo;}<div class="page-head"><div><span class="eyebrow">REVISAR OPERACIÓN</span>
 <h1>@Model.Titulo</h1>
-</div>
+</div></div>
 <section class="card form-card">
 <p class="lead">@Model.Mensaje</p>
 <form asp-action="@Model.Accion" method="post">

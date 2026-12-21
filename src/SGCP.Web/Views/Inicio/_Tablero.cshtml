@@ -1,7 +1,7 @@
 @model TableroDto
 @{
     var cultura = CultureInfo.GetCultureInfo("es-BO");
-    string Bs(decimal n) => "Bs " + n.ToString("N2", cultura);
+    string Bs(decimal n) => "Bs\u00A0" + n.ToString("N2", cultura);
     string Numero(decimal n) => n.ToString("N3", cultura).TrimEnd('0').TrimEnd(',');
     var op = Model.Operacion;
 }

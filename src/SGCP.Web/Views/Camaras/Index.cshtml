@@ -22,7 +22,7 @@ else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-ma
 <td class="strong">@c.Codigo</td>
 <td><a class="strong" asp-action="Detalle" asp-route-id="@c.Id">@c.Nombre</a></td>
 <td>@c.TipoTexto</td>
-<td>@c.Rango</td>
+<td class="nowrap">@c.Rango</td>
 <td>@c.CapacidadKg.ToString("#,##0.###") kg</td>
 <td><div class="ocupacion @(c.Porcentaje>=90?"llena":c.Porcentaje>=70?"alta":"")" role="img" aria-label="Ocupada al @c.Porcentaje.ToString("0.#") %"><span style="width:@(Math.Min(100,c.Porcentaje).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
 <small>@c.KgOcupados.ToString("#,##0.###") kg · @c.Porcentaje.ToString("0.#") % · @c.KgLibres.ToString("#,##0.###") kg libres@(c.Unidades>0?$" · {c.Unidades:0} unidades":"")</small></td>
