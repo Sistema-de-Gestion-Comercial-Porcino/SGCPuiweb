@@ -71,6 +71,9 @@ public class ClienteDto
     /// <summary>Usuario del portal del cliente; vacío si todavía no activó su cuenta.</summary>
     public string? CuentaPortal { get; set; }
     public DateTime FechaAlta { get; set; }
+    /// <summary>Sprint 6 · Aceptó recibir ofertas por WhatsApp, y desde cuándo.</summary>
+    public bool RecibeOfertas { get; set; }
+    public DateTime? RecibeOfertasDesde { get; set; }
 }
 public class ClasificacionDto
 {

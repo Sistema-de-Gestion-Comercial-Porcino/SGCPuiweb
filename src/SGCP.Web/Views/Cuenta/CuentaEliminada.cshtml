@@ -1,0 +1,5 @@
+@{ViewData["Title"]="Cuenta eliminada";}<span class="eyebrow">HASTA PRONTO</span>
+<h1>Tu cuenta fue eliminada</h1>
+<p>@(TempData["Exito"] as string ?? "Tu cuenta fue eliminada.") Si algún día vuelves, puedes crear una cuenta nueva.</p>
+<a class="button full" href="/">Ir a la tienda</a>
+<p class="auth-note"><a asp-action="Registro">Crear una cuenta nueva</a></p>

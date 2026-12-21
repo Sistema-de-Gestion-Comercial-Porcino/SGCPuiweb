@@ -75,8 +75,8 @@
                 <input type="search" name="q" placeholder="Buscar código o nombre" aria-label="Buscar un código o un nombre" value="@(actual=="Buscar"?ViewData["Q"]:"")" />
             </form>
             <div class="account">
-                <span class="avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault())</span>
-                <span class="account-copy">@User.Identity?.Name<small>@string.Join(" · ", User.FindAll("rol").Select(x => x.Value.Replace('_', ' ')))</small></span>
+                <a class="account-link" href="/MiCuenta" title="Mi cuenta"><span class="avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault())</span>
+                <span class="account-copy">@User.Identity?.Name<small>@string.Join(" · ", User.FindAll("rol").Select(x => x.Value.Replace('_', ' ')))</small></span></a>
                 <form asp-controller="Cuenta" asp-action="Salir" method="post">
                     <button class="text-button logout-button" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons.svg#logout"></use></svg>Salir</button>
                 </form>

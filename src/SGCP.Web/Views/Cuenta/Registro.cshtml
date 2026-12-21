@@ -22,6 +22,7 @@
 <div class="field"><label asp-for="Confirmacion">Repite la contraseña</label><input asp-for="Confirmacion" type="password" minlength="10" autocomplete="new-password" required/>
 </div>
 </div>
+<label class="checkbox casilla-ofertas"><input asp-for="RecibirOfertas" type="checkbox"/> Quiero recibir ofertas y cupones por WhatsApp <span class="hint">(puedes dejar de recibirlas cuando quieras en «Mi cuenta»)</span></label>
 <p class="hint">Al menos 10 caracteres. Esta cuenta permite acceder únicamente a tus operaciones.</p><button class="button full">Crear mi cuenta</button>
 </form>
 <p class="auth-note"><a asp-action="IniciarSesion">Ya tengo una cuenta</a>

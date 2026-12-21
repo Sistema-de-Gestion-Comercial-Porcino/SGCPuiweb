@@ -314,7 +314,7 @@ var perfiles = new Dictionary<string, string[]>
     // Sprint 6 · «Stock bajo» se suma con el mismo permiso que Existencias.
     ("/Almacen/StockBajo", (p, c) => p("inventario.consultar")),
     // Sprint 6 · Ofertas y cupones con el permiso de costos; «Avísame» y «Atención» para el personal de clientes y para el comprador.
-    ("/Promociones", (p, c) => p("costos.consultar")), ("/Mensajes", (p, c) => p("clientes.consultar") && !c), ("/Negocio", (p, c) => p("saldos.consultar") && !c), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
+    ("/Promociones", (p, c) => p("costos.consultar")), ("/Mensajes", (p, c) => p("clientes.consultar") && !c), ("/Negocio", (p, c) => p("saldos.consultar") && !c), ("/MiCuenta", (p, c) => true), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
     ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
     ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
@@ -343,7 +343,7 @@ Check(string.Join(" → ", menuVentas.Where(x => x.Paso is not null).Select(x =>
 var menuAlmacen = MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Almacen", "Reservar").SelectMany(x => x.Opciones).Where(x => x.Activa).ToList();
 var menuComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "EstadoCuenta", "Mio");
 Check(menuAlmacen.Count == 1 && menuAlmacen[0].Ruta == "/Almacen/Pedidos"
-    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS"])
+    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS", "MI CUENTA"])
     && menuComprador.SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/EstadoCuenta/Mio",
     "En Almacén se marca la opción correcta; el comprador ve Catálogo, Mis compras, Pagos y Consultas");
 // Sprint 6 · QR del producto, trazabilidad y buscador.
@@ -465,5 +465,30 @@ var pendientePrueba = System.Text.Json.JsonSerializer.Deserialize<List<Pendiente
 Check(negocioPrueba.Meses.Single().Vendido == 120.5m && negocioPrueba.Resumen.Variacion == -12.5m && negocioPrueba.SinMovimiento.Single().Stock == 8
     && pendientePrueba.Single().EnlaceWhatsApp == "https://wa.me/591",
     "La web lee de la API los 12 meses, el resumen, lo que no se mueve y lo que falta avisar");
+// Sprint 6 · «Mi cuenta», cancelar una solicitud y «quiero recibir ofertas».
+string[] Roles(Type t, string metodo) => t.GetMethods().First(m => m.Name == metodo && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()
+    .Select(x => x.Roles ?? x.Policy ?? "").ToArray();
+var cuentaCtl = typeof(SGCP.Web.Controllers.MiCuentaController);
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(cuentaCtl) is { Policy: null, Roles: null }
+    && Roles(cuentaCtl, "Ofertas").Contains("COMPRADOR") && Roles(cuentaCtl, "Eliminar").Contains("COMPRADOR")
+    && Roles(cuentaCtl, "Clave").Length == 0 && Roles(cuentaCtl, "CerrarSesiones").Length == 0
+    && Roles(typeof(SGCP.Web.Controllers.CotizacionesController), "Cancelar") is var cancelar && cancelar.Contains("COMPRADOR") && cancelar.Contains("cotizaciones.solicitar"),
+    "«Mi cuenta» (sesiones y contraseña) es para todos; recibir ofertas, eliminar la cuenta y cancelar una solicitud, solo para el comprador");
+var ultimas = perfiles.Keys.Select(r => MenuPrincipal.Secciones(Perfil(r, perfiles[r]), "MiCuenta", "Index").Last()).ToList();
+Check(ultimas.All(x => x.Titulo == "MI CUENTA" && x.Opciones.Single() is { Ruta: "/MiCuenta", Activa: true }),
+    "Todos los perfiles, también el comprador, tienen «Mi cuenta» al final del menú");
+var cuentaPrueba = System.Text.Json.JsonSerializer.Deserialize<CuentaDto>("""{"login":"ana","comprador":true,"recibeOfertas":true,"recibeOfertasDesde":"2026-12-21T12:00:00Z","sesiones":[{"dispositivo":"Chrome en Windows","actual":true},{"dispositivo":"Safari en iPhone","actual":false}]}""", json)!;
+var clientePrueba = System.Text.Json.JsonSerializer.Deserialize<ClienteDto>("""{"nombre":"Ana","recibeOfertas":true}""", json)!;
+Check(cuentaPrueba.Sesiones.Count(x => x.Actual) == 1 && cuentaPrueba.Sesiones[1].Dispositivo == "Safari en iPhone" && cuentaPrueba.RecibeOfertas
+    && clientePrueba.RecibeOfertas && !new RegistroViewModel().RecibirOfertas && !new ActivarCuentaViewModel().RecibirOfertas,
+    "La web lee las sesiones y el permiso de ofertas; al crear la cuenta, recibir ofertas empieza sin marcar");
+Check(FiltroCotizacion.Opciones.Any(x => x.Valor == "CANCELADA") && SGCP.Web.Models.ViewModels.Reportes.Estados("COTIZACIONES").Contains("CANCELADA")
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel().Entiendo == false
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel { Clave = "x" } is var sinMarcar
+    && !System.ComponentModel.DataAnnotations.Validator.TryValidateObject(sinMarcar, new(sinMarcar), null, true)
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel { Clave = "x", Entiendo = true } is var marcada
+    && System.ComponentModel.DataAnnotations.Validator.TryValidateObject(marcada, new(marcada), null, true),
+    "Las cotizaciones canceladas por el cliente se pueden filtrar; eliminar la cuenta exige marcar «Entiendo»");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

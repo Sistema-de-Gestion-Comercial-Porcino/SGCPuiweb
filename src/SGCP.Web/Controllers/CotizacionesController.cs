@@ -168,6 +168,29 @@ public class CotizacionesController(CotizacionesApi api) : GestionControllerBase
         return RedirectToAction(nameof(Detalle),
             new { id = m.Id });
     }
+    /// <summary>Sprint 6 · El comprador cancela su solicitud o cotización mientras no sea pedido.</summary>
+    [Authorize(Policy = "cotizaciones.solicitar"), Authorize(Roles = "COMPRADOR")]
+    public async Task<IActionResult> Cancelar(Guid id)
+    {
+        var c = await api.Get<CotizacionDto>("cotizaciones/" + id);
+        return View("Confirmacion", new ConfirmacionViewModel
+        {
+            Id = id,
+            Accion = "Cancelar",
+            Titulo = c.PendienteRevision || c.Estado == "BORRADOR" ? "Cancelar solicitud" : "Cancelar cotización",
+            Mensaje = c.Codigo + ". Ventas verá que la cancelaste y no se preparará ningún pedido. Si después la necesitas, puedes pedir otra.",
+            MotivoOpcional = "¿Por qué la cancelas? (opcional)",
+            Volver = "/Cotizaciones/Detalle/" + id
+        });
+    }
+    [HttpPost, Authorize(Policy = "cotizaciones.solicitar"), Authorize(Roles = "COMPRADOR")]
+    public async Task<IActionResult> Cancelar(ConfirmacionViewModel m)
+    {
+        if (!await Intentar(async () => await api.Post<object>($"cotizaciones/{m.Id}/cancelar-solicitud", new { Motivo = string.IsNullOrWhiteSpace(m.Motivo) ? null : m.Motivo.Trim() })))
+            return View("Confirmacion", m);
+        Correcto("Listo, la cancelaste.");
+        return RedirectToAction(nameof(Detalle), new { id = m.Id });
+    }
     [Authorize(Policy = "cotizaciones.administrar")]
     public IActionResult NuevaVersion(Guid id) => View("Confirmacion", new ConfirmacionViewModel
     {

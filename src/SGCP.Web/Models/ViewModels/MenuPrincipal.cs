@@ -74,7 +74,9 @@ public static class MenuPrincipal
                 O("/Reportes", comprador ? "Mis reportes" : "Reportes", "report", P("reportes.consultar"), "Reportes")]),
             (false, "ADMINISTRACIÓN", [
                 O("/Auditoria", "Auditoría", "report", P("auditoria.consultar"), "Auditoria"),
-                O("/Papelera", "Papelera", "box", P("registros.eliminar"), "Papelera")])
+                O("/Papelera", "Papelera", "box", P("registros.eliminar"), "Papelera")]),
+            (false, "MI CUENTA", [
+                O("/MiCuenta", "Mi cuenta", "client", u.Identity?.IsAuthenticated == true, "MiCuenta")])
         };
 
         var secciones = new List<SeccionMenu>();

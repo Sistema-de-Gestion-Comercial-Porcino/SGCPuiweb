@@ -16,6 +16,7 @@
 <div class="field"><label asp-for="Clave">Contraseña</label><input asp-for="Clave" type="password" minlength="10" autocomplete="new-password" required/></div>
 <div class="field"><label asp-for="Confirmacion">Repite la contraseña</label><input asp-for="Confirmacion" type="password" minlength="10" autocomplete="new-password" required/></div>
 </div>
+<label class="checkbox casilla-ofertas"><input asp-for="RecibirOfertas" type="checkbox"/> Quiero recibir ofertas y cupones por WhatsApp <span class="hint">(puedes dejar de recibirlas cuando quieras en «Mi cuenta»)</span></label>
 <p class="hint">El código vale 7 días y sirve una sola vez. Si no lo tienes o venció, pide otro en la chanchería.</p><button class="button full">Activar mi cuenta</button>
 </form>
 <p class="auth-note"><a asp-action="IniciarSesion">Ya tengo una cuenta</a> · <a asp-action="Registro">Soy nuevo</a></p>

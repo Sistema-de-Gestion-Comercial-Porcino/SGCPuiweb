@@ -16,6 +16,8 @@
         <div class="notice">Ventas ya presentó tu cotización. Revisa los precios y cantidades; después pulsa «Aceptar cotización» o solicita cambios.</div>
     }else if(c.Estado=="ACEPTADA" && c.PedidoId is null){
         <div class="notice">Ya aceptaste la cotización. El siguiente paso corresponde a Ventas: confirmar tu pedido. Después podrás verlo en «Pedidos».</div>
+    }else if(c.Estado=="CANCELADA"){
+        <div class="notice">Cancelaste esta @(c.VigenteHasta is null ? "solicitud" : "cotización"). Si necesitas algo, puedes pedir otra cotización cuando quieras.</div>
     }
 }
 <section class="card">
@@ -42,11 +44,12 @@
 </div>
 <div class="total-row"><span>@(c.PendienteRevision ? "Total estimado" : "Total de productos")</span><strong>@((c.PendienteRevision ? c.TotalReferencia : c.Total) is decimal total ? $"Bs\u00A0{total:N2}" : "Hay productos por cotizar")</strong>
 </div>
-@if(!string.IsNullOrWhiteSpace(c.MotivoRespuesta)){<div class="notice"><b>Respuesta del cliente:</b> @c.MotivoRespuesta</div>}
+@if(!string.IsNullOrWhiteSpace(c.MotivoRespuesta)){<div class="notice"><b>@(c.Estado=="CANCELADA" ? "Cancelación:" : "Respuesta del cliente:")</b> @c.MotivoRespuesta</div>}
 <div class="actions wrap">@if(c.Estado=="BORRADOR"&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar borrador</a>
 @if(!c.PendienteRevision){<form asp-action="Presentar" method="post"><input name="id" value="@c.Id" type="hidden"/><button class="button">Presentar cotización</button></form>}}
 @if(c.PendienteRevision && User.IsInRole("COMPRADOR") && User.HasClaim("permiso","cotizaciones.solicitar")){<a class="button secondary" asp-action="Solicitar" asp-route-id="@c.Id">Modificar solicitud</a>}
 @if(c.Estado=="PRESENTADA"&&vigente&&User.HasClaim("permiso","cotizaciones.responder")){<a class="button" asp-action="Responder" asp-route-id="@c.Id" asp-route-valor="aceptar">@(User.IsInRole("COMPRADOR") ? "Aceptar cotización" : "Registrar aceptación")</a><a class="button secondary" asp-action="Responder" asp-route-id="@c.Id" asp-route-valor="rechazar">@(User.IsInRole("COMPRADOR") ? "Solicitar cambios / rechazar" : "Registrar rechazo / cambios")</a>}
-@if(c.Estado!="BORRADOR"&&c.PedidoId is null&&c.VersionPosterior is null&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="NuevaVersion" asp-route-id="@c.Id">Preparar nueva versión</a>}
+@if(User.IsInRole("COMPRADOR") && c.PedidoId is null && c.VersionPosterior is null && c.Estado is "BORRADOR" or "PRESENTADA" or "ACEPTADA"){<a class="button secondary danger-text" asp-action="Cancelar" asp-route-id="@c.Id">@(c.PendienteRevision || c.Estado=="BORRADOR" ? "Cancelar solicitud" : "Cancelar cotización")</a>}
+@if(c.Estado is not ("BORRADOR" or "CANCELADA")&&c.PedidoId is null&&c.VersionPosterior is null&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="NuevaVersion" asp-route-id="@c.Id">Preparar nueva versión</a>}
 @if(c.PedidoId is not null){<a class="button" href="/Pedidos/Detalle/@c.PedidoId">Ver pedido confirmado →</a>}else if(User.HasClaim("permiso","pedidos.administrar")){if(c.Estado=="ACEPTADA"&&vigente){<a class="button" href="/Pedidos/Confirmar?cotizacionId=@c.Id">Crear pedido confirmado →</a>}else{<button class="button" disabled>Crear pedido</button>}}
-</div><p class="hint">Una cotización rechazada o vencida no genera pedido. No se reserva producto ni se inicia preparación.</p></section>
+</div><p class="hint">Una cotización rechazada, vencida o cancelada no genera pedido. No se reserva producto ni se inicia preparación.</p></section>

@@ -23,6 +23,10 @@
 <dd>@(string.IsNullOrEmpty(c.Correo)?"Sin registrar":c.Correo)</dd>
 </div>
 <div>
+<dt>Ofertas por WhatsApp</dt>
+<dd>@(c.RecibeOfertas ? "Las acepta" + (c.RecibeOfertasDesde is DateTime desde ? " desde el " + Hora.Local(desde).ToString("dd/MM/yyyy") : "") : "No las pidió")</dd>
+</div>
+<div>
 <dt>Condición habitual</dt>
 <dd>@(c.CondicionHabitual=="CREDITO_ACORDADO"?"Crédito acordado":"Contado")</dd>
 </div>
