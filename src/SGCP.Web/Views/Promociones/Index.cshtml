@@ -39,6 +39,7 @@ else
 <div class="field"><label for="Nueva_Hasta">Hasta (incluido)</label><input id="Nueva_Hasta" name="Nueva.Hasta" type="date" value="@n.Hasta?.ToString("yyyy-MM-dd")" required/></div>
 <div class="field" data-solo-cupon><label for="Nueva_UsosMaximos">Tope de pedidos · opcional</label><input id="Nueva_UsosMaximos" name="Nueva.UsosMaximos" type="number" min="1" max="100000" value="@n.UsosMaximos"/><small class="hint">Vacío: sin tope.</small></div>
 </div>
+@if (ViewData["ConfirmarMargen"] is true){<label class="checkbox wide"><input type="checkbox" name="Nueva.ConfirmarMargenNoPositivo" value="true"/>Entiendo que con este descuento esos productos se venden sin ganancia y quiero crearlo igual.</label>}
 <div class="form-actions">@if (n.Id is not null){<a class="button secondary" href="/Promociones">Cancelar</a>}<button class="button" type="submit">@(n.Id is null ? "Crear promoción" : "Guardar cambios")</button></div>
 </form>
 </section>

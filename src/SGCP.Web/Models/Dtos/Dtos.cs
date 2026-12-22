@@ -188,6 +188,8 @@ public class PedidoDto
     public string MotivoCancelacion { get; set; } = "";
     public decimal? CostoEstimadoConfirmado { get; set; }
     public decimal? MargenEstimadoConfirmado { get; set; }
+    /// <summary>Sprint 6 (API v6.1.19): descuentos del pedido (oferta, cupón, fidelización); el margen ya los resta.</summary>
+    public decimal Descuentos { get; set; }
     public decimal Total { get; set; }
     /// <summary>Sprint 6: porcentaje del descuento por fidelidad aplicado al confirmar (0 = sin descuento).</summary>
     public decimal DescuentoFidelidad { get; set; }

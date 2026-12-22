@@ -25,6 +25,8 @@ public class PromocionFormViewModel
     public DateTime? Hasta { get; set; }
     [Range(1, 100000, ErrorMessage = "El tope de usos va de 1 a 100 000.")]
     public int? UsosMaximos { get; set; }
+    /// <summary>Sprint 6: la API avisa si el descuento deja productos en su costo o por debajo; se marca para crearlo igual.</summary>
+    public bool ConfirmarMargenNoPositivo { get; set; }
 
     public object Peticion() => new
     {
@@ -36,7 +38,8 @@ public class PromocionFormViewModel
         // Desde el inicio del primer día hasta el final del último, en hora de Bolivia.
         Desde = Hora.Utc(Desde!.Value.Date),
         Hasta = Hora.Utc(Hasta!.Value.Date.AddDays(1).AddSeconds(-1)),
-        UsosMaximos = Tipo == "CUPON" ? UsosMaximos : null
+        UsosMaximos = Tipo == "CUPON" ? UsosMaximos : null,
+        ConfirmarMargenNoPositivo
     };
 }
 
@@ -92,13 +95,14 @@ public class PromocionesController(PreciosApi api, TiendaServicio tienda) : Gest
             ModelState.AddModelError("Nueva.ProductoId", "Elige el producto en oferta.");
         if (m.Tipo == "CUPON" && string.IsNullOrWhiteSpace(m.Codigo))
             ModelState.AddModelError("Nueva.Codigo", "Escribe el código que dirá el cliente.");
+        string? codigo = null;
         if (ModelState.IsValid && await Intentar(async () =>
         {
             if (m.Id is Guid id)
                 await api.Put<object>($"promociones/{id}", m.Peticion());
             else
                 await api.Post<object>("promociones", m.Peticion());
-        }))
+        }, e => { codigo = e.Codigo; return e; }))
         {
             tienda.Renovar();
             Correcto(m.Tipo == "CUPON"
@@ -106,6 +110,8 @@ public class PromocionesController(PreciosApi api, TiendaServicio tienda) : Gest
                 : $"Oferta guardada: {m.Porcentaje:0.##} %. Ya se ve en la tienda.");
             return RedirectToAction(nameof(Index));
         }
+        // Sprint 6: el descuento deja productos sin ganancia; aparece la casilla para confirmarlo.
+        ViewData["ConfirmarMargen"] = codigo == "CONFIRMAR_MARGEN";
         return View(await Completar(new PromocionesViewModel { Nueva = m }));
     }
 

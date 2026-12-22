@@ -72,7 +72,7 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 @if(!string.IsNullOrEmpty(p.ResolucionComercial)){<div class="notice" role="note"><b>Resolución comercial@(p.EntregaResueltaEn is null?"":" del "+Hora.Mostrar(p.EntregaResueltaEn.Value)):</b> @p.ResolucionComercial</div>}
 @if(p.MargenEstimadoConfirmado is not null){<div class="margin-card"><span class="eyebrow">INFORMACIÓN INTERNA</span>
 <h2>Margen estimado de productos <strong>Bs&nbsp;@p.MargenEstimadoConfirmado.Value.ToString("N2")</strong>
-</h2>@foreach(var x in p.Detalles){<p>@x.Producto: @x.CantidadConfirmada.ToString("0.###") @Textos.Unidad(x.CantidadConfirmada,x.Unidad) × (Bs&nbsp;@x.PrecioAcordado.ToString("N2") − Bs&nbsp;@x.CostoReferenciaAcordado?.ToString("N2"))</p>}<small>Importes conservados al confirmar. No representa utilidad real por animal.</small>
+</h2>@foreach(var x in p.Detalles){<p>@x.Producto: @x.CantidadConfirmada.ToString("0.###") @Textos.Unidad(x.CantidadConfirmada,x.Unidad) × (Bs&nbsp;@x.PrecioAcordado.ToString("N2") − Bs&nbsp;@x.CostoReferenciaAcordado?.ToString("N2"))</p>}@if(p.Descuentos>0){<p>Menos descuentos del pedido: − Bs&nbsp;@p.Descuentos.ToString("N2")</p>}<small>Importes conservados al confirmar. No representa utilidad real por animal.</small>
 </div>}
 @if(p.EstadoComercial=="CANCELADO"){<div class="notice"><b>Motivo de cancelación:</b> @p.MotivoCancelacion</div>}
 </section>

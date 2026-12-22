@@ -25,6 +25,8 @@ public class PedidoConfirmadoDto
     public List<LineaReservadaDto> Lineas { get; set; } = [];
     public decimal DescuentoFidelidad { get; set; }
     public DescuentoPedidoDto? Descuento { get; set; }
+    /// <summary>Sprint 6 (API v6.1.19): al contado, la API ya registró la condición de pago. Con una API anterior viene en false.</summary>
+    public bool CondicionRegistrada { get; set; }
 }
 
 public class DisponibilidadDto
