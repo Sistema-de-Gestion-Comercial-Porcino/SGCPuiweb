@@ -20,3 +20,6 @@ local.properties
 *.jks
 *.keystore
 .DS_Store
+
+# Llaves de las cookies de sesión cuando la web corre en producción fuera de Docker
+llaves/

@@ -27,7 +27,7 @@ builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 // del contenedor cerraría todas las sesiones y haría fallar el formulario que se estaba llenando.
 if (!builder.Environment.IsDevelopment())
     builder.Services.AddDataProtection()
-        .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["ProteccionDatos:Carpeta"] ?? "/datos/llaves"))
+        .PersistKeysToFileSystem(new DirectoryInfo(CarpetaLlaves(builder.Configuration["ProteccionDatos:Carpeta"], builder.Environment.ContentRootPath)))
         .SetApplicationName("SGCP.Web");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
@@ -114,4 +114,26 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllerRoute("default", "{controller=Inicio}/{action=Index}/{id?}");
 app.Run();
+// 22-12-2026 · Dónde se guardan las llaves de las cookies de sesión. Si se configuró ProteccionDatos:Carpeta, esa (y si no se
+// puede escribir, falla al arrancar, como debe). Sin configurar, /datos/llaves, el volumen de Docker; fuera de Docker esa
+// carpeta no existe y la web daba error 500 al primer formulario, así que se usa «llaves» junto a la aplicación.
+static string CarpetaLlaves(string? configurada, string raiz)
+{
+    if (!string.IsNullOrWhiteSpace(configurada))
+        return configurada;
+    const string docker = "/datos/llaves";
+    try
+    {
+        Directory.CreateDirectory(docker);
+        var prueba = Path.Combine(docker, ".escritura-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(prueba, "");
+        File.Delete(prueba);
+        return docker;
+    }
+    catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+    {
+        return Path.Combine(raiz, "llaves");
+    }
+}
+
 public partial class Program { }
