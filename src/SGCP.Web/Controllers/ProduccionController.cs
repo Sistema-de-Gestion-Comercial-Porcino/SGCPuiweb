@@ -9,10 +9,13 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "produccion.consultar")]
 public class ProduccionController(ProduccionApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Index()
     {
+        var f = this.Filtrar("Buscar por código, animal, responsable u observación…", fechas: true, selects: [
+            FiltrosLista.DeCodigos("estado", "Estado", "Todos los estados", ["PLANIFICADA", "EN_PROCESO", "CONFIRMADA", "BLOQUEADA", "ANULADA"]),
+            FiltrosLista.DeCodigos("tipo", "Tipo", "Faeneo y fabricación", ["FAENEO", "FABRICACION"])]);
         // Rendimiento: solo los animales de las órdenes de esta página (antes, todos los animales registrados).
-        var datos = await api.Get<Pagina<OrdenProduccionDto>>($"ordenes-produccion?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var datos = await api.Get<Pagina<OrdenProduccionDto>>($"ordenes-produccion?{f.ParaApi()}{(f.Valor("estado") is { } e ? "&estado=" + e : "")}{(f.Valor("tipo") is { } t ? "&tipo=" + t : "")}");
         var animales = api.Varios<AnimalDto>("animales", datos.Elementos.Where(x => x.AnimalId is not null).Select(x => x.AnimalId!.Value));
         var nombres = Nombres.Usuarios(api, User);
         return View(new OrdenListaViewModel

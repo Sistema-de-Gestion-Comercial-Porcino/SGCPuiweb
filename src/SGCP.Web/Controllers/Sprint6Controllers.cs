@@ -96,7 +96,12 @@ public class VentasRapidasController(PedidosApi api) : GestionControllerBase
 [Authorize(Policy = "produccion.consultar")]
 public class PorProducirController(ProduccionApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index() => View(await api.Get<List<PorProducirDto>>("por-producir"));
+    public async Task<IActionResult> Index()
+    {
+        var f = this.Filtrar("Buscar por producto, pedido o cliente…");
+        var todos = await api.Get<List<PorProducirDto>>("por-producir");
+        return View(this.Paginar(f, todos.Where(x => f.Coincide([x.Producto, x.Codigo, .. x.Pedidos.SelectMany(p => new[] { p.Pedido, p.Cliente })])), todos.Count));
+    }
 
     /// <summary>Reparte el stock libre entre los pedidos que esperan, del más urgente al menos urgente.</summary>
     [HttpPost, Authorize(Policy = "inventario.administrar")]
@@ -119,9 +124,17 @@ public class FidelidadController(ClientesApi api) : GestionControllerBase
 {
     public async Task<IActionResult> Index(bool soloElegibles = false)
     {
+        var f = this.Filtrar("Buscar cliente o teléfono…", selects: FiltrosLista.SiNo("fidelizado", "Fidelización", "Todos los clientes", "Fidelizados", "Todavía no"));
+        if (soloElegibles && f.Valor("fidelizado") is null)
+            f.Selects[0].Valor = "true";
         var regla = api.Get<FidelidadDto>("fidelidad");
-        var clientes = api.Get<List<ClienteFielDto>>("clientes-fieles" + (soloElegibles ? "?soloElegibles=true" : ""));
-        return View(new FidelidadViewModel { Regla = await regla, Clientes = await clientes, SoloElegibles = soloElegibles });
+        var clientes = await api.Get<List<ClienteFielDto>>("clientes-fieles");
+        return View(new FidelidadViewModel
+        {
+            Regla = await regla,
+            Clientes = this.Paginar(f, clientes.Where(x => f.Coincide(x.Cliente, x.Telefono) && f.Es("fidelizado", x.Elegible ? "true" : "false")), clientes.Count),
+            SoloElegibles = f.Valor("fidelizado") == "true"
+        });
     }
 
     [HttpPost, Authorize(Policy = "costos.administrar")]
@@ -134,7 +147,9 @@ public class FidelidadController(ClientesApi api) : GestionControllerBase
                 : "Descuento por fidelidad desactivado.");
             return RedirectToAction(nameof(Index));
         }
-        return View(new FidelidadViewModel { Regla = regla, Clientes = await api.Get<List<ClienteFielDto>>("clientes-fieles") });
+        var f2 = this.Filtrar("Buscar cliente o teléfono…");
+        var todos = await api.Get<List<ClienteFielDto>>("clientes-fieles");
+        return View(new FidelidadViewModel { Regla = regla, Clientes = this.Paginar(f2, todos, todos.Count) });
     }
 }
 
@@ -217,9 +232,13 @@ public class GarantiasController(CobranzaApi api) : GestionControllerBase
 [Authorize(Policy = "saldos.consultar")]
 public class RecordatoriosController(CobranzaApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int dias = 3)
+    public async Task<IActionResult> Index()
     {
-        ViewBag.Dias = Math.Clamp(dias, 0, 60);
-        return View(await api.Get<List<RecordatorioCobroDto>>($"recordatorios-cobro?dias={ViewBag.Dias}"));
+        var f = this.Filtrar("Buscar por cliente, teléfono o pedido…", selects: [
+            new FiltroSelect { Nombre = "dias", Etiqueta = "Vencen en", Todos = "Vencen en 3 días", Opciones = [new("0", "Solo los vencidos"), new("7", "Vencen en 7 días"), new("15", "Vencen en 15 días"), new("30", "Vencen en 30 días")] },
+            FiltrosLista.DeCodigos("estado", "Estado", "Vencidos y por vencer", ["VENCIDO", "POR_VENCER"], x => x == "VENCIDO" ? "Vencidos" : "Por vencer")]);
+        ViewBag.Dias = int.TryParse(f.Valor("dias"), out var d) ? d : 3;
+        var todos = await api.Get<List<RecordatorioCobroDto>>($"recordatorios-cobro?dias={ViewBag.Dias}");
+        return View(this.Paginar(f, todos.Where(x => f.Coincide(x.Cliente, x.Telefono, x.Pedido) && f.Es("estado", x.Estado)), todos.Count));
     }
 }

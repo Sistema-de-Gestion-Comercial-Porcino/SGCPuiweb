@@ -1,0 +1,2 @@
+@* Paginación de una lista filtrada en la web (la que dejó el controlador en ViewData["PaginacionLista"]). *@
+@if (ViewData["PaginacionLista"] is PaginacionLista p){<partial name="_PaginacionLista" model="p"/>}

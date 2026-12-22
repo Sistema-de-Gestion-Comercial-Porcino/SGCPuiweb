@@ -539,6 +539,30 @@ Check(Reportes.Texto("PENDIENTE_PESAJE") == "Falta el pesaje" && Reportes.Texto(
     && Reportes.Celda("Estado", System.Text.Json.JsonDocument.Parse("\"PENDIENTE_ACUERDO\"").RootElement) == "Pendiente de acuerdo"
     && Reportes.Celda("Código", System.Text.Json.JsonDocument.Parse("\"CARC\"").RootElement) == "CARC",
     "Los reportes muestran estados y modalidades en palabras; códigos, números y nombres quedan como están");
+// Sprint 6 · Filtros y paginación en todas las listas
+Microsoft.AspNetCore.Http.HttpRequest Url(string consulta) { var c = new Microsoft.AspNetCore.Http.DefaultHttpContext(); c.Request.QueryString = new Microsoft.AspNetCore.Http.QueryString(consulta); return c.Request; }
+var estado = FiltrosLista.DeCodigos("estado", "Estado", "Todos", ["ACTIVA", "PAUSADA"]);
+var filtro = FiltroLista.Leer(Url("?busqueda=%20Maria%20&estado=PAUSADA&tamanoPagina=10&pagina=2&clienteId=abc&tipo=VENTAS"), selects: estado);
+Check(filtro.Busqueda == "Maria" && filtro.Valor("estado") == "PAUSADA" && filtro.TamanoPagina == 10 && filtro.Pagina == 2 && filtro.Activo
+    && filtro.Conservar.Count == 2 && filtro.Conservar["clienteId"] == "abc" && filtro.Coincide("María Quispe") && !filtro.Coincide("Pedro")
+    && estado.Opciones.Select(x => x.Texto).SequenceEqual(["Activa", "Pausada"]),
+    "Los filtros se leen de la URL, buscan sin distinguir tildes ni mayúsculas y conservan los demás parámetros (cliente, tipo de reporte)");
+var malo = FiltroLista.Leer(Url("?tamanoPagina=7&pagina=-3&estado=INVENTADO&desde=2026-12-31&hasta=2026-01-01"), selects: FiltrosLista.SiNo("estado", "E", "T", "S", "N"));
+Check(malo.TamanoPagina == 20 && malo.Pagina == 1 && malo.Valor("estado") is null && malo.Desde == new DateOnly(2026, 1, 1) && malo.Hasta == new DateOnly(2026, 12, 31),
+    "Un tamaño de página raro vuelve a 20, una página negativa a la 1, un estado inventado se ignora y un rango al revés se ordena");
+var pagina = FiltroLista.Leer(Url("?tamanoPagina=10&pagina=9")).Paginar(Enumerable.Range(1, 25), 25);
+Check(pagina.Paginacion.Pagina == 3 && pagina.Paginacion.TotalPaginas == 3 && pagina.Elementos.SequenceEqual([21, 22, 23, 24, 25]) && !pagina.SinResultados,
+    "25 registros a 10 por página son 3 páginas; pedir la 9 muestra la última, no una lista vacía");
+var sub = FiltroLista.Sub(Url("?ltbusqueda=lot-2&busqueda=otra&lttamanoPagina=10"), "lt", new[] { "LOT-1", "LOT-2", "LOT-20" }, x => [x]);
+var nada = FiltroLista.Sub(Url("?ltbusqueda=zz"), "lt", new[] { "LOT-1" }, x => [x]);
+Check(sub.Elementos.SequenceEqual(["LOT-2", "LOT-20"]) && sub.Filtro.Conservar["busqueda"] == "otra" && sub.Filtro.Ancla == "lista-lt" && sub.Filtro.TamanoInicial == 10
+    && nada.SinResultados && nada.HayRegistros,
+    "Una lista de una ficha filtra con su propio prefijo, no toca los filtros de las otras listas y distingue «nada coincide» de «no hay nada»");
+var fechas = FiltroLista.Leer(Url("?desde=2026-12-22&hasta=2026-12-22"));
+Check(fechas.EnRango(new DateTime(2026, 12, 23, 3, 30, 0, DateTimeKind.Utc)) && !fechas.EnRango(new DateTime(2026, 12, 23, 4, 30, 0, DateTimeKind.Utc)) && !fechas.EnRango(null),
+    "Las fechas se comparan en días de Bolivia: las 23:30 del 22 en Bolivia todavía son el 22");
+Check(filtro.ParaApi() == "pagina=2&tamanoPagina=10&busqueda=Maria" && Reportes.Texto("ALMACEN") == "Almacén" && Reportes.Texto("DESHABILITADO") == "Deshabilitado",
+    "La búsqueda, la página y el tamaño pasan a la API tal cual; los roles y estados de usuario se leen en palabras");
 static string Html(Microsoft.AspNetCore.Html.IHtmlContent c) { using var w = new StringWriter(); c.WriteTo(w, System.Text.Encodings.Web.HtmlEncoder.Default); return w.ToString(); }
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

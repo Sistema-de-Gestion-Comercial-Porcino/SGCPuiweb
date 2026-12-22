@@ -1,0 +1,2 @@
+@* Barra de filtros de la lista principal de la pantalla (la que dejó el controlador en ViewData["Filtro"]). *@
+@if (ViewData["Filtro"] is FiltroLista f){<partial name="_FiltroLista" model="f"/>}

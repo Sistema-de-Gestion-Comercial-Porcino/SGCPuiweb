@@ -103,22 +103,22 @@ else
 <form method="post" asp-controller="Almacen" asp-action="StockMinimo" class="minimo-form"><input type="hidden" name="productoId" value="@p.Id"/><input type="hidden" name="volver" value="/Productos/Detalle/@p.Id"/>
 <label>Cambiar stock mínimo <input name="minimo" type="number" min="0" step="0.001" value="@(p.StockMinimo?.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture))" placeholder="Sin aviso"/> @p.UnidadVenta</label><button class="button secondary small" type="submit">Guardar mínimo</button></form>}
 @if(lotes.Count==0){<p class="hint">Este producto todavía no tiene lotes.</p>}else{
-<div class="table-wrap"><table><thead><tr><th>Lote</th><th>Estado</th><th>Producido</th><th>Vence</th><th class="num">En cámara</th><th class="num">Disponible</th><th>Cámara</th></tr></thead>
-<tbody>@foreach(var l in lotes){<tr class="@(l.Fisico<=0?"muted":"")"><td><a class="strong" href="/Almacen/Lote/@l.Id">@l.Codigo</a></td><td><span class="badge @(l.Estado=="BLOQUEADO"?"danger":"")">@l.Estado</span></td><td>@Hora.Mostrar(l.FechaProduccion)</td><td>@Hora.Mostrar(l.Vencimiento)</td><td class="num">@Cant(l.Fisico) @l.Unidad</td><td class="num">@Cant(l.Disponible) @l.Unidad</td><td>@(string.IsNullOrEmpty(l.Camaras)?"—":l.Camaras)</td></tr>}</tbody></table></div>
+var lts=FiltroLista.Sub(Context.Request,"lt",lotes,x=>[x.Codigo,x.Camaras,x.Estado],"Buscar lote o cámara…",x=>x.FechaProduccion,10,(FiltrosLista.DeCodigos("estado","Estado","Todos los estados",lotes.Select(x=>x.Estado)),x=>x.Estado));<partial name="_FiltroLista" model="lts.Filtro"/>@if(lts.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap"><table><thead><tr><th>Lote</th><th>Estado</th><th>Producido</th><th>Vence</th><th class="num">En cámara</th><th class="num">Disponible</th><th>Cámara</th></tr></thead>
+<tbody>@foreach(var l in lts.Elementos){<tr class="@(l.Fisico<=0?"muted":"")"><td><a class="strong" href="/Almacen/Lote/@l.Id">@l.Codigo</a></td><td><span class="badge @(l.Estado=="BLOQUEADO"?"danger":"")">@Reportes.Texto(l.Estado)</span></td><td>@Hora.Mostrar(l.FechaProduccion)</td><td>@Hora.Mostrar(l.Vencimiento)</td><td class="num">@Cant(l.Fisico) @l.Unidad</td><td class="num">@Cant(l.Disponible) @l.Unidad</td><td>@(string.IsNullOrEmpty(l.Camaras)?"—":l.Camaras)</td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="lts.Paginacion"/>
 <p class="hint">Toca un lote para ver de dónde vino y a qué pedidos fue.</p>}
 </section>
 }
 @if(traza?.Pedidos is { Count: > 0 } pedidos){
 <section class="card">
 <div class="section-heading"><h2>Pedidos recientes con este producto</h2></div>
-<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="num">Cantidad</th><th>Estado</th></tr></thead>
-<tbody>@foreach(var x in pedidos){<tr><td>@Enlaces.Pedido(User, x.PedidoId, x.Pedido, "strong")</td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@Textos.Estado(x.Estado)</span></td></tr>}</tbody></table></div>
+@{var peds=FiltroLista.Sub(Context.Request,"pp",pedidos,x=>[x.Pedido,x.Cliente],"Buscar pedido o cliente…",x=>x.Fecha,10,(FiltrosLista.DeCodigos("estado","Estado","Todos los estados",pedidos.Select(x=>x.Estado),Textos.Estado),x=>x.Estado));}<partial name="_FiltroLista" model="peds.Filtro"/>@if(peds.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="num">Cantidad</th><th>Estado</th></tr></thead>
+<tbody>@foreach(var x in peds.Elementos){<tr><td>@Enlaces.Pedido(User, x.PedidoId, x.Pedido, "strong")</td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@Textos.Estado(x.Estado)</span></td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="peds.Paginacion"/>
 </section>
 }
 @if(traza?.Ordenes is { Count: > 0 } ordenes){
 <section class="card">
 <div class="section-heading"><h2>Órdenes de producción</h2></div>
-<div class="table-wrap"><table><thead><tr><th>Orden</th><th>Estado</th><th>Fecha</th><th>Lote obtenido</th><th class="num">Cantidad</th></tr></thead>
-<tbody>@foreach(var o in ordenes){<tr><td><a class="strong" href="/Produccion/Detalle/@o.OrdenId">@o.Orden</a></td><td>@Textos.Estado(o.Estado)</td><td>@Hora.Mostrar(o.Fecha)</td><td>@if(o.LoteId is Guid lid){<a href="/Almacen/Lote/@lid">@o.Lote</a>}else{<span>—</span>}</td><td class="num">@(o.Cantidad is decimal c?Cant(c):"—")</td></tr>}</tbody></table></div>
+@{var ords=FiltroLista.Sub(Context.Request,"po",ordenes,x=>[x.Orden,x.Lote],"Buscar orden o lote…",x=>x.Fecha,10,(FiltrosLista.DeCodigos("estado","Estado","Todos los estados",ordenes.Select(x=>x.Estado),Textos.Estado),x=>x.Estado));}<partial name="_FiltroLista" model="ords.Filtro"/>@if(ords.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap"><table><thead><tr><th>Orden</th><th>Estado</th><th>Fecha</th><th>Lote obtenido</th><th class="num">Cantidad</th></tr></thead>
+<tbody>@foreach(var o in ords.Elementos){<tr><td><a class="strong" href="/Produccion/Detalle/@o.OrdenId">@o.Orden</a></td><td>@Textos.Estado(o.Estado)</td><td>@Hora.Mostrar(o.Fecha)</td><td>@if(o.LoteId is Guid lid){<a href="/Almacen/Lote/@lid">@o.Lote</a>}else{<span>—</span>}</td><td class="num">@(o.Cantidad is decimal c?Cant(c):"—")</td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="ords.Paginacion"/>
 </section>
 }

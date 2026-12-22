@@ -20,10 +20,12 @@
 <div class="form-actions"><button class="button" type="submit">Enviar</button></div>
 </form>
 </section>
-@if (Model.Solicitudes.Count > 0)
+@if (Model.Solicitudes.Count > 0 || (bool)(ViewData["SinResultados"]??false))
 {
 <section class="card">
 <h2>Mis solicitudes</h2>
+<partial name="_Filtros"/>
+@if ((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}
 <ul class="lista-atencion">
 @foreach (var s in Model.Solicitudes)
 {
@@ -34,5 +36,6 @@
 </li>
 }
 </ul>
+<partial name="_Paginas"/>
 </section>
 }

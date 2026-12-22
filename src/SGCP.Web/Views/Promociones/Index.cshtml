@@ -45,8 +45,10 @@ else
 </section>
 }
 <section class="card">
-<div class="section-heading"><h2>Promociones</h2><span class="hint">@Model.Promociones.Count(x => x.Vigente) vigentes</span></div>
-@if (Model.Promociones.Count == 0)
+<div class="section-heading"><h2>Promociones</h2><span class="hint">@Model.Vigentes vigentes</span></div>
+<partial name="_Filtros"/>
+@if ((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}
+else if (Model.Promociones.Count == 0)
 {
 <div class="empty"><span class="empty-mark">%</span><h3>Sin promociones todavía</h3><p>Crea una oferta para mover un producto o un cupón para una campaña por WhatsApp.</p></div>
 }
@@ -71,5 +73,6 @@ else
 </tr>
 }</tbody></table></div>
 }
+<partial name="_Paginas"/>
 @if (!edita){<p class="hint">Solo quien administra costos y precios crea o cambia promociones.</p>}
 </section>

@@ -24,11 +24,12 @@
 </section>}
 <section class="card">
 <h2>Garantías del pedido</h2>
-@if(Model.Garantias.Count==0){<p class="muted">Este pedido no tiene garantías. Al contado no hacen falta.</p>}else{
+@{var gar=FiltroLista.Sub(Context.Request,"ga",Model.Garantias,x=>[x.Descripcion,x.Referencia,TextosSprint6.Garantia(x.Tipo),x.Estado],"Buscar descripción o referencia…",x=>x.Fecha);}
+@if(Model.Garantias.Count==0){<p class="muted">Este pedido no tiene garantías. Al contado no hacen falta.</p>}else{<partial name="_FiltroLista" model="gar.Filtro"/>@if(gar.SinResultados){<partial name="_SinResultados"/>}
 <div class="table-wrap">
 <table>
 <thead><tr><th>Fecha</th><th>Tipo</th><th>Importe</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
-<tbody>@foreach(var g in Model.Garantias){<tr>
+<tbody>@foreach(var g in gar.Elementos){<tr>
 <td>@Hora.Mostrar(g.Fecha)</td>
 <td>@TextosSprint6.Garantia(g.Tipo)</td>
 <td>Bs&nbsp;@g.Importe.ToString("N2")</td>
@@ -37,6 +38,6 @@
 <td>@if(g.Estado=="VIGENTE"){<a class="text-link" asp-action="Devolver" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Devolver</a><text> · </text><a class="text-link danger-text" asp-action="Ejecutar" asp-route-id="@g.Id" asp-route-pedidoId="@p.Id">Ejecutar</a>}</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="gar.Paginacion"/>}
 <p class="hint">Se devuelve cuando el pedido queda pagado. Si el crédito vence sin pago, se ejecuta: su importe pasa a pago del pedido.</p>
 </section>

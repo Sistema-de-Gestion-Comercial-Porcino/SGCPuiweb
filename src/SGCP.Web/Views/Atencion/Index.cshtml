@@ -8,13 +8,15 @@
 </div>
 <div class="actions"><a class="button secondary" href="/Atencion@(Model.Pendientes ? "?pendientes=false" : "")">@(Model.Pendientes ? "Ver también las atendidas" : "Solo las pendientes")</a></div>
 </div>
-@if (Model.Solicitudes.Count == 0)
+@if (Model.Solicitudes.Count == 0 && !(bool)(ViewData["SinResultados"]??false))
 {
 <section class="card"><div class="empty"><span class="empty-mark">✓</span><h3>Nada pendiente</h3><p>Cuando un cliente pida atención desde su cuenta, aparecerá aquí.</p></div></section>
 }
 else
 {
 <section class="card">
+<partial name="_Filtros"/>
+@if ((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}
 <ul class="lista-atencion">
 @foreach (var s in Model.Solicitudes)
 {
@@ -39,5 +41,6 @@ else
 </li>
 }
 </ul>
+<partial name="_Paginas"/>
 </section>
 }

@@ -1,0 +1,14 @@
+@model PaginacionLista
+@* Paginación de una lista con su propio parámetro (prefijo), para que varias listas de una página no se mezclen. *@
+@{
+    var p = Model;
+    string Link(int n)
+    {
+        var q = Context.Request.Query.ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+        q[p.Prefijo + "pagina"] = n.ToString();
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Context.Request.Path, q) + (string.IsNullOrEmpty(p.Ancla) ? "" : "#" + p.Ancla);
+    }
+}
+<div class="pagination"><span>@p.TotalRegistros @(p.TotalRegistros == 1 ? "registro" : "registros") · Página @p.Pagina de @Math.Max(1, p.TotalPaginas)</span>
+<nav aria-label="Paginación">@if (p.Pagina > 1){<a class="button secondary small" href="@Link(p.Pagina - 1)">← Anterior</a>}@if (p.Pagina < p.TotalPaginas){<a class="button secondary small" href="@Link(p.Pagina + 1)">Siguiente →</a>}</nav>
+</div>

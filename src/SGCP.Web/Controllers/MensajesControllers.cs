@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SGCP.Web.Models.Dtos;
+using SGCP.Web.Models.ViewModels;
 using SGCP.Web.Services;
 namespace SGCP.Web.Controllers;
 
@@ -15,7 +16,15 @@ public record MensajeEnviadoForm(string Clave, string Referencia, Guid? ClienteI
 [Authorize(Policy = "clientes.consultar")]
 public class MensajesController(ClientesApi api, PlantillasMensajes plantillas) : GestionControllerBase
 {
-    public async Task<IActionResult> Index() => View(await api.Get<List<PendienteMensajeDto>>("mensajes/pendientes"));
+    public async Task<IActionResult> Index()
+    {
+        var todos = await api.Get<List<PendienteMensajeDto>>("mensajes/pendientes");
+        var f = this.Filtrar("Buscar por cliente, teléfono o detalle…",
+            selects: FiltrosLista.DeCodigos("tipo", "Qué avisar", "Todos los avisos", todos.Select(x => x.Tipo).Order(), x => x));
+        var filtrados = todos.Where(x => f.Coincide(x.Cliente, x.Telefono, x.Detalle, x.Mensaje) && f.Es("tipo", x.Tipo)).ToList();
+        ViewData["PorTipo"] = filtrados.GroupBy(x => x.Tipo).ToDictionary(x => x.Key, x => x.Count());
+        return View(this.Paginar(f, filtrados, todos.Count));
+    }
 
     [HttpPost]
     public async Task<IActionResult> Omitir(string clave, string referencia, Guid? clienteId)
@@ -30,7 +39,19 @@ public class MensajesController(ClientesApi api, PlantillasMensajes plantillas) 
     public async Task<IActionResult> Plantillas(string? editar)
     {
         ViewData["Editar"] = editar;
-        return View(await plantillas.Todas());
+        return View(ListarPlantillas(await plantillas.Todas(), editar ?? Request.Query["ver"].FirstOrDefault()));
+    }
+
+    /// <summary>Plantillas filtradas y paginadas; la que se está editando siempre queda en la página que se muestra.</summary>
+    private List<PlantillaDto> ListarPlantillas(List<PlantillaDto> todas, string? editar)
+    {
+        var f = this.Filtrar("Buscar por nombre, uso o texto…",
+            selects: FiltrosLista.SiNo("cambiada", "Texto", "Cambiadas y originales", "Cambiadas", "Con el texto original"));
+        var filtradas = todas.Where(x => f.Coincide(x.Nombre, x.Uso, x.Texto) && f.Es("cambiada", x.Personalizada ? "true" : "false")).ToList();
+        var indice = editar is null ? -1 : filtradas.FindIndex(x => x.Clave == editar);
+        if (indice >= 0)
+            f.Pagina = indice / f.TamanoPagina + 1;
+        return this.Paginar(f, filtradas, todas.Count);
     }
 
     [HttpPost, Authorize(Policy = "clientes.administrar")]
@@ -40,12 +61,12 @@ public class MensajesController(ClientesApi api, PlantillasMensajes plantillas) 
         {
             plantillas.Renovar();
             Correcto("Plantilla guardada. Los próximos mensajes ya salen con este texto.");
-            return Redirect("/Mensajes/Plantillas#" + clave);
+            return Redirect("/Mensajes/Plantillas?ver=" + Uri.EscapeDataString(clave) + "#" + clave);
         }
         plantillas.Renovar();
         ViewData["Editar"] = clave;
         ViewData["TextoEnviado"] = texto;
-        return View(await plantillas.Todas());
+        return View(ListarPlantillas(await plantillas.Todas(), clave));
     }
 
     [HttpPost, Authorize(Policy = "clientes.administrar")]

@@ -31,11 +31,12 @@
 </div>
 <section class="card">
 <div class="section-heading"><h2>Cargos de @Model.Cliente.Nombre</h2>@if(Model.PuedeRegistrar&&s.Any(x=>x.Saldo>0)){<a class="button small" href="/Cobranza/Pago?clienteId=@Model.Cliente.Id">+ Registrar pago</a>}</div>
-@if(s.Count==0){<p class="muted">Este cliente no tiene cargos.</p>}else{<div class="table-wrap">
+@{var cargos=FiltroLista.Sub(Context.Request,"cg",s.OrderBy(x=>x.Vencimiento??DateTime.MaxValue),x=>[Model.Pedidos.GetValueOrDefault(x.PedidoId)?.Codigo,x.Concepto],"Buscar pedido o concepto…",selects:(FiltrosLista.DeCodigos("condicion","Condición","Todas las condiciones",s.Select(x=>x.Condicion),Textos.Condicion),x=>x.Condicion));}
+@if(s.Count==0){<p class="muted">Este cliente no tiene cargos.</p>}else{<partial name="_FiltroLista" model="cargos.Filtro"/>@if(cargos.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 @{var conDescuento=s.Any(x=>x.Descontado!=0);}
 <thead><tr><th>Pedido y concepto</th><th>Condición</th><th>Importe</th><th>Pagado</th>@if(conDescuento){<th>Descuento</th>}<th>Saldo</th></tr></thead>
-<tbody>@foreach(var c in s.OrderBy(x=>x.Vencimiento??DateTime.MaxValue)){var p=Model.Pedidos.GetValueOrDefault(c.PedidoId);<tr>
+<tbody>@foreach(var c in cargos.Elementos){var p=Model.Pedidos.GetValueOrDefault(c.PedidoId);<tr>
 <td>@if(p is not null){<a class="nowrap" href="/Pedidos/Detalle/@p.Id">@p.Codigo</a>}else{<span>Pedido</span>}<small>@(c.Tipo=="SERVICIO"?"Servicio":c.Tipo=="AJUSTE"?"Descuento":"Producto") · @c.Concepto</small></td>
 <td><span class="badge @(c.Condicion=="CREDITO_VENCIDO"?"danger":c.Condicion=="SIN_ACUERDO"?"muted-badge":"")">@Textos.Condicion(c.Condicion)</span>@if(c.Vencimiento is not null){<small class="nowrap">Vence @Hora.Mostrar(c.Vencimiento.Value)</small>}</td>
 <td class="nowrap">Bs&nbsp;@c.Importe.ToString("N2")</td>
@@ -44,14 +45,15 @@
 <td class="strong nowrap">Bs&nbsp;@c.Saldo.ToString("N2")</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="cargos.Paginacion"/>}
 </section>
 @if(Model.PuedeRegistrar){<section class="card">
 <h2>Pagos registrados</h2>
-@if(Model.Pagos.Count==0){<p class="muted">Sin pagos registrados.</p>}else{<div class="table-wrap">
+@{var pagos=FiltroLista.Sub(Context.Request,"pg",Model.Pagos,x=>[x.ReferenciaUnica,x.Medio,x.Comprobante],"Buscar recibo, medio o comprobante…",x=>x.Fecha,10,(FiltrosLista.DeCodigos("tipo","Tipo","Pagos y señas",["PAGO","SENA"],x=>x=="SENA"?"Señas":"Pagos"),x=>x.Tipo));}
+@if(Model.Pagos.Count==0){<p class="muted">Sin pagos registrados.</p>}else{<partial name="_FiltroLista" model="pagos.Filtro"/>@if(pagos.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead><tr><th>Fecha</th><th>Recibo</th><th>Tipo</th><th>Medio</th><th>Importe</th><th>Estado</th><th></th></tr></thead>
-<tbody>@foreach(var x in Model.Pagos){<tr>
+<tbody>@foreach(var x in pagos.Elementos){<tr>
 <td class="nowrap">@Hora.Mostrar(x.Fecha)</td>
 <td>@x.ReferenciaUnica</td>
 <td>@(x.Tipo=="SENA"?"Seña":"Pago")</td>
@@ -61,6 +63,6 @@
 <td class="row-actions"><a class="text-link" asp-controller="Recibos" asp-action="Detalle" asp-route-id="@x.Id">Recibo</a> | <a class="text-link" asp-controller="Recibos" asp-action="Pdf" asp-route-id="@x.Id">PDF</a>@if(!x.Anulado&&x.Tipo=="PAGO"){<a class="text-link" href="/Cobranza/Anular/@x.Id?clienteId=@Model.Cliente.Id">Anular</a>}@if(x.Tipo=="PAGO"){<partial name="_BotonEliminar" model="@($"/Cobranza/EliminarPago/{x.Id}?clienteId={Model.Cliente.Id}")"/>}</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="pagos.Paginacion"/>}
 </section>}
 }

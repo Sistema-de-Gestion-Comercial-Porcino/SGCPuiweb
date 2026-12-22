@@ -175,6 +175,8 @@ public static class Reportes
         ["DOMICILIO"] = "A domicilio", ["RETIRO_LOCAL"] = "Retiro en el local", ["PREPARADO"] = "Preparado",
         ["PENDIENTE"] = "Pendiente", ["EN_PROCESO"] = "En proceso", ["FAENEO"] = "Faeneo", ["FABRICACION"] = "Fabricación",
         ["PLANIFICADA"] = "Planificada", ["CONFIRMADA"] = "Confirmada", ["CREDITO_ACORDADO"] = "Crédito acordado",
+        ["ALMACEN"] = "Almacén", ["PRODUCCION"] = "Producción", ["ENTREGA"] = "Reparto", ["SUPERADMIN"] = "Superadministrador",
+        ["DESHABILITADO"] = "Deshabilitado", ["EN_REPARTO"] = "En reparto", ["POR_VENCER"] = "Por vencer",
         ["SIN_ACUERDO"] = "Sin acuerdo", ["APROBADO"] = "Aprobado", ["RECHAZADO"] = "Rechazado", ["FAENADO"] = "Faenado",
     };
 

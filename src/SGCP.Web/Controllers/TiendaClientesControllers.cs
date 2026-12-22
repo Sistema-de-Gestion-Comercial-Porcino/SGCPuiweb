@@ -46,6 +46,7 @@ public class PromocionFormViewModel
 public class PromocionesViewModel
 {
     public List<PromocionDto> Promociones { get; set; } = [];
+    public int Vigentes { get; set; }
     public List<ProductoDto> Productos { get; set; } = [];
     public PromocionFormViewModel Nueva { get; set; } = new();
 }
@@ -72,9 +73,15 @@ public class PromocionesController(PreciosApi api, TiendaServicio tienda) : Gest
         var promociones = api.Get<List<PromocionDto>>("promociones");
         var productos = api.Todos<ProductoDto>("productos?activo=true");
         await Task.WhenAll(promociones, productos);
-        m.Promociones = promociones.Result;
+        var todas = promociones.Result;
+        m.Vigentes = todas.Count(x => x.Vigente);
+        var f = this.Filtrar("Buscar por nombre, cupón o producto…",
+            selects: [FiltrosLista.DeCodigos("tipo", "Tipo", "Ofertas y cupones", ["OFERTA", "CUPON"], x => x == "CUPON" ? "Cupones" : "Ofertas"),
+                new FiltroSelect { Nombre = "estado", Etiqueta = "Estado", Todos = "Todos los estados", Opciones = [new("vigente", "Vigentes"), new("programada", "Programadas"), new("pausada", "Pausadas"), new("termino", "Terminadas")] }]);
+        static string Estado(PromocionDto x) => x.Vigente ? "vigente" : !x.Activa ? "pausada" : x.Hasta < DateTime.UtcNow ? "termino" : "programada";
+        m.Promociones = this.Paginar(f, todas.Where(x => f.Coincide(x.Nombre, x.Codigo, x.Producto) && f.Es("tipo", x.Tipo) && f.Es("estado", Estado(x))), todas.Count);
         m.Productos = productos.Result.OrderBy(x => x.Nombre).ToList();
-        if (editar is Guid id && m.Promociones.FirstOrDefault(x => x.Id == id) is { } p)
+        if (editar is Guid id && todas.FirstOrDefault(x => x.Id == id) is { } p)
             m.Nueva = new PromocionFormViewModel
             {
                 Id = p.Id, Tipo = p.Tipo, Nombre = p.Nombre, Codigo = p.Codigo, ProductoId = p.ProductoId, Porcentaje = p.Porcentaje,
@@ -136,12 +143,22 @@ public class AvisosController(ClientesApi api) : GestionControllerBase
 {
     public async Task<IActionResult> Index(bool todos = false)
     {
+        var estado = new FiltroSelect { Nombre = "estado", Etiqueta = "Estado", Todos = "Todos los estados",
+            Opciones = [new("volvio", "Ya volvió, falta avisar"), new("espera", "Sigue sin haber"), new("avisado", "Ya avisado")] };
+        static string Estado(AvisoDisponibilidadDto a) => a.AvisadoEn is not null ? "avisado" : a.DisponibleAhora ? "volvio" : "espera";
         if (User.IsInRole("COMPRADOR"))
-            return View("Mios", await api.Get<List<AvisoDisponibilidadDto>>("avisos-disponibilidad/mios"));
+        {
+            var f0 = this.Filtrar("Buscar producto…", selects: estado);
+            var mios = await api.Get<List<AvisoDisponibilidadDto>>("avisos-disponibilidad/mios");
+            return View("Mios", this.Paginar(f0, mios.Where(x => f0.Coincide(x.Producto) && f0.Es("estado", Estado(x))), mios.Count));
+        }
         if (!User.HasClaim("permiso", "clientes.consultar"))
             return Forbid();
         ViewData["Todos"] = todos;
-        return View(await api.Get<List<AvisoDisponibilidadDto>>("avisos-disponibilidad?pendientes=" + (!todos).ToString().ToLowerInvariant()));
+        var f = this.Filtrar("Buscar por cliente, teléfono o producto…", fechas: true, selects: estado);
+        var lista = await api.Get<List<AvisoDisponibilidadDto>>("avisos-disponibilidad?pendientes=" + (!todos).ToString().ToLowerInvariant());
+        ViewData["Listos"] = lista.Count(x => x.AvisadoEn is null && x.DisponibleAhora);
+        return View(this.Paginar(f, lista.Where(x => f.Coincide(x.Cliente, x.Telefono, x.Producto) && f.Es("estado", Estado(x)) && f.EnRango(x.CreadoEn)), lista.Count));
     }
 
     /// <summary>Desde la página del producto en la tienda. Sin cuenta de comprador, se inicia sesión y se vuelve.</summary>
@@ -207,14 +224,21 @@ public class AtencionController(ClientesApi api) : GestionControllerBase
 {
     public async Task<IActionResult> Index(bool pendientes = true)
     {
+        var tema = FiltrosLista.DeCodigos("tema", "Tema", "Todos los temas", ["CONSULTA", "PEDIDO_GRANDE", "RECLAMO", "OTRO"], AtencionDto.NombreTema);
         if (User.IsInRole("COMPRADOR"))
-            return View("Mia", new AtencionViewModel { Solicitudes = await api.Get<List<AtencionDto>>("atenciones/mias") });
+        {
+            var f0 = this.Filtrar("Buscar en tus mensajes…", selects: tema);
+            var mias = await api.Get<List<AtencionDto>>("atenciones/mias");
+            return View("Mia", new AtencionViewModel { Solicitudes = this.Paginar(f0, mias.Where(x => f0.Coincide(x.Mensaje, x.Respuesta) && f0.Es("tema", x.Tema)), mias.Count) });
+        }
         if (!User.HasClaim("permiso", "clientes.consultar"))
             return Forbid();
+        var f = this.Filtrar("Buscar por cliente, teléfono o mensaje…", fechas: true, selects: tema);
+        var todas = await api.Get<List<AtencionDto>>("atenciones" + (pendientes ? "?estado=PENDIENTE" : ""));
         return View(new AtencionViewModel
         {
             Pendientes = pendientes,
-            Solicitudes = await api.Get<List<AtencionDto>>("atenciones" + (pendientes ? "?estado=PENDIENTE" : ""))
+            Solicitudes = this.Paginar(f, todas.Where(x => f.Coincide(x.Cliente, x.Telefono, x.Mensaje, x.Respuesta) && f.Es("tema", x.Tema) && f.EnRango(x.CreadaEn)), todas.Count)
         });
     }
 

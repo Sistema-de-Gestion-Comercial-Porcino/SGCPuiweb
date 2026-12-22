@@ -7,7 +7,9 @@
 </div>
 @if(User.HasClaim("permiso","inventario.administrar")){<form method="post" asp-action="Reservar"><button class="button" type="submit">Reservar lo disponible</button></form>}
 </div>
-@if(Model.Count==0){<section class="card"><p class="lead">Nada por producir: todos los pedidos confirmados tienen su producto reservado.</p></section>}
+<section class="card filtros-card"><partial name="_Filtros"/>
+@if((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}else if(Model.Count==0){<p class="lead">Nada por producir: todos los pedidos confirmados tienen su producto reservado.</p>}
+<partial name="_Paginas"/></section>
 @foreach(var p in Model){
 <section class="card">
 <div class="section-heading"><h2>@p.Producto</h2><span class="badge">Faltan @TextosSprint6.Cantidad(p.Falta) @p.Unidad</span></div>

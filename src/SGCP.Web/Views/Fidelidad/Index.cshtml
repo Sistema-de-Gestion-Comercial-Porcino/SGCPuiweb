@@ -22,7 +22,9 @@
 </form>
 </section>
 <section class="card">
-<div class="section-heading"><h2>Clientes</h2><a class="button secondary small" href="/Fidelidad@(Model.SoloElegibles?"":"?soloElegibles=true")">@(Model.SoloElegibles?"Ver todos los clientes":"Solo los fidelizados")</a></div>
+<div class="section-heading"><h2>Clientes</h2></div>
+<partial name="_Filtros"/>
+@if((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}else if(Model.Clientes.Count==0){<p class="muted">Todavía no hay clientes con pedidos.</p>}else{
 <div class="table-wrap">
 <table>
 <thead><tr><th>Cliente</th><th>Cliente desde</th><th>Antigüedad</th><th>Pedidos</th><th>Total comprado</th><th>Descuento</th><th></th></tr></thead>
@@ -36,5 +38,6 @@
 <td>@if(c.Elegible&&TextosSprint6.WhatsApp(c.Telefono,SGCP.Web.Services.PlantillasMensajes.Aplicar(textoFidelidad,new Dictionary<string,string>{["cliente"]=c.Cliente,["porcentaje"]=r.Porcentaje.ToString("0.##")})) is string wa){<a class="text-link nowrap" href="@wa" target="_blank" rel="noopener" data-mensaje="FIDELIDAD" data-referencia="@c.ClienteId" data-cliente="@c.ClienteId">Avisar por WhatsApp</a>}</td>
 </tr>}</tbody>
 </table>
-</div>
+</div>}
+<partial name="_Paginas"/>
 </section>

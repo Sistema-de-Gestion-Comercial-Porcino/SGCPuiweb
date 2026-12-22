@@ -42,8 +42,8 @@ else
 
 <section class="card" id="sesiones">
 <div class="card-head"><div><h2>Dónde tienes la sesión abierta</h2><p>Si ves un dispositivo que no reconoces, ciérralo y cambia tu contraseña.</p></div></div>
-<ul class="lista-sesiones">
-@foreach (var s in c.Sesiones)
+@{var ses=FiltroLista.Sub(Context.Request,"ms",c.Sesiones,x=>[x.Dispositivo],"Buscar dispositivo…",x=>x.Inicio);}<partial name="_FiltroLista" model="ses.Filtro"/>@if(ses.SinResultados){<partial name="_SinResultados"/>}<ul class="lista-sesiones">
+@foreach(var s in ses.Elementos)
 {
 <li>
 <div><b>@s.Dispositivo</b>@if (s.Actual){<span class="badge success">Esta sesión</span>}
@@ -54,7 +54,7 @@ else
 }
 </li>
 }
-</ul>
+</ul><partial name="_PaginacionLista" model="ses.Paginacion"/>
 <div class="row-actions">
 @if (otras > 0)
 {

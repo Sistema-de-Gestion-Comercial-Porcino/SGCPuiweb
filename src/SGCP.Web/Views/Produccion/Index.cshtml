@@ -8,7 +8,8 @@
 <div class="actions">@if(User.HasClaim("permiso","produccion.administrar")){<a class="button" asp-action="Nueva">+ Planificar orden</a>}</div>
 </div>
 <section class="card">
-@if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span>
+<partial name="_FiltroLista" model='(FiltroLista)ViewData["Filtro"]!'/>
+@if(Model.Datos.Elementos.Count==0&&((FiltroLista)ViewData["Filtro"]!).Activo){<partial name="_SinResultados"/>}else if(Model.Datos.Elementos.Count==0){<div class="empty"><span class="empty-mark">⌕</span>
 <h3>Todavía no hay órdenes</h3>
 <p>Planifica un faeneo sobre un animal aprobado o una fabricación con insumos en stock.</p>
 </div>}else{<div class="table-wrap">

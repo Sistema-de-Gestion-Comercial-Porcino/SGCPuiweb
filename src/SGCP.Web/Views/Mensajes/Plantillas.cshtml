@@ -11,6 +11,7 @@
 </div>
 <div class="actions"><a class="button secondary" href="/Mensajes">Volver a «Por avisar»</a></div>
 </div>
+<section class="card filtros-card"><partial name="_Filtros"/>@if ((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}</section>
 @foreach (var p in Model)
 {
 var id = "texto-" + p.Clave;
@@ -47,3 +48,4 @@ var abierta = editar == p.Clave;
 }
 </section>
 }
+<section class="card filtros-card"><partial name="_Paginas"/></section>

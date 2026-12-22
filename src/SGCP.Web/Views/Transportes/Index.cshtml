@@ -8,7 +8,8 @@
 <div class="actions"><a class="button" asp-action="Formulario">+ Registrar transporte</a></div>
 </div>
 <section class="card">
-@if(Model.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span><h3>Sin transportes</h3><p>Registra el vehículo antes de planificar una ruta.</p></div>}else{<div class="table-wrap">
+<partial name="_FiltroLista" model='(FiltroLista)ViewData["Filtro"]!'/>
+@if(Model.Elementos.Count==0&&((FiltroLista)ViewData["Filtro"]!).Activo){<partial name="_SinResultados"/>}else if(Model.Elementos.Count==0){<div class="empty"><span class="empty-mark">◇</span><h3>Sin transportes</h3><p>Registra el vehículo antes de planificar una ruta.</p></div>}else{<div class="table-wrap">
 <table>
 <thead><tr><th>Código</th><th>Modalidad</th><th>Transportista</th><th>Contacto</th><th>Vehículo</th><th>Conservación</th><th>Estado</th><th></th></tr></thead>
 <tbody>@foreach(var t in Model.Elementos){<tr>

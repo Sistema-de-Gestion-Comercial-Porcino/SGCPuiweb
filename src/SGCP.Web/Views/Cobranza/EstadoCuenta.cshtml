@@ -29,6 +29,8 @@
         <div class="notice danger no-print" role="alert">@errorFiltro</div>
     }
     <p><b>Documento sin valor fiscal. No reemplaza a la factura.</b></p>
+    @{var movs=FiltroLista.Sub(Context.Request,"mv",Model.Movimientos,x=>[x.Documento,x.Concepto],"Buscar documento o concepto…",null,50);}
+    @if (Model.Movimientos.Count > 0){<partial name="_FiltroLista" model="movs.Filtro"/>}
     <div class="table-wrap">
         <table>
             <thead><tr><th>Fecha</th><th>Documento</th><th>Concepto</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo</th></tr></thead>
@@ -37,7 +39,11 @@
             {
                 <tr><td colspan="6" class="muted">Sin movimientos en el periodo.</td></tr>
             }
-            @foreach (var m in Model.Movimientos)
+            else if (movs.SinResultados)
+            {
+                <tr><td colspan="6" class="muted">Ningún movimiento coincide con la búsqueda.</td></tr>
+            }
+            @foreach (var m in movs.Elementos)
             {
                 if (m.EsSaldoAnterior)
                 {
@@ -59,17 +65,22 @@
             </tfoot>
         </table>
     </div>
+    <partial name="_PaginacionLista" model="movs.Paginacion"/>
     <div class="total-row"><span>Saldo a la fecha</span><strong>Bs&nbsp;@Model.Saldo.ToString("N2")</strong></div>
     <p><b>Son:</b> @Model.SaldoEnLetras</p>
 
     @if (Model.Pedidos.Count > 0)
     {
         <h2>Pedidos con saldo pendiente</h2>
+        var pend = FiltroLista.Sub(Context.Request, "ps", Model.Pedidos, x => [x.Pedido, x.NotaVenta], "Buscar pedido o nota…", null, 10,
+            (FiltrosLista.SiNo("vencido", "Situación", "Vencidos y al día", "Vencidos", "Al día"), x => x.Vencido ? "true" : "false"));
+        <partial name="_FiltroLista" model="pend.Filtro"/>
+        @if (pend.SinResultados){<partial name="_SinResultados"/>}
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Pedido</th><th class="num">Saldo</th><th>Vencimiento</th><th>Situación</th></tr></thead>
                 <tbody>
-                @foreach (var p in Model.Pedidos)
+                @foreach (var p in pend.Elementos)
                 {
                     <tr class="@(p.Vencido ? "vencido" : "")">
                         <td>@p.Pedido@(p.NotaVenta is null ? "" : " · " + p.NotaVenta)</td>
@@ -81,5 +92,6 @@
                 </tbody>
             </table>
         </div>
+        <partial name="_PaginacionLista" model="pend.Paginacion"/>
     }
 </section>

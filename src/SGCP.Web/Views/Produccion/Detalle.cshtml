@@ -25,10 +25,11 @@
 <section class="card">
 <h2>Resultados por lote</h2>
 <p class="muted">Cada producto resultante queda en su propio lote. La cantidad real se confirma con el pesaje en almacén.</p>
-@if(Model.Detalle.Resultados.Count==0){<p class="muted">Sin resultados registrados todavía.</p>}else{<div class="table-wrap">
+@{var res=FiltroLista.Sub(Context.Request,"pr",Model.Detalle.Resultados,x=>[x.Producto,x.TipoCarneODerivado,x.Lote,x.Estado],"Buscar producto o lote…");}
+@if(Model.Detalle.Resultados.Count==0){<p class="muted">Sin resultados registrados todavía.</p>}else{<partial name="_FiltroLista" model="res.Filtro"/>@if(res.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead><tr><th>Producto</th><th>Tipo de corte o derivado</th><th>Lote</th><th>Cantidad real</th><th>Estado</th></tr></thead>
-<tbody>@foreach(var r in Model.Detalle.Resultados){<tr>
+<tbody>@foreach(var r in res.Elementos){<tr>
 <td class="strong">@r.Producto</td>
 <td>@r.TipoCarneODerivado<small>@Textos.Estado(r.Familia)</small></td>
 <td>@TextosSprint6.EnlaceLote(User,r.LoteId,r.Lote)</td>
@@ -36,16 +37,17 @@
 <td><span class="badge @(r.Estado=="BLOQUEADO"?"danger":r.Estado=="CONFIRMADO"?"":"muted-badge")">@Textos.Estado(r.Estado)</span>@if(r.Estado=="PENDIENTE_PESAJE"&&User.HasClaim("permiso","inventario.administrar")){<small><a href="/Almacen/Pesar?loteId=@r.LoteId">Registrar pesaje</a></small>}</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="res.Paginacion"/>}
 </section>
 @if(Model.Detalle.Previsiones.Count>0){<section class="card">
 <h2>Previsiones</h2>
 <p class="muted">Estimaciones de planificación. No forman parte de las existencias ni de la disponibilidad.</p>
-<div class="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad estimada</th></tr></thead>
-<tbody>@foreach(var p in Model.Detalle.Previsiones){<tr><td>@Producto(p.ProductoId)</td><td>@p.CantidadEstimada.ToString("0.###") @Textos.Unidad(p.CantidadEstimada,p.Unidad)</td></tr>}</tbody></table></div>
+@{var prev=FiltroLista.Sub(Context.Request,"pv",Model.Detalle.Previsiones,x=>[Model.Productos.GetValueOrDefault(x.ProductoId)?.Nombre],"Buscar producto…");}<partial name="_FiltroLista" model="prev.Filtro"/>@if(prev.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap"><table><thead><tr><th>Producto</th><th>Cantidad estimada</th></tr></thead>
+<tbody>@foreach(var p in prev.Elementos){<tr><td>@Producto(p.ProductoId)</td><td>@p.CantidadEstimada.ToString("0.###") @Textos.Unidad(p.CantidadEstimada,p.Unidad)</td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="prev.Paginacion"/>
 </section>}
 @if(o.Tipo=="FABRICACION"){<section class="card">
 <h2>Insumos realmente consumidos</h2>
-@if(Model.Detalle.Insumos.Count==0){<p class="muted">Sin consumos registrados. Una fabricación necesita al menos uno para confirmarse.</p>}else{<div class="table-wrap"><table><thead><tr><th>Insumo</th><th>Lote</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead>
-<tbody>@foreach(var i in Model.Detalle.Insumos){var e=Model.Existencias.GetValueOrDefault(i.ExistenciaId);<tr><td>@(e?.Producto??"Existencia")</td><td>@TextosSprint6.EnlaceLote(User,e?.LoteId,e?.Lote)</td><td>@i.Cantidad.ToString("0.###") @Textos.Unidad(i.Cantidad,i.Unidad)</td><td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,i.ResponsableId)</td><td>@Hora.Mostrar(i.Fecha)</td></tr>}</tbody></table></div>}
+@{var ins=FiltroLista.Sub(Context.Request,"pi",Model.Detalle.Insumos,x=>[Model.Existencias.GetValueOrDefault(x.ExistenciaId)?.Producto,Model.Existencias.GetValueOrDefault(x.ExistenciaId)?.Lote],"Buscar insumo o lote…",x=>x.Fecha);}
+@if(Model.Detalle.Insumos.Count==0){<p class="muted">Sin consumos registrados. Una fabricación necesita al menos uno para confirmarse.</p>}else{<partial name="_FiltroLista" model="ins.Filtro"/>@if(ins.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap"><table><thead><tr><th>Insumo</th><th>Lote</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead>
+<tbody>@foreach(var i in ins.Elementos){var e=Model.Existencias.GetValueOrDefault(i.ExistenciaId);<tr><td>@(e?.Producto??"Existencia")</td><td>@TextosSprint6.EnlaceLote(User,e?.LoteId,e?.Lote)</td><td>@i.Cantidad.ToString("0.###") @Textos.Unidad(i.Cantidad,i.Unidad)</td><td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,i.ResponsableId)</td><td>@Hora.Mostrar(i.Fecha)</td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="ins.Paginacion"/>}
 </section>}
