@@ -2,7 +2,7 @@
 @{var c=Model.Datos;ViewData["Title"]=c.Codigo;var vigente=c.VigenteHasta>DateTime.UtcNow&&c.VersionPosterior is null;}
 <div class="page-head">
 <div><span class="eyebrow">COTIZACIÓN · VERSIÓN @c.Version</span>
-<h1>@c.Codigo <span class="badge">@(c.PendienteRevision ? "PENDIENTE DE REVISIÓN" : c.Estado)</span>
+<h1>@c.Codigo <span class="badge">@(c.PendienteRevision ? "Pendiente de revisión" : Textos.Estado(c.Estado))</span>
 </h1>
 <p>@c.Cliente · @(c.PendienteRevision ? "Solicitud enviada a Ventas" : "Válida hasta " + Hora.Mostrar(c.VigenteHasta))</p>
 </div><div class="actions">@if(User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Cotizaciones/Eliminar/@c.Id">Eliminar cotización</a>}<a class="button secondary" href="/Cotizaciones">Volver al listado</a></div>
@@ -22,7 +22,7 @@
 }
 <section class="card">
 <div class="card-head">
-<h2>@(c.PendienteRevision ? "Productos solicitados" : "Productos cotizados")</h2><span class="tag">Canal @c.Canal</span>
+<h2>@(c.PendienteRevision ? "Productos solicitados" : "Productos cotizados")</h2><span class="tag">Canal: @Textos.Estado(c.Canal)</span>
 </div>
 <div class="table-wrap">
 <table>
@@ -36,7 +36,7 @@
 </thead>
 <tbody>@foreach(var x in c.Detalles){<tr>
 <td class="strong">@x.Producto</td>
-<td>@x.Cantidad.ToString("0.###") @x.Unidad</td>
+<td>@x.Cantidad.ToString("0.###") @Textos.Unidad(x.Cantidad,x.Unidad)</td>
 <td>@((c.PendienteRevision ? x.PrecioReferencia : x.PrecioUnitario) is decimal precio ? $"Bs\u00A0{precio:N2}/{x.Unidad}" : "Por cotizar")</td>
 <td>@((c.PendienteRevision ? x.SubtotalReferencia : x.Subtotal) is decimal subtotal ? $"Bs\u00A0{subtotal:N2}" : "Por cotizar")</td>
 </tr>}</tbody>
@@ -44,6 +44,7 @@
 </div>
 <div class="total-row"><span>@(c.PendienteRevision ? "Total estimado" : "Total de productos")</span><strong>@((c.PendienteRevision ? c.TotalReferencia : c.Total) is decimal total ? $"Bs\u00A0{total:N2}" : "Hay productos por cotizar")</strong>
 </div>
+@if(!string.IsNullOrWhiteSpace(c.Cupon)){<div class="notice" role="note"><b>Cupón del cliente: @c.Cupon.</b> @(User.IsInRole("COMPRADOR") ? "Se aplica al confirmar tu pedido si sigue vigente; si alguna oferta te da más descuento, se usa la mayor." : "Se aplica al confirmar el pedido si sigue vigente; se usa solo el mayor descuento entre cupón, oferta y fidelidad.")</div>}
 @if(!string.IsNullOrWhiteSpace(c.MotivoRespuesta)){<div class="notice"><b>@(c.Estado=="CANCELADA" ? "Cancelación:" : "Respuesta del cliente:")</b> @c.MotivoRespuesta</div>}
 <div class="actions wrap">@if(c.Estado=="BORRADOR"&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar borrador</a>
 @if(!c.PendienteRevision){<form asp-action="Presentar" method="post"><input name="id" value="@c.Id" type="hidden"/><button class="button">Presentar cotización</button></form>}}

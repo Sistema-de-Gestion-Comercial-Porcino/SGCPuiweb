@@ -51,7 +51,7 @@
     }
     @if (Model.PedidosPorEstado is { } estados)
     {
-        <section class="card"><h2>Pedidos por estado</h2><p>@estados.Sum(x => x.Cantidad) pedidos creados en el periodo</p><div class="chart-frame chart-dona"><canvas id="grafico-estados" role="img" aria-label="Pedidos por estado operativo">Consulta las cantidades en la leyenda.</canvas></div><ul class="tablero-leyenda">@foreach (var estado in estados) { <li><span>@estado.Estado.Replace('_', ' ')</span><strong>@estado.Cantidad</strong></li> }</ul></section>
+        <section class="card"><h2>Pedidos por estado</h2><p>@estados.Sum(x => x.Cantidad) pedidos creados en el periodo</p><div class="chart-frame chart-dona"><canvas id="grafico-estados" role="img" aria-label="Pedidos por estado operativo">Consulta las cantidades en la leyenda.</canvas></div><ul class="tablero-leyenda">@foreach (var estado in estados) { <li><span>@Textos.Estado(estado.Estado)</span><strong>@estado.Cantidad</strong></li> }</ul></section>
     }
 </div>
 <div class="tablero-detalles">

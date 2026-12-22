@@ -9,9 +9,9 @@
 </div>
 <section class="card">
 <dl class="facts">
-<div><dt>Física apta</dt><dd>@e.CantidadFisica.ToString("0.###") @e.Unidad</dd></div>
-<div><dt>Reservada</dt><dd>@e.Reservada.ToString("0.###") @e.Unidad</dd></div>
-<div><dt>Disponible</dt><dd class="strong">@e.Disponible.ToString("0.###") @e.Unidad</dd></div>
+<div><dt>Física apta</dt><dd>@e.CantidadFisica.ToString("0.###") @Textos.Unidad(e.CantidadFisica,e.Unidad)</dd></div>
+<div><dt>Reservada</dt><dd>@e.Reservada.ToString("0.###") @Textos.Unidad(e.Reservada,e.Unidad)</dd></div>
+<div><dt>Disponible</dt><dd class="strong">@e.Disponible.ToString("0.###") @Textos.Unidad(e.Disponible,e.Unidad)</dd></div>
 <div><dt>Estado</dt><dd><span class="badge @(e.Estado=="APTO"?"":"danger")">@e.Estado</span></dd></div>
 </dl>
 @if(Model.Datos.Elementos.Count==0){<div class="empty"><h3>Sin movimientos</h3><p>Todavía no hubo entradas, consumos ni despachos de este lote.</p></div>}else{

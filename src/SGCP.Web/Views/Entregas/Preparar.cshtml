@@ -9,6 +9,8 @@
 <section class="card form-card">
 <form method="post">
 <div asp-validation-summary="All" class="validation" role="alert"></div>
+@if(!Model.PuedeDomicilio){<div class="notice" role="note">Aquí preparas los pedidos que el cliente <b>recoge en el local</b>. El envío a domicilio lo arma quien administra las rutas, porque necesita una ruta y un repartidor.</div>}
+else if(Model.Rutas.Count==0){<div class="notice" role="note"><b>No hay rutas abiertas.</b> Para enviar a domicilio primero <a href="/Rutas/Nueva">crea una ruta</a> con su zona, fecha y repartidor; el retiro en el local no la necesita.</div>}
 <div class="form-grid">
 <div class="field wide"><label asp-for="PedidoId">Pedido confirmado</label><select data-buscar="" asp-for="PedidoId" required><option value="">Seleccionar…</option>@foreach(var p in Model.Pedidos){<option value="@p.Id">@p.Codigo · @p.Cliente · comprometido @Hora.Mostrar(p.FechaComprometida)</option>}</select><span asp-validation-for="PedidoId" class="validation"></span></div>
 <div class="field"><label asp-for="Modalidad">Modalidad</label><select asp-for="Modalidad" id="modalidad">@if(Model.PuedeDomicilio){<option value="DOMICILIO">A domicilio (con ruta, se descarga a la app)</option>}<option value="RETIRO_LOCAL">Retiro en el local (se registra en la web)</option></select><span asp-validation-for="Modalidad" class="validation"></span></div>

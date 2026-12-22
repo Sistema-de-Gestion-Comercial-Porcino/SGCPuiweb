@@ -1,6 +1,6 @@
 @model FichaViewModel<ProductoDto>
 @{var p=Model.Datos;ViewData["Title"]=p.Nombre;}<div class="page-head">
-<div><span class="eyebrow">@p.Codigo · @p.Clasificacion.Familia.Replace('_',' ')</span>
+<div><span class="eyebrow">@p.Codigo · @Textos.Estado(p.Clasificacion.Familia)</span>
 <h1>@p.Nombre</h1>
 <p>@p.Clasificacion.Nombre · @p.Presentacion · @p.UnidadVenta</p>
 </div>
@@ -112,13 +112,13 @@ else
 <section class="card">
 <div class="section-heading"><h2>Pedidos recientes con este producto</h2></div>
 <div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="num">Cantidad</th><th>Estado</th></tr></thead>
-<tbody>@foreach(var x in pedidos){<tr><td><a class="strong" href="/Pedidos/Detalle/@x.PedidoId">@x.Pedido</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@x.Estado.Replace('_',' ')</span></td></tr>}</tbody></table></div>
+<tbody>@foreach(var x in pedidos){<tr><td><a class="strong" href="/Pedidos/Detalle/@x.PedidoId">@x.Pedido</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@Textos.Estado(x.Estado)</span></td></tr>}</tbody></table></div>
 </section>
 }
 @if(traza?.Ordenes is { Count: > 0 } ordenes){
 <section class="card">
 <div class="section-heading"><h2>Órdenes de producción</h2></div>
 <div class="table-wrap"><table><thead><tr><th>Orden</th><th>Estado</th><th>Fecha</th><th>Lote obtenido</th><th class="num">Cantidad</th></tr></thead>
-<tbody>@foreach(var o in ordenes){<tr><td><a class="strong" href="/Produccion/Detalle/@o.OrdenId">@o.Orden</a></td><td>@o.Estado.Replace('_',' ')</td><td>@Hora.Mostrar(o.Fecha)</td><td>@if(o.LoteId is Guid lid){<a href="/Almacen/Lote/@lid">@o.Lote</a>}else{<span>—</span>}</td><td class="num">@(o.Cantidad is decimal c?Cant(c):"—")</td></tr>}</tbody></table></div>
+<tbody>@foreach(var o in ordenes){<tr><td><a class="strong" href="/Produccion/Detalle/@o.OrdenId">@o.Orden</a></td><td>@Textos.Estado(o.Estado)</td><td>@Hora.Mostrar(o.Fecha)</td><td>@if(o.LoteId is Guid lid){<a href="/Almacen/Lote/@lid">@o.Lote</a>}else{<span>—</span>}</td><td class="num">@(o.Cantidad is decimal c?Cant(c):"—")</td></tr>}</tbody></table></div>
 </section>
 }

@@ -10,7 +10,7 @@
 <h2>Lo que se capturó</h2>
 <dl class="facts">
 <div><dt>Receptor</dt><dd>@r.Receptor</dd></div>
-<div><dt>Peso</dt><dd>@r.PesoRecibido.ToString("0.###") @r.Unidad</dd></div>
+<div><dt>Peso</dt><dd>@r.PesoRecibido.ToString("0.###") @Textos.Unidad(r.PesoRecibido,r.Unidad)</dd></div>
 <div><dt>Conformidad</dt><dd>@(r.Conforme?"Conforme":"Con observaciones")</dd></div>
 <div><dt>Fecha real</dt><dd>@Hora.Mostrar(r.FechaReal)</dd></div>
 <div><dt>Llegó al servidor</dt><dd>@Hora.Mostrar(r.FechaSincronizacion)</dd></div>

@@ -178,7 +178,20 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
             FechaComprometida = Hora.Utc(m.FechaComprometida),
             m.CondicionPago
         })))
-        { Correcto(MensajeConfirmado(r!)); return RedirectToAction(nameof(Detalle), new { id = r!.Id }); }
+        {
+            var texto = MensajeConfirmado(r!);
+            // El contado elegido al confirmar queda también como condición acordada: sin ella Cobranza lo mostraba
+            // «sin condición» y el pedido no se podía despachar aunque estuviera pagado.
+            if (m.CondicionPago == "CONTADO" && User.HasClaim("permiso", "pagos.administrar"))
+            {
+                try { await api.Post<CreadoDto>($"pedidos/{r!.Id}/condiciones-pago", new { Modalidad = "CONTADO", ImporteAutorizado = 0m, Vencimiento = (DateTime?)null }); }
+                catch (ApiException) { texto += " Registra la condición de contado en Cobranza antes de despachar."; }
+            }
+            else if (m.CondicionPago == "CREDITO_ACORDADO")
+                texto += " Registra en Cobranza el crédito acordado (importe y vencimiento) antes de despachar.";
+            Correcto(texto);
+            return RedirectToAction(nameof(Detalle), new { id = r!.Id });
+        }
         return View(m);
     }
 

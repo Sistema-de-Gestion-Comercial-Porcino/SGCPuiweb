@@ -24,9 +24,9 @@
 <td class="strong">@x.Producto</td>
 <td>@TextosSprint6.EnlaceLote(User,x.LoteId,x.Lote)<small>Vence @Hora.Mostrar(x.Vencimiento)</small>@if(!string.IsNullOrWhiteSpace(x.Procedencia)||x.Orden is not null){<small>Origen: @(string.IsNullOrWhiteSpace(x.Procedencia)?"":x.Procedencia)@(x.Orden is null?"":(string.IsNullOrWhiteSpace(x.Procedencia)?"":" · ")+"orden "+x.Orden)</small>}</td>
 <td>@(x.CamaraNombre??x.Ubicacion)@if(x.CamaraNombre is not null&&x.Ubicacion!=x.CamaraNombre&&x.Ubicacion.StartsWith(x.CamaraNombre+" · ")){<small>@x.Ubicacion[(x.CamaraNombre.Length+3)..]</small>}@if(x.Ingreso is not null){<small>Ingresó @(x.IngresoResponsableId is Guid r?SGCP.Web.Services.Nombres.Responsable(nombres,r):"") · @Hora.Mostrar(x.Ingreso.Value)</small>}</td>
-<td>@x.CantidadFisica.ToString("0.###") @x.Unidad</td>
-<td>@x.Reservada.ToString("0.###") @x.Unidad</td>
-<td class="strong">@x.Disponible.ToString("0.###") @x.Unidad<small>@(apto?x.CantidadFisica.ToString("0.###")+" − "+x.Reservada.ToString("0.###"):"No disponible")</small></td>
+<td>@x.CantidadFisica.ToString("0.###") @Textos.Unidad(x.CantidadFisica,x.Unidad)</td>
+<td>@x.Reservada.ToString("0.###") @Textos.Unidad(x.Reservada,x.Unidad)</td>
+<td class="strong">@x.Disponible.ToString("0.###") @Textos.Unidad(x.Disponible,x.Unidad)<small>@(apto?x.CantidadFisica.ToString("0.###")+" − "+x.Reservada.ToString("0.###"):"No disponible")</small></td>
 <td><span class="badge @(apto?"":"danger")">@(vencido?"VENCIDO":x.Estado)</span></td>
 <td class="row-actions"><a class="text-link" asp-action="Movimientos" asp-route-id="@x.Id">Movimientos</a>@if(x.Estado=="APTO"&&User.HasClaim("permiso","produccion.administrar")){<a class="text-link danger-text" asp-action="RechazarLote" asp-route-id="@x.LoteId">Rechazar lote</a>}@if(x.CantidadFisica==0&&x.Reservada==0&&User.HasClaim("permiso","registros.eliminar")){<a class="text-link danger-text" href="/Almacen/EliminarLote/@x.LoteId">Eliminar lote</a>}</td>
 </tr>}</tbody>

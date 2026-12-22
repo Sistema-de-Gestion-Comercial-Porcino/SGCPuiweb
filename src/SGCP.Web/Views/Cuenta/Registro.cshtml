@@ -4,6 +4,7 @@
 <p class="muted">Consulta tus cotizaciones y pedidos desde un mismo lugar.</p>
 <div class="notice" role="note">¿Ya eres cliente de la chanchería? No crees otra cuenta: <a class="text-link" asp-action="Activar">termina tu registro con el código que te dimos</a> y verás tus pedidos de siempre.</div>
 <form method="post">
+<input asp-for="ReturnUrl" type="hidden"/>
 <div asp-validation-summary="All" class="validation">
 </div>
 <div class="field"><label asp-for="Nombre">Nombre completo</label><input asp-for="Nombre" autocomplete="name" required/>

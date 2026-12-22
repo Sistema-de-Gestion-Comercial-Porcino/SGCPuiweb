@@ -18,22 +18,13 @@ public class CuentaController(AutenticacionApi api) : GestionControllerBase
             return View(m);
         try
         {
-            var r = await api.Post<AccesoDto>("auth/login", new { m.Login, m.Clave, Dispositivo = Request.Headers.UserAgent.ToString() });
-            List<Claim> claims = [new("sub", r.Usuario.Id.ToString()),
-                    new("name", r.Usuario.Nombre),
-                    new("login", r.Usuario.Login),
-                    new("jwt", r.Token)];
-            claims.AddRange(r.Usuario.Roles.Select(x => new Claim("rol", x)));
-            claims.AddRange(r.Usuario.Permisos.Select(x => new Claim("permiso", x)));
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-                    new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme, "name", "rol")),
-                    new AuthenticationProperties { ExpiresUtc = r.Expira, IsPersistent = false });
+            await Entrar(m.Login, m.Clave);
             return !string.IsNullOrEmpty(m.ReturnUrl)
                 && Url.IsLocalUrl(m.ReturnUrl) ? LocalRedirect(m.ReturnUrl) : RedirectToAction("Index", "Inicio");
         }
         catch (ApiException e) { ErroresFormulario.Agregar(ModelState, e); m.Clave = ""; ModelState.Remove(nameof(m.Clave)); return View(m); }
     }
-    [HttpGet] public IActionResult Registro() => View(new RegistroViewModel());
+    [HttpGet] public IActionResult Registro(string? returnUrl) => View(new RegistroViewModel { ReturnUrl = returnUrl });
     [HttpPost]
     public async Task<IActionResult> Registro(RegistroViewModel m)
     {
@@ -49,7 +40,25 @@ public class CuentaController(AutenticacionApi api) : GestionControllerBase
             m.RecibirOfertas
         })))
             return View(m);
-        return View("RegistroListo");
+        // Con la cuenta creada se abre la sesión y se vuelve a donde estaba (la solicitud de «Mi selección»): no se pide escribir todo otra vez.
+        try { await Entrar(m.Login, m.Clave); }
+        catch (ApiException) { return View("RegistroListo"); }
+        Correcto("Tu cuenta está creada y ya iniciaste sesión.");
+        return !string.IsNullOrEmpty(m.ReturnUrl) && Url.IsLocalUrl(m.ReturnUrl) ? LocalRedirect(m.ReturnUrl) : Redirect("/");
+    }
+
+    private async Task Entrar(string login, string clave)
+    {
+        var r = await api.Post<AccesoDto>("auth/login", new { Login = login, Clave = clave, Dispositivo = Request.Headers.UserAgent.ToString() });
+        List<Claim> claims = [new("sub", r.Usuario.Id.ToString()),
+                new("name", r.Usuario.Nombre),
+                new("login", r.Usuario.Login),
+                new("jwt", r.Token)];
+        claims.AddRange(r.Usuario.Roles.Select(x => new Claim("rol", x)));
+        claims.AddRange(r.Usuario.Permisos.Select(x => new Claim("permiso", x)));
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme, "name", "rol")),
+                new AuthenticationProperties { ExpiresUtc = r.Expira, IsPersistent = false });
     }
     /// <summary>Un cliente que la chanchería ya registró termina su registro con su teléfono y el código que recibió.</summary>
     [HttpGet] public IActionResult Activar(string? codigo) => View(new ActivarCuentaViewModel { Codigo = codigo ?? "" });

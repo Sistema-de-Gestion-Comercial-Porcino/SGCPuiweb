@@ -11,7 +11,7 @@
 <div asp-validation-summary="All" class="validation" role="alert"></div>
 <div class="form-grid">
 <div class="field"><label asp-for="Tipo">Tipo de orden</label><select asp-for="Tipo" id="tipo-orden"><option value="FAENEO">Faeneo · a partir de un animal</option><option value="FABRICACION">Fabricación · a partir de insumos</option></select></div>
-<div class="field" id="campo-animal"><label asp-for="AnimalId">Animal</label><select data-buscar="" asp-for="AnimalId"><option value="">Seleccionar animal…</option>@foreach(var a in Model.Animales){<option value="@a.Id">@a.Identificacion · @(a.Estado=="APTO"?"aprobado":a.Estado=="BLOQUEADO"?"rechazado":"sin control")</option>}</select><span asp-validation-for="AnimalId" class="validation"></span></div>
+<div class="field" id="campo-animal"><label asp-for="AnimalId">Animal</label><select data-buscar="" asp-for="AnimalId"><option value="">Seleccionar animal…</option>@foreach(var a in Model.Animales){<option value="@a.Id">@a.Identificacion · @(a.Estado=="APTO"?"aprobado":"sin control sanitario")</option>}</select><span asp-validation-for="AnimalId" class="validation"></span></div>
 <div class="field"><label asp-for="InicioPrevisto">Inicio previsto · Bolivia</label><input asp-for="InicioPrevisto" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/></div>
 <div class="field"><label asp-for="FinPrevisto">Fin previsto · Bolivia</label><input asp-for="FinPrevisto" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/><span asp-validation-for="FinPrevisto" class="validation"></span></div>
 <div class="field wide"><label asp-for="Observacion">Observación</label><textarea asp-for="Observacion" rows="2" maxlength="1000"></textarea></div>
@@ -33,7 +33,7 @@
 </tbody>
 </table>
 </div>
-<p class="hint">Un faeneo exige un animal con control sanitario aprobado. Si el animal fue rechazado, verás el motivo al guardar.</p>
+<p class="hint">Un faeneo exige un animal con control sanitario aprobado. Los animales rechazados en Sanidad no aparecen en la lista.</p>
 <div class="form-actions"><a class="button secondary" asp-action="Index">Cancelar</a><button class="button" type="submit">Planificar orden</button></div>
 </form>
 </section>

@@ -28,6 +28,79 @@ public static class Textos
         _ => e.Replace('_', ' ')
     };
 
+    /// <summary>Estados internos de la API (pedidos, líneas, lotes, órdenes) en texto para personas.</summary>
+    public static string Estado(string? e) => e switch
+    {
+        null or "" => "—",
+        "CONFIRMADO" => "Confirmado",
+        "CANCELADO" => "Cancelado",
+        "PENDIENTE_ACUERDO" => "Pendiente de acuerdo",
+        "CERRADO" => "Cerrado",
+        "PENDIENTE" => "Pendiente",
+        "PREPARADO" => "Preparado",
+        "RESERVADO" => "Reservado",
+        "POR_PRODUCIR" => "Por producir",
+        "EN_PREPARACION" => "En preparación",
+        "PLANIFICADA" => "Planificada",
+        "EN_PROCESO" => "En proceso",
+        "CONFIRMADA" => "Confirmada",
+        "ANULADA" => "Anulada",
+        "FAENEO" => "Faeneo",
+        "FABRICACION" => "Fabricación",
+        "APTO" => "Apto",
+        "OBSERVADO" => "Observado",
+        "RECHAZADO" => "Rechazado",
+        "BORRADOR" => "Borrador",
+        "PRESENTADA" => "Presentada",
+        "ACEPTADA" => "Aceptada",
+        "RECHAZADA" => "Rechazada",
+        "VENCIDA" => "Vencida",
+        "LOCAL" => "En el local",
+        "WHATSAPP" => "WhatsApp",
+        "PORTAL" => "Portal",
+        _ => Condicion(e) is var c && c != e.Replace('_', ' ') ? c : Entrega(e) is var t && t != e.Replace('_', ' ') ? t
+            : char.ToUpper(e[0]) + e[1..].ToLowerInvariant().Replace('_', ' ')
+    };
+
+    private static readonly Dictionary<string, string> Tildes = new()
+    {
+        ["SESION"] = "sesión", ["AUTOMATICA"] = "automática", ["AUTOMATICO"] = "automático", ["RECEPCION"] = "recepción",
+        ["CONDICION"] = "condición", ["ATENCION"] = "atención", ["FISICA"] = "física", ["FRIO"] = "frío", ["CREDITO"] = "crédito",
+        ["PRODUCCION"] = "producción", ["CONTRASEÑA"] = "contraseña", ["CLASIFICACION"] = "clasificación", ["ANULACION"] = "anulación",
+        ["COTIZACION"] = "cotización", ["MOVIL"] = "móvil", ["UBICACION"] = "ubicación"
+    };
+
+    /// <summary>Acción de auditoría («REGISTRAR PAGO REC-003») en texto normal («Registrar pago REC-003»); los códigos no cambian.</summary>
+    public static string Accion(string operacion)
+    {
+        var palabras = operacion.Replace('_', ' ').Split(' ');
+        for (var i = 0; i < palabras.Length; i++)
+        {
+            var w = palabras[i];
+            if (w.Length > 1 && w.All(char.IsLetter) && w == w.ToUpperInvariant())
+                palabras[i] = Tildes.TryGetValue(w, out var t) ? t : w.ToLowerInvariant();
+        }
+        var texto = string.Join(' ', palabras);
+        return texto.Length == 0 ? texto : char.ToUpper(texto[0]) + texto[1..];
+    }
+
+    /// <summary>Módulo de auditoría (nombre de la entidad) en texto para personas.</summary>
+    public static string Modulo(string entidad) => entidad switch
+    {
+        "Animal" => "Animales", "Camara" => "Cámaras", "ClasificacionProducto" => "Clasificaciones", "Cliente" => "Clientes",
+        "CondicionPago" => "Condición de pago", "ControlFrio" => "Control de frío", "Cotizacion" => "Cotizaciones",
+        "EntradaInventario" => "Entradas a cámara", "Entrega" => "Entregas", "Garantia" => "Garantías", "Incidencia" => "Incidencias",
+        "InsumoProduccion" => "Insumos de producción", "Lote" => "Lotes", "NotaVenta" => "Notas de venta", "OrdenProduccion" => "Órdenes de producción",
+        "Pago" => "Pagos", "Pedido" => "Pedidos", "Pesaje" => "Pesajes", "PlantillaMensaje" => "Plantillas de mensajes", "PrecioProducto" => "Precios",
+        "Producto" => "Productos", "Promocion" => "Ofertas y cupones", "Recepcion" => "Recepciones", "Reporte" => "Reportes", "Reserva" => "Reservas",
+        "Ruta" => "Rutas", "Sesion" => "Sesiones", "SolicitudAtencion" => "Atención a clientes", "Transporte" => "Transportes", "Usuario" => "Usuarios",
+        "Cargo" => "Cargos", "Sena" => "Señas", "Seguimiento" => "Seguimiento de cobro", "TipoCliente" => "Tipos de cliente", "Fidelidad" => "Clientes fidelizados",
+        _ => entidad
+    };
+
+    /// <summary>«unidad» en plural cuando corresponde; kg y g no cambian.</summary>
+    public static string Unidad(decimal cantidad, string unidad) => unidad == "unidad" && cantidad != 1 ? "unidades" : unidad;
+
     /// <summary>Observada no es un error: la entrega ocurrió con reparos. Por eso no usa el color de peligro.</summary>
     public static string ClaseEntrega(string e) => e switch
     {

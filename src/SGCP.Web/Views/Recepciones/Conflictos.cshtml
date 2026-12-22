@@ -14,7 +14,7 @@
 <tbody>@foreach(var r in Model.Datos.Elementos){var p=r.PedidoId is null?null:Model.Pedidos.GetValueOrDefault(r.PedidoId.Value);<tr>
 <td>@(r.Pedido??"Entrega")<small>@p?.Cliente</small></td>
 <td>@r.Receptor<small>@(r.Conforme?"Conforme":"Con observaciones")</small></td>
-<td>@r.PesoRecibido.ToString("0.###") @r.Unidad</td>
+<td>@r.PesoRecibido.ToString("0.###") @Textos.Unidad(r.PesoRecibido,r.Unidad)</td>
 <td>@Hora.Mostrar(r.FechaReal)</td>
 <td>@Hora.Mostrar(r.FechaSincronizacion)</td>
 <td>v@(r.VersionBase)@if(r.VersionEntrega is not null){<small>actual v@(r.VersionEntrega) · @Textos.Entrega(r.EstadoEntrega??"")</small>}</td>
