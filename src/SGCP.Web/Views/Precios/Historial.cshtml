@@ -17,6 +17,7 @@
 <th>Costo · Bs</th>
 <th>Precio · Bs</th>
 <th>Margen / unidad</th>
+<th>Registro</th>
 <th>Acciones</th>
 </tr>
 </thead>
@@ -27,8 +28,9 @@
 <td>@x.PrecioVenta.ToString("N2")</td>
 <td>Bs&nbsp;@x.Margen.ToString("N2") <small>@((100*x.Margen/x.PrecioVenta).ToString("N1")) % sobre venta</small>
 </td>
-<td class="row-actions">@if(User.HasClaim("permiso","costos.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Corregir</a>@if(x.VigenteHasta is null){<a asp-action="Finalizar" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Finalizar</a>}}<partial name="_BotonEliminar" model="@($"/Precios/Eliminar/{x.Id}?productoId={Model.Datos.Id}")"/></td>
+<td>@if(x.EscritoEn is DateTime escrito){<span class="badge aviso">Sin señal</span><small> Escrito @Hora.Mostrar(escrito) en la app · subido @Hora.Mostrar(x.RegistradoEn ?? x.VigenteDesde)@(x.RegistradoPor is null?"":" por "+x.RegistradoPor)</small>}else if(x.RegistradoEn is DateTime reg){<small>@Hora.Mostrar(reg)@(x.RegistradoPor is null?"":" · "+x.RegistradoPor)</small>}else{<small>—</small>}</td>
+<td class="row-actions">@if(User.HasClaim("permiso","costos.administrar")){@if(x.VigenteDesde>DateTime.UtcNow){<a asp-action="Formulario" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Corregir</a>}@if(x.VigenteHasta is null){<a asp-action="Finalizar" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Finalizar</a>}}<partial name="_BotonEliminar" model="@($"/Precios/Eliminar/{x.Id}?productoId={Model.Datos.Id}")"/></td>
 </tr>}</tbody>
 </table>
-</div>}<p class="hint">Abrir una nueva vigencia cierra la anterior. Los pedidos conservan los importes acordados.</p>
+</div>}<p class="hint">Abrir una nueva vigencia cierra la anterior. Un precio rige desde que se guarda (o desde la hora programada), nunca hacia atrás: si el dueño lo escribió en la app sin señal, rige desde que se subió. Solo se corrige un precio que todavía no empezó. Los pedidos conservan los importes acordados.</p>
 </section>

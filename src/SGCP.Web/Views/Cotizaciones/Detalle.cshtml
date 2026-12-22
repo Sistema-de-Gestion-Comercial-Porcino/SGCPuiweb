@@ -44,6 +44,7 @@
 </div>
 <div class="total-row"><span>@(c.PendienteRevision ? "Total estimado" : "Total de productos")</span><strong>@((c.PendienteRevision ? c.TotalReferencia : c.Total) is decimal total ? $"Bs\u00A0{total:N2}" : "Hay productos por cotizar")</strong>
 </div>
+@if(c.CambiosDePrecio.Count>0){<div class="notice warning" role="note"><b>Cambió el precio desde que el cliente pidió.</b> @foreach(var x in c.CambiosDePrecio){<span>@x.Producto: @(x.Antes is decimal a?"Bs "+a.ToString("N2")+" → ":"")Bs @x.Ahora.ToString("N2") desde @Hora.Mostrar(x.Desde). </span>}Al preparar la cotización se propone el precio de ahora; si quieres respetar el que vio el cliente, escríbelo a mano. Avísale si cambia.</div>}
 @if(!string.IsNullOrWhiteSpace(c.Cupon)){<div class="notice" role="note"><b>Cupón del cliente: @c.Cupon.</b> @(User.IsInRole("COMPRADOR") ? "Se aplica al confirmar tu pedido si sigue vigente; si alguna oferta te da más descuento, se usa la mayor." : "Se aplica al confirmar el pedido si sigue vigente; se usa solo el mayor descuento entre cupón, oferta y fidelidad.")</div>}
 @if(!string.IsNullOrWhiteSpace(c.MotivoRespuesta)){<div class="notice"><b>@(c.Estado=="CANCELADA" ? "Cancelación:" : "Respuesta del cliente:")</b> @c.MotivoRespuesta</div>}
 <div class="actions wrap">@if(c.Estado=="BORRADOR"&&User.HasClaim("permiso","cotizaciones.administrar")){<a class="button secondary" asp-action="Formulario" asp-route-id="@c.Id">Editar borrador</a>
