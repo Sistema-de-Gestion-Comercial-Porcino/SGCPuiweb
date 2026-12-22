@@ -93,6 +93,10 @@ public class PrecioDto
     public DateTime VigenteDesde { get; set; }
     public DateTime? VigenteHasta { get; set; }
     public decimal Margen { get; set; }
+    /// <summary>Sprint 6: cuándo llegó al servidor, quién lo registró y, si se escribió sin señal en la app, a qué hora.</summary>
+    public DateTime? RegistradoEn { get; set; }
+    public DateTime? EscritoEn { get; set; }
+    public string? RegistradoPor { get; set; }
 }
 public class ProductoDto
 {
@@ -106,6 +110,8 @@ public class ProductoDto
     public Guid ClasificacionProductoId { get; set; }
     /// <summary>Por debajo de este disponible el producto aparece en «Stock bajo». Null: sin aviso.</summary>
     public decimal? StockMinimo { get; set; }
+    /// <summary>Sprint 6: sube con cada cambio; el formulario la manda para no pisar un cambio hecho mientras tanto.</summary>
+    public int Version { get; set; }
     public ClasificacionDto Clasificacion { get; set; } = new()
     ;
     public PrecioDto? PrecioVigente { get; set; }
@@ -126,6 +132,8 @@ public class CotizacionDto
 {
     /// <summary>Sprint 6 · Cupón que pidió usar el cliente.</summary>
     public string Cupon { get; set; } = "";
+    /// <summary>Sprint 6: en una solicitud sin precio, los productos cuyo precio cambió desde que el cliente la pidió (solo para el personal).</summary>
+    public List<CambioPrecioSolicitudDto> CambiosDePrecio { get; set; } = [];
     public Guid Id { get; set; }
     public string Codigo { get; set; } = "";
     public int Version { get; set; }
@@ -435,4 +443,14 @@ public class MovimientoStockDto
     public decimal Cantidad { get; set; }
     public DateTime Fecha { get; set; }
     public string Motivo { get; set; } = "";
+}
+
+/// <summary>Sprint 6: precio de un producto cuando el cliente pidió y ahora (por ejemplo, el dueño lo cambió desde la app sin señal).</summary>
+public class CambioPrecioSolicitudDto
+{
+    public Guid ProductoId { get; set; }
+    public string Producto { get; set; } = "";
+    public decimal? Antes { get; set; }
+    public decimal Ahora { get; set; }
+    public DateTime Desde { get; set; }
 }

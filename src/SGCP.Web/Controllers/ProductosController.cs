@@ -45,10 +45,23 @@ public class ProductosController(CatalogoApi api, TiendaServicio tienda) : Gesti
     public async Task<IActionResult> Etiquetas(Guid id, int cantidad = 12, bool precio = true) =>
         View(new EtiquetasProductoViewModel { Producto = await api.Get<ProductoDto>("productos/" + id), Cantidad = Math.Clamp(cantidad, 1, 40),
             ConPrecio = precio && User.HasClaim("permiso", "precios.consultar") });
-    [Authorize(Policy = "catalogo.administrar")] public async Task<IActionResult> Formulario(Guid? id) { var m = id is null ? new ProductoFormViewModel() : Convertir<ProductoFormViewModel>(await api.Get<ProductoDto>("productos/" + id)); m.Clasificaciones = await api.Todos<ClasificacionDto>("clasificaciones?activo=true"); return View(m); }
+    [Authorize(Policy = "catalogo.administrar")]
+    public async Task<IActionResult> Formulario(Guid? id)
+    {
+        var m = new ProductoFormViewModel();
+        if (id is not null)
+        {
+            var dto = await api.Get<ProductoDto>("productos/" + id);
+            m = Convertir<ProductoFormViewModel>(dto);
+            m.VersionBase = dto.Version;
+        }
+        m.Clasificaciones = await api.Todos<ClasificacionDto>("clasificaciones?activo=true");
+        return View(m);
+    }
     [HttpPost, Authorize(Policy = "catalogo.administrar")]
     public async Task<IActionResult> Formulario(ProductoFormViewModel m)
     {
+        string? codigo = null;
         if (ModelState.IsValid
         && await Intentar(async () =>
         {
@@ -58,11 +71,20 @@ public class ProductosController(CatalogoApi api, TiendaServicio tienda) : Gesti
             else
                 await api.Put<object>("productos/" + m.Id,
             m);
-        }))
+        }, e => { codigo = e.Codigo; return e; }))
         {
             // Al crear, la ficha ya muestra el QR del producto listo para imprimir.
             Correcto("Producto guardado con su QR, listo para imprimir. Esta operación no crea existencias.");
             return RedirectToAction(nameof(Detalle), new { id = m.Id });
+        }
+        // Sprint 6: otra persona (o la app sin señal) cambió el producto mientras se editaba. Se muestra lo que hay ahora
+        // y se toma su versión: si se vuelve a guardar, quedan los datos de este formulario, sabiendo lo que se reemplaza.
+        if (codigo == "PRODUCTO_CAMBIADO" && m.Id is Guid id)
+        {
+            var actual = await api.Get<ProductoDto>("productos/" + id);
+            ModelState.Remove(nameof(ProductoFormViewModel.VersionBase));
+            m.VersionBase = actual.Version;
+            ViewData["Actual"] = actual;
         }
         m.Clasificaciones = await api.Todos<ClasificacionDto>("clasificaciones?activo=true");
         return View(m);

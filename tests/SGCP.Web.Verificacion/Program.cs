@@ -497,5 +497,18 @@ Check(Textos.Accion("INICIAR_SESION")=="Iniciar sesión" && Textos.Accion("REGIS
     && Textos.Modulo("ClasificacionProducto")=="Clasificaciones", "Auditoría: acciones y módulos legibles, con los códigos intactos");
 Check(new AuditoriaFiltroViewModel { Accion = " registrar pago " }.Consulta().Contains("accion=REGISTRAR_PAGO")
     && new AuditoriaFiltroViewModel { Accion = "sesión" }.Consulta().Contains("accion=SESION"), "El filtro de acción busca como guarda la API, sin tildes");
+// Sprint 6 · Catálogo sin señal
+var precioSinSenal = System.Text.Json.JsonSerializer.Deserialize<PrecioDto>("""{"precioVenta":50,"vigenteDesde":"2026-12-22T17:00:00Z","registradoEn":"2026-12-22T17:00:00Z","escritoEn":"2026-12-22T14:00:00Z","registradoPor":"Lucía Méndez"}""", json)!;
+var precioAnterior = System.Text.Json.JsonSerializer.Deserialize<PrecioDto>("""{"precioVenta":45,"vigenteDesde":"2026-12-01T12:00:00Z"}""", json)!;
+Check(precioSinSenal.EscritoEn < precioSinSenal.RegistradoEn && precioSinSenal.RegistradoPor == "Lucía Méndez" && precioAnterior.EscritoEn is null && precioAnterior.RegistradoEn is null,
+    "El historial de precios lee cuándo se escribió sin señal, cuándo llegó y quién; la API anterior sigue funcionando");
+var productoVersion = System.Text.Json.JsonSerializer.Deserialize<ProductoDto>("""{"nombre":"Costilla","version":4}""", json)!;
+var formProducto = System.Text.Json.JsonSerializer.Deserialize<ProductoFormViewModel>(System.Text.Json.JsonSerializer.Serialize(productoVersion), json)!;
+Check(productoVersion.Version == 4 && formProducto.VersionBase is null && new ProductoFormViewModel().VersionBase is null,
+    "La versión del producto se lee; el formulario la manda como «versionBase» solo al editar (un producto nuevo va sin ella)");
+var solicitudCambio = System.Text.Json.JsonSerializer.Deserialize<CotizacionDto>("""{"estado":"BORRADOR","cambiosDePrecio":[{"producto":"Costilla","antes":45,"ahora":50,"desde":"2026-12-22T17:00:00Z"}]}""", json)!;
+var solicitudVieja = System.Text.Json.JsonSerializer.Deserialize<CotizacionDto>("""{"estado":"BORRADOR"}""", json)!;
+Check(solicitudCambio.CambiosDePrecio.Single() is { Producto: "Costilla", Antes: 45m, Ahora: 50m } && solicitudVieja.CambiosDePrecio.Count == 0,
+    "Ventas ve en la solicitud qué precios cambiaron desde que el cliente pidió; sin el dato (API anterior), no se muestra aviso");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

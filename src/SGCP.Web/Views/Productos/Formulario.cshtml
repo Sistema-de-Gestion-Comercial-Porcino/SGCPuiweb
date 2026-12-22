@@ -8,7 +8,9 @@
 <section class="card form-card">
 <form method="post">
 <div asp-validation-summary="All" class="validation" role="alert">
-</div><input asp-for="Id" type="hidden"/>
+</div><input asp-for="VersionBase" type="hidden"/>@if(ViewData["Actual"] is ProductoDto actual){<div class="notice">
+<strong>Así está ahora en el sistema:</strong> @actual.Nombre · @actual.Presentacion@(string.IsNullOrWhiteSpace(actual.Descripcion)?"":" · "+actual.Descripcion.TrimEnd('.', ' ')). Revisa tus datos: si vuelves a guardar, quedan los de este formulario.
+</div>}<input asp-for="Id" type="hidden"/>
 <div class="form-grid">
 <div class="field"><label asp-for="Codigo">Código</label><input asp-for="Codigo" type="text" required/><span asp-validation-for="Codigo" class="validation"></span>
 </div>

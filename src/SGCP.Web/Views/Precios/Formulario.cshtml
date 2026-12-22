@@ -14,7 +14,7 @@
 </div>
 <div class="field"><label asp-for="PrecioVenta">Precio de venta · Bs</label><input asp-for="PrecioVenta" type="number" min="0.01" step="0.01" required/><span asp-validation-for="PrecioVenta" class="validation"></span>
 </div>
-<div class="field"><label asp-for="VigenteDesde">Vigente desde · hora de Bolivia</label><input asp-for="VigenteDesde" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/><span asp-validation-for="VigenteDesde" class="validation"></span>
+<div class="field"><label asp-for="VigenteDesde">Vigente desde · hora de Bolivia</label><input asp-for="VigenteDesde" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required/><span asp-validation-for="VigenteDesde" class="validation"></span><small class="hint">Si la hora ya pasó, rige desde que guardas: un precio nunca rige hacia atrás.</small>
 </div>
 <div class="field"><label>Margen por unidad</label><output id="margen-preview">Completa costo y precio</output>
 </div><label class="checkbox wide"><input asp-for="ConfirmarMargenNoPositivo"/>Confirmo guardar aunque el precio no supere el costo.</label>

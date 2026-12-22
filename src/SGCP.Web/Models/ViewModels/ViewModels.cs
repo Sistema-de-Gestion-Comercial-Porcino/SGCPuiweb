@@ -122,6 +122,8 @@ public class ProductoFormViewModel
     public string Presentacion { get; set; } = "Pieza"; public string UnidadVenta { get; set; } = "kg"; public string Descripcion { get; set; } = ""; public Guid ClasificacionProductoId { get; set; }
     [Range(typeof(decimal), "0", "9999999", ErrorMessage = "El stock mínimo va de 0 a 9.999.999.")]
     public decimal? StockMinimo { get; set; }
+    /// <summary>Versión del producto que se abrió para editar. Si otra persona (o la app sin señal) lo cambió, la API no lo pisa.</summary>
+    public int? VersionBase { get; set; }
     public List<ClasificacionDto> Clasificaciones { get; set; } = [];
 }
 public class PrecioFormViewModel
