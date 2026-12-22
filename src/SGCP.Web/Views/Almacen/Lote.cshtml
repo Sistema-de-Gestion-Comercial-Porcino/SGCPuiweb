@@ -25,7 +25,7 @@
 <div class="section-heading"><h2>De dónde vino</h2></div>
 <ol class="traza-pasos">
 @if(l.Orden is { } o){
-<li><b>Orden de producción <a href="/Produccion/Detalle/@o.Id">@o.Codigo</a></b><span>@o.Tipo.Replace('_',' ').ToLowerInvariant() · @o.Estado.Replace('_',' ').ToLowerInvariant()@(o.Fin is DateTime fin?" · terminó "+Hora.Mostrar(fin):"")</span></li>
+<li><b>Orden de producción <a href="/Produccion/Detalle/@o.Id">@o.Codigo</a></b><span>@Textos.Estado(o.Tipo) · @Textos.Estado(o.Estado).ToLowerInvariant()@(o.Fin is DateTime fin?" · terminó "+Hora.Mostrar(fin):"")</span></li>
 @if(o.Animal is { } a){<li><b>Animal <a href="/Sanidad/Detalle/@a.Id">@a.Identificacion</a></b><span>@a.Procedencia@(string.IsNullOrWhiteSpace(a.Proveedor)?"":" · proveedor "+a.Proveedor) · ingresó @Hora.Mostrar(a.FechaIngreso)@(a.UltimoControl is null?" · sin control sanitario":" · control sanitario "+a.UltimoControl.Replace('_',' ').ToLowerInvariant()+" ("+Hora.Mostrar(a.FechaControl!.Value)+")")</span></li>}
 @if(l.HechoCon.Count>0){<li><b>Hecho con</b><span>@for(var i=0;i<l.HechoCon.Count;i++){var x=l.HechoCon[i];@(i>0?" · ":"")<a href="/Almacen/Lote/@x.LoteId">@x.Lote</a> <span>(@x.Producto, @Cant(x.Cantidad) @x.Unidad)</span>}</span></li>}
 }else{

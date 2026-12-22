@@ -17,7 +17,7 @@
 <tbody>@foreach(var x in Model.Datos.Elementos){<tr>
 <td><a class="strong" asp-action="Detalle" asp-route-id="@x.Id">@x.Codigo</a>@if(x.AnimalId is not null){<small>Animal @(Model.Animales.GetValueOrDefault(x.AnimalId.Value,"—"))</small>}</td>
 <td>@(x.Tipo=="FAENEO"?"Faeneo":"Fabricación")</td>
-<td><span class="badge @(x.Estado=="ANULADA"||x.Estado=="BLOQUEADA"?"danger":x.Estado=="CONFIRMADA"?"":"muted-badge")">@x.Estado.Replace('_',' ')</span></td>
+<td><span class="badge @(x.Estado=="ANULADA"||x.Estado=="BLOQUEADA"?"danger":x.Estado=="CONFIRMADA"?"":"muted-badge")">@Textos.Estado(x.Estado)</span></td>
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,x.ResponsableId)</td>
 <td>@Hora.Mostrar(x.InicioPrevisto)<small>a @Hora.Mostrar(x.FinPrevisto)</small></td>
 <td>@(x.InicioReal is null?"—":Hora.Mostrar(x.InicioReal.Value))<small>@(x.FinReal is null?"":"a "+Hora.Mostrar(x.FinReal.Value))</small></td>

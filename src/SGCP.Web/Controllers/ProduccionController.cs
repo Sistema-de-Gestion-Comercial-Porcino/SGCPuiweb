@@ -191,7 +191,7 @@ public class ProduccionController(ProduccionApi api) : GestionControllerBase
     private async Task<OrdenFormViewModel> Completar(OrdenFormViewModel m)
     {
         // Se listan todos los animales activos, incluso los rechazados, para que el intento muestre el motivo.
-        m.Animales = (await api.Todos<AnimalDto>("animales")).Where(x => x.Activo && x.Estado != "FAENADO").OrderBy(x => x.Identificacion).ToList();
+        m.Animales = (await api.Todos<AnimalDto>("animales")).Where(x => x.Activo && x.Estado is not ("FAENADO" or "BLOQUEADO")).OrderBy(x => x.Identificacion).ToList();
         m.Productos = await Activos();
         return m;
     }

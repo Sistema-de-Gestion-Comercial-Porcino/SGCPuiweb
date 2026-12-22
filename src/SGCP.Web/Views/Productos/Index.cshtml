@@ -31,7 +31,7 @@
 <tbody>@foreach(var x in Model.Datos.Elementos){<tr>
 <td><a class="strong" asp-action="Detalle" asp-route-id="@x.Id">@x.Nombre</a><small>@x.Codigo</small>
 </td>
-<td>@x.Clasificacion.Nombre<small>@x.Clasificacion.Familia.Replace('_',' ')</small>
+<td>@x.Clasificacion.Nombre<small>@Textos.Estado(x.Clasificacion.Familia)</small>
 </td>
 <td>@x.Presentacion · @x.UnidadVenta</td>
 @if(verPrecio){<td>@(x.PrecioVigente is null?"Sin vigencia":"Bs\u00A0"+x.PrecioVigente.PrecioVenta.ToString("N2")+"/"+x.UnidadVenta)</td>}

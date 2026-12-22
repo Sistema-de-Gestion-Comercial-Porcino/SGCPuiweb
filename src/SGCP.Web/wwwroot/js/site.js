@@ -282,7 +282,9 @@ document.addEventListener('change', evento => {
     control.classList.add('input-validation-error');
     control.setAttribute('aria-invalid', 'true');
     let aviso = [...document.querySelectorAll('[data-valmsg-for]')].find(x => x.dataset.valmsgFor === nombre);
-    if (!aviso) { aviso = document.createElement('span'); aviso.className = 'field-validation-error validation'; control.insertAdjacentElement('afterend', aviso); }
+    // Una casilla va dentro de su etiqueta: el aviso va después de la etiqueta, no entre la casilla y su texto.
+    const ancla = /^(checkbox|radio)$/.test(control.type) && control.closest('label') ? control.closest('label') : control;
+    if (!aviso) { aviso = document.createElement('span'); aviso.className = 'field-validation-error validation' + (ancla !== control ? ' wide' : ''); ancla.insertAdjacentElement('afterend', aviso); }
     aviso.textContent = mensajes.join(' ');
     if (!aviso.id) aviso.id = `error-campo-${document.querySelectorAll('.field-validation-error').length}-${Math.random().toString(36).slice(2, 7)}`;
     control.setAttribute('aria-describedby', [...new Set([...(control.getAttribute('aria-describedby') || '').split(' ').filter(Boolean), aviso.id])].join(' '));

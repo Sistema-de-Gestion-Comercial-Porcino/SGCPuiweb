@@ -26,6 +26,8 @@ public class RegistroViewModel
     public string Confirmacion { get; set; } = ""; [Display(Name = "Teléfono")] public string? Telefono { get; set; }
     /// <summary>Sprint 6 · Acepta que le escriban por WhatsApp con ofertas.</summary>
     public bool RecibirOfertas { get; set; }
+    /// <summary>A dónde volver con la cuenta ya abierta (p. ej. la solicitud armada en «Mi selección»).</summary>
+    public string? ReturnUrl { get; set; }
 }
 public class RecuperarViewModel { [Required, EmailAddress] public string Correo { get; set; } = ""; }
 public class RestablecerViewModel
@@ -409,6 +411,8 @@ public class FrioFormViewModel : IValidatableObject
     public List<CamaraDto> Camaras { get; set; } = [];
     /// <summary>Cámara del lote o de la cámara completa controlada.</summary>
     public Guid? CamaraId { get; set; }
+    /// <summary>Dónde está cada lote en cámara: al elegir el lote se propone su cámara.</summary>
+    public Dictionary<Guid, Guid> CamaraDeLote { get; set; } = [];
     public Guid? LoteId { get; set; }
     public Guid? EntregaId { get; set; }
     [Range(typeof(decimal), "-100", "100",

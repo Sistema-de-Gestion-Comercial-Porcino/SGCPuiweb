@@ -19,9 +19,9 @@
 <td class="muted">—</td>
 <td class="strong">@x.Neto.ToString("0") @(x.Neto==1?"unidad":"unidades")</td>
 }else{
-<td>@x.PesoBruto.ToString("0.###") @x.Unidad</td>
-<td>@x.Tara.ToString("0.###") @x.Unidad</td>
-<td class="strong">@x.Neto.ToString("0.###") @x.Unidad</td>
+<td>@x.PesoBruto.ToString("0.###") @Textos.Unidad(x.PesoBruto,x.Unidad)</td>
+<td>@x.Tara.ToString("0.###") @Textos.Unidad(x.Tara,x.Unidad)</td>
+<td class="strong">@x.Neto.ToString("0.###") @Textos.Unidad(x.Neto,x.Unidad)</td>
 }
 <td>@SGCP.Web.Services.Nombres.Responsable(Model.Nombres,x.ResponsableId)</td>
 <td>@Hora.Mostrar(x.Fecha)</td>

@@ -89,6 +89,10 @@ public class FrioController(FrioApi api) : GestionControllerBase
         m.Productos = await Nombres.Productos(api);
         // La lista ya no se arma con los textos de las existencias («Cámara 1» y «camara 1 » eran dos): sale de la API de cámaras.
         m.Camaras = PuedeLotes ? [.. (await api.Get<Pagina<CamaraDto>>("camaras?activa=true&tamanoPagina=100")).Elementos] : [];
+        m.CamaraDeLote = PuedeLotes
+            ? (await api.Todos<ExistenciaDto>("existencias")).Where(x => x.CamaraId is not null && x.CantidadFisica > 0)
+                .GroupBy(x => x.LoteId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CantidadFisica).First().CamaraId!.Value)
+            : [];
         m.Entregas = PuedeEntregas
             ? Texto(await api.Todos<EntregaDto>("entregas?estado=DESPACHADA")).OrderBy(x => x.Entrega.FechaPrevista)
                 .Select(x => new KeyValuePair<Guid, string>(x.Entrega.Id, x.Texto)).ToList()

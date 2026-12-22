@@ -16,7 +16,7 @@
 <td><span class="strong nowrap">@r.Codigo</span><small>@r.Zona</small></td>
 <td class="nowrap">@Hora.Mostrar(r.Fecha)</td>
 <td>@(t?.Placa??"—")<small>@SGCP.Web.Services.Nombres.Responsable(Model.Responsables,r.ResponsableId)</small></td>
-<td><span class="badge @(r.Estado=="FINALIZADA"?"muted-badge":"")">@r.Estado.Replace('_',' ')</span>@if(r.RetornoReal is not null){<small>Retorno @Hora.Mostrar(r.RetornoReal.Value)</small>}</td>
+<td><span class="badge @(r.Estado=="FINALIZADA"?"muted-badge":"")">@Textos.Estado(r.Estado)</span>@if(r.RetornoReal is not null){<small>Retorno @Hora.Mostrar(r.RetornoReal.Value)</small>}</td>
 <td>@if(r.Estado!="FINALIZADA"){<form method="post" asp-action="Finalizar"><input type="hidden" name="id" value="@r.Id"/><button class="button secondary small" type="submit">Finalizar</button></form>}@if(r.Estado!="EN_REPARTO"){<partial name="_BotonEliminar" model="@($"/Rutas/Eliminar/{r.Id}")"/>}</td>
 </tr>}</tbody>
 </table>

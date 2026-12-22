@@ -125,7 +125,9 @@ public class AuditoriaFiltroViewModel
     {
         ["usuario"] = string.IsNullOrWhiteSpace(Usuario) ? null : Usuario.Trim(),
         ["modulo"] = string.IsNullOrWhiteSpace(Modulo) ? null : Modulo,
-        ["accion"] = string.IsNullOrWhiteSpace(Accion) ? null : Accion.Trim(),
+        // La tabla muestra «Registrar pago»; la API guarda «REGISTRAR_PAGO»: se busca como lo guarda la API, sin tildes.
+        ["accion"] = string.IsNullOrWhiteSpace(Accion) ? null : new string(Accion.Trim().ToUpperInvariant().Replace(' ', '_')
+            .Normalize(System.Text.NormalizationForm.FormD).Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray()),
         ["desde"] = Desde is null ? null : Hora.Utc(Desde.Value.Date).ToString("o"),
         ["hasta"] = Hasta is null ? null : Hora.Utc(Hasta.Value.Date.AddDays(1)).ToString("o"),
         ["pagina"] = Math.Max(1, Pagina).ToString(),

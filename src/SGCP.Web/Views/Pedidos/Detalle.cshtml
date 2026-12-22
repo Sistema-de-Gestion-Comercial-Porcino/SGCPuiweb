@@ -32,16 +32,21 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </thead>
 <tbody>@foreach(var x in p.Detalles){var quitada=x.Estado=="CANCELADO";<tr class="@(quitada?"muted":"")">
 <td class="strong">@if(quitada){<s>@x.Producto</s>}else if(User.HasClaim("permiso","catalogo.consultar")){<a href="/Productos/Detalle/@x.ProductoId">@x.Producto</a>}else{@x.Producto}</td>
-<td>@x.CantidadConfirmada.ToString("0.###") @x.Unidad@if(x.CantidadAcordada>0&&x.CantidadAcordada!=x.CantidadConfirmada&&!quitada){<small class="muted"> (acordado @x.CantidadAcordada.ToString("0.###"); peso real)</small>}</td>
+<td>@x.CantidadConfirmada.ToString("0.###") @Textos.Unidad(x.CantidadConfirmada,x.Unidad)@if(x.CantidadAcordada>0&&x.CantidadAcordada!=x.CantidadConfirmada&&!quitada){<small class="muted"> (acordado @x.CantidadAcordada.ToString("0.###"); peso real)</small>}</td>
 <td>Bs&nbsp;@x.PrecioAcordado.ToString("N2")/@x.Unidad</td>
 <td>Bs&nbsp;@x.Subtotal.ToString("N2")</td>
-@if(!User.IsInRole("COMPRADOR")){<td>@if(quitada){<span class="muted">Quitado del pedido</span>}else if(x.Falta>0){<span class="badge danger">Reservado @x.Reservado.ToString("0.###") · falta @x.Falta.ToString("0.###")</span>}else{<span>Reservado @x.Reservado.ToString("0.###") @x.Unidad</span>}@if(ViewBag.Lotes is List<LoteDePedidoDto> lotesLinea&&lotesLinea.Any(l=>l.DetallePedidoId==x.Id)){<small class="lotes-linea">Lote @for(var k=0;k<lotesLinea.Count(l=>l.DetallePedidoId==x.Id);k++){var lt=lotesLinea.Where(l=>l.DetallePedidoId==x.Id).ElementAt(k);@(k>0?", ":"")<a href="/Almacen/Lote/@lt.LoteId">@lt.Lote</a>}</small>}</td>
-<td>@(quitada?"Quitado":x.Estado.Replace('_',' '))</td>}
+@if(!User.IsInRole("COMPRADOR")){<td>@if(quitada){<span class="muted">Quitado del pedido</span>}else if(x.Falta>0){<span class="badge danger">Reservado @x.Reservado.ToString("0.###") · falta @x.Falta.ToString("0.###")</span>}else{<span>Reservado @x.Reservado.ToString("0.###") @Textos.Unidad(x.Reservado,x.Unidad)</span>}@if(ViewBag.Lotes is List<LoteDePedidoDto> lotesLinea&&lotesLinea.Any(l=>l.DetallePedidoId==x.Id)){<small class="lotes-linea">Lote @for(var k=0;k<lotesLinea.Count(l=>l.DetallePedidoId==x.Id);k++){var lt=lotesLinea.Where(l=>l.DetallePedidoId==x.Id).ElementAt(k);@(k>0?", ":"")<a href="/Almacen/Lote/@lt.LoteId">@lt.Lote</a>}</small>}</td>
+<td>@(quitada?"Quitado":Textos.Estado(x.Estado))</td>}
 </tr>}</tbody>
 </table>
 </div>
 <div class="total-row"><span>Total de productos</span><strong>Bs&nbsp;@p.Total.ToString("N2")</strong>
 </div>
+@{var cargosVigentes=Model.Cargos.Where(x=>!x.Anulado).ToList();var descuentos=cargosVigentes.Where(x=>x.Tipo=="AJUSTE").Sum(x=>x.Importe);var servicioVigente=cargosVigentes.Where(x=>x.Tipo=="SERVICIO").Sum(x=>x.Importe);}
+@if(descuentos!=0||servicioVigente!=0){
+@if(servicioVigente!=0){<div class="total-row"><span>Servicios prestados</span><strong>Bs&nbsp;@servicioVigente.ToString("N2")</strong></div>}
+@if(descuentos!=0){<div class="total-row"><span>Descuentos</span><strong>− Bs&nbsp;@((-descuentos).ToString("N2"))</strong></div>}
+<div class="total-row total-final"><span>Total a pagar</span><strong>Bs&nbsp;@cargosVigentes.Sum(x=>x.Importe).ToString("N2")</strong></div>}
 @if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}else if(p.DescuentoCupon>0){<div class="notice" role="note"><b>Cupón:</b> este pedido tiene @p.DescuentoCupon.ToString("0.##") % de descuento por cupón; era el mayor descuento que le tocaba (ver «Ajustes y descuentos»).</div>}
 @{var falta=p.EstadoComercial=="CONFIRMADO"&&p.Detalles.Any(x=>x.Estado!="CANCELADO"&&x.Falta>0);}
 @if(falta){<div class="notice" role="note"><b>Falta producir:</b> @string.Join(", ",p.Detalles.Where(x=>x.Estado!="CANCELADO"&&x.Falta>0).Select(x=>$"{x.Producto} {x.Falta:0.###} {x.Unidad}")). Se reserva solo cuando entra a la cámara.@if(User.HasClaim("permiso","produccion.consultar")){<text> </text><a href="/PorProducir">Ver «Por producir»</a>}</div>}
@@ -52,11 +57,11 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </div>
 <div>
 <dt>Condición de pago</dt>
-<dd>@p.CondicionPago.Replace('_',' ')</dd>
+<dd>@Textos.Condicion(p.CondicionPago)</dd>
 </div>
 <div>
 <dt>Preparación</dt>
-<dd>@p.EstadoPreparacion.Replace('_',' ')</dd>
+<dd>@Textos.Estado(p.EstadoPreparacion)</dd>
 </div>
 <div>
 <dt>Entrega</dt>
@@ -67,7 +72,7 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 @if(!string.IsNullOrEmpty(p.ResolucionComercial)){<div class="notice" role="note"><b>Resolución comercial@(p.EntregaResueltaEn is null?"":" del "+Hora.Mostrar(p.EntregaResueltaEn.Value)):</b> @p.ResolucionComercial</div>}
 @if(p.MargenEstimadoConfirmado is not null){<div class="margin-card"><span class="eyebrow">INFORMACIÓN INTERNA</span>
 <h2>Margen estimado de productos <strong>Bs&nbsp;@p.MargenEstimadoConfirmado.Value.ToString("N2")</strong>
-</h2>@foreach(var x in p.Detalles){<p>@x.Producto: @x.CantidadConfirmada.ToString("0.###") @x.Unidad × (Bs&nbsp;@x.PrecioAcordado.ToString("N2") − Bs&nbsp;@x.CostoReferenciaAcordado?.ToString("N2"))</p>}<small>Importes conservados al confirmar. No representa utilidad real por animal.</small>
+</h2>@foreach(var x in p.Detalles){<p>@x.Producto: @x.CantidadConfirmada.ToString("0.###") @Textos.Unidad(x.CantidadConfirmada,x.Unidad) × (Bs&nbsp;@x.PrecioAcordado.ToString("N2") − Bs&nbsp;@x.CostoReferenciaAcordado?.ToString("N2"))</p>}<small>Importes conservados al confirmar. No representa utilidad real por animal.</small>
 </div>}
 @if(p.EstadoComercial=="CANCELADO"){<div class="notice"><b>Motivo de cancelación:</b> @p.MotivoCancelacion</div>}
 </section>
@@ -129,7 +134,7 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </section>
 }
 @if(p.EstadoComercial is "CONFIRMADO" or "CERRADO"){<div class="notice aviso-fiscal" role="note"><b>Emisión fiscal no habilitada.</b> No hay modalidad ni proveedor fiscal confirmados, así que el sistema no emite comprobantes: la operación comercial se registra igual, sin comprobante fiscal, y la venta sigue su curso.
-@if(User.HasClaim("permiso","fiscal.administrar")){if(Model.Fiscal is null){<form method="post" asp-action="RegistroFiscal" asp-route-id="@p.Id" class="row-actions"><button class="button secondary small" type="submit">Registrar operación sin comprobante</button></form>}else{<br/><span>Registrada el @Hora.Mostrar(Model.Fiscal.Fecha) · referencia <b>@Model.Fiscal.ReferenciaUnica</b> · estado @Model.Fiscal.Estado.Replace('_',' '). No es un número fiscal.</span>}}</div>}
+@if(User.HasClaim("permiso","fiscal.administrar")){if(Model.Fiscal is null){<form method="post" asp-action="RegistroFiscal" asp-route-id="@p.Id" class="row-actions"><button class="button secondary small" type="submit">Registrar operación sin comprobante</button></form>}else{<br/><span>Registrada el @Hora.Mostrar(Model.Fiscal.Fecha) · referencia <b>@Model.Fiscal.ReferenciaUnica</b> · estado @Textos.Estado(Model.Fiscal.Estado). No es un número fiscal.</span>}}</div>}
 @if(veNota&&p.EstadoEntrega=="ENTREGADA"){
 <section class="card no-print">
 <div class="section-heading"><h2>Nota de venta</h2></div>

@@ -490,5 +490,12 @@ Check(FiltroCotizacion.Opciones.Any(x => x.Valor == "CANCELADA") && SGCP.Web.Mod
     && new SGCP.Web.Controllers.EliminarCuentaViewModel { Clave = "x", Entiendo = true } is var marcada
     && System.ComponentModel.DataAnnotations.Validator.TryValidateObject(marcada, new(marcada), null, true),
     "Las cotizaciones canceladas por el cliente se pueden filtrar; eliminar la cuenta exige marcar «Entiendo»");
+Check(Textos.Estado("PENDIENTE_ACUERDO")=="Pendiente de acuerdo" && Textos.Estado("FABRICACION")=="Fabricación" && Textos.Estado("CARNE_FRESCA")=="Carne fresca"
+    && Textos.Estado("CONTADO")=="Contado" && Textos.Estado(null)=="—", "Los estados internos se muestran en texto para personas");
+Check(Textos.Unidad(15,"unidad")=="unidades" && Textos.Unidad(1,"unidad")=="unidad" && Textos.Unidad(2.5m,"kg")=="kg", "«unidad» va en plural y kg no cambia");
+Check(Textos.Accion("INICIAR_SESION")=="Iniciar sesión" && Textos.Accion("REGISTRAR_PAGO REC-003")=="Registrar pago REC-003"
+    && Textos.Modulo("ClasificacionProducto")=="Clasificaciones", "Auditoría: acciones y módulos legibles, con los códigos intactos");
+Check(new AuditoriaFiltroViewModel { Accion = " registrar pago " }.Consulta().Contains("accion=REGISTRAR_PAGO")
+    && new AuditoriaFiltroViewModel { Accion = "sesión" }.Consulta().Contains("accion=SESION"), "El filtro de acción busca como guarda la API, sin tildes");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

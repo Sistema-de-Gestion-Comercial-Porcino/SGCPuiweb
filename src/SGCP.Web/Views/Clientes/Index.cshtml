@@ -30,7 +30,7 @@
 <td><a class="strong" asp-action="Detalle" asp-route-id="@x.Id">@x.Nombre</a><small>@x.Tipo@(string.IsNullOrWhiteSpace(x.IdentificacionFiscal)?"":" · "+x.IdentificacionFiscal)</small>
 </td>
 <td>@x.Telefono</td>
-<td>@x.CondicionHabitual.Replace('_',' ')</td>
+<td>@Textos.Condicion(x.CondicionHabitual)</td>
 <td><span class="badge @(x.Activo?"":"muted-badge")">@(x.Activo?"Activo":"Inactivo")</span>
 </td>
 <td class="row-actions"><a asp-action="Detalle" asp-route-id="@x.Id">Ver</a>@if(User.HasClaim("permiso","clientes.administrar")){<a asp-action="Formulario" asp-route-id="@x.Id">Editar</a><a asp-action="Estado" asp-route-id="@x.Id" asp-route-valor="@((!x.Activo).ToString().ToLowerInvariant())">@(x.Activo?"Desactivar":"Activar")</a>}<partial name="_BotonEliminar" model="@($"/Clientes/Eliminar/{x.Id}")"/></td>

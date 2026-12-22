@@ -105,6 +105,10 @@
     document.querySelectorAll('[data-enviar-seleccion]').forEach(a => {
       a.href = 'conCuenta' in a.dataset ? '/Cuenta/IniciarSesion?returnUrl=' + encodeURIComponent(enlaceSolicitud()) : enlaceSolicitud();
     });
+    // Quien crea su cuenta desde la selección vuelve a su solicitud ya con la sesión abierta.
+    document.querySelectorAll('[data-registro-seleccion]').forEach(a => {
+      a.href = '/Cuenta/Registro?returnUrl=' + encodeURIComponent(enlaceSolicitud());
+    });
     document.querySelectorAll('[data-whatsapp-seleccion]').forEach(a => { a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensajeWhatsApp())}`; });
   }
   function abrir() {
