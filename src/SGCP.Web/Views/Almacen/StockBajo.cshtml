@@ -1,0 +1,26 @@
+@model List<ProductoStockBajoDto>
+@{ViewData["Title"]="Stock bajo";string Cant(decimal n)=>TextosSprint6.Cantidad(n);var editar=User.HasClaim("permiso","catalogo.administrar")||User.HasClaim("permiso","inventario.administrar");}
+<div class="page-head">
+<div><span class="eyebrow">ALMACÉN</span>
+<h1>Stock bajo</h1>
+<p>Productos cuyo disponible (en cámara, apto y sin reservar) quedó por debajo de su stock mínimo. Primero los agotados.</p>
+</div>
+<div class="actions">@if(User.HasClaim("permiso","produccion.consultar")){<a class="button secondary" href="/PorProducir">Por producir</a>}<a class="button secondary" href="/Almacen/Existencias">Existencias</a></div>
+</div>
+@if(Model.Count==0){<section class="card"><div class="empty"><span class="empty-mark">✓</span>
+<h3>Todo sobre el mínimo</h3>
+<p>Ningún producto está por debajo de su stock mínimo. El mínimo se fija en la ficha de cada producto; sin mínimo, el producto no avisa.</p>
+</div></section>}else{
+<section class="card">
+<div class="table-wrap"><table>
+<thead><tr><th>Producto</th><th class="num">Disponible</th><th class="num">Mínimo</th><th class="num">Falta</th><th class="num">En producción</th>@if(editar){<th>Cambiar mínimo</th>}</tr></thead>
+<tbody>@foreach(var x in Model){<tr>
+<td><a class="strong" href="/Productos/Detalle/@x.ProductoId">@x.Nombre</a><small>@x.Codigo</small> <span class="badge @(x.Agotado?"danger":"aviso")">@(x.Agotado?"Agotado":"Bajo")</span></td>
+<td class="num strong">@Cant(x.Disponible) @x.Unidad@if(x.Reservado>0){<small>@Cant(x.Fisico) en cámara − @Cant(x.Reservado) reservado</small>}</td>
+<td class="num">@Cant(x.Minimo) @x.Unidad</td>
+<td class="num strong">@Cant(x.Falta) @x.Unidad</td>
+<td class="num">@(x.EnProduccion>0?Cant(x.EnProduccion)+" "+x.Unidad:"—")</td>
+@if(editar){<td><form method="post" asp-action="StockMinimo" class="minimo-form"><input type="hidden" name="productoId" value="@x.ProductoId"/><input type="hidden" name="volver" value="/Almacen/StockBajo"/><label class="sr-only" for="min-@x.ProductoId">Stock mínimo de @x.Nombre</label><input id="min-@x.ProductoId" name="minimo" type="number" min="0" step="0.001" value="@x.Minimo.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)"/><button class="button secondary small" type="submit">Guardar</button></form></td>}
+</tr>}</tbody></table></div>
+<p class="hint">«En producción» suma lo previsto en órdenes planificadas o en proceso. Deja el mínimo vacío o en 0 para que un producto deje de avisar.</p>
+</section>}

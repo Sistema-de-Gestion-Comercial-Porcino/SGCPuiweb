@@ -1,0 +1,43 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
+@model SGCP.Web.Controllers.AtencionViewModel
+@{ ViewData["Title"] = "Atención a clientes"; var atiende = User.HasClaim("permiso", "clientes.administrar"); var textoAtencion = await Plantillas.Texto("ATENCION"); }
+<div class="page-head">
+<div><span class="eyebrow">CLIENTES · ATENCIÓN</span>
+<h1>Atención a clientes</h1>
+<p>Lo que los clientes piden desde su cuenta: dudas, pedidos grandes y reclamos. Escríbeles o llámalos y anota qué se hizo; el cliente ve la respuesta en su cuenta.</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Atencion@(Model.Pendientes ? "?pendientes=false" : "")">@(Model.Pendientes ? "Ver también las atendidas" : "Solo las pendientes")</a></div>
+</div>
+@if (Model.Solicitudes.Count == 0)
+{
+<section class="card"><div class="empty"><span class="empty-mark">✓</span><h3>Nada pendiente</h3><p>Cuando un cliente pida atención desde su cuenta, aparecerá aquí.</p></div></section>
+}
+else
+{
+<section class="card">
+<ul class="lista-atencion">
+@foreach (var s in Model.Solicitudes)
+{
+<li>
+<div class="lista-atencion-cabeza"><a class="strong" href="/Clientes/Detalle/@s.ClienteId">@s.Cliente</a><span class="badge @(s.Tema=="RECLAMO"?"danger":"")">@AtencionDto.NombreTema(s.Tema)</span>@if (s.PrefiereLlamada){<span class="badge aviso">Prefiere llamada</span>}<span class="hint">@Hora.Mostrar(s.CreadaEn) · @s.Telefono</span></div>
+<p>@s.Mensaje</p>
+@if (s.Estado == "ATENDIDA")
+{
+<p class="respuesta"><b>Atendida</b> @(s.AtendidaEn is DateTime a ? Hora.Mostrar(a) : "") @(s.AtendidaPor is null ? "" : "por " + s.AtendidaPor): @s.Respuesta</p>
+}
+else
+{
+<div class="lista-atencion-acciones">
+@if (s.PrefiereLlamada && !string.IsNullOrWhiteSpace(s.Telefono)){<a class="button small" href="tel:@s.Telefono">Llamar</a>}
+@if (TextosSprint6.WhatsApp(s.Telefono, SGCP.Web.Services.PlantillasMensajes.Aplicar(textoAtencion, new Dictionary<string, string> { ["cliente"] = s.Cliente, ["mensaje"] = s.Mensaje })) is string wa){<a class="button @(s.PrefiereLlamada ? "secondary" : "") small" href="@wa" target="_blank" rel="noopener">Escribir por WhatsApp</a>}
+@if (atiende)
+{
+<form method="post" asp-controller="Atencion" asp-action="Atender" class="atender-form"><input type="hidden" name="id" value="@s.Id"/><label class="sr-only" for="resp-@s.Id">Qué se hizo</label><input id="resp-@s.Id" name="respuesta" maxlength="500" required minlength="3" placeholder="Qué se hizo o qué se le respondió"/><button class="button secondary small" type="submit">Marcar atendida</button></form>
+}
+</div>
+}
+</li>
+}
+</ul>
+</section>
+}

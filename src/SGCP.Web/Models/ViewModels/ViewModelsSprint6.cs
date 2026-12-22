@@ -29,6 +29,9 @@ public class VentaRapidaViewModel
     [MaxLength(40, ErrorMessage = "El documento tiene hasta 40 caracteres.")]
     public string? NuevoDocumento { get; set; }
     public string Canal { get; set; } = "LOCAL";
+    /// <summary>Sprint 6 · Cupón que trae el cliente, opcional.</summary>
+    [System.ComponentModel.DataAnnotations.StringLength(30)]
+    public string? Cupon { get; set; }
     public string Modalidad { get; set; } = "CONTADO";
     public DateTime? FechaEntrega { get; set; }
     /// <summary>Venta de mostrador: el cliente se lleva el producto ahora; el pedido se entrega en el acto y sale la nota de venta.</summary>
@@ -84,6 +87,7 @@ public class VentaRapidaViewModel
             TipoDocumento = string.IsNullOrWhiteSpace(NuevoDocumento) ? "SIN_ESPECIFICAR" : NuevoTipoDocumento
         } : null,
         Canal,
+        Cupon = string.IsNullOrWhiteSpace(Cupon) ? null : Cupon.Trim(),
         Modalidad,
         SeLlevaAhora,
         FechaEntrega = SeLlevaAhora ? null : FechaEntrega is DateTime f ? Hora.Utc(f) : (DateTime?)null,
@@ -223,7 +227,10 @@ public static class TextosSprint6
     }
 
     /// <summary>Mensaje de WhatsApp con el enlace de seguimiento; dice en qué paso va el pedido.</summary>
-    public static string MensajeSeguimiento(SeguimientoDto s, string enlace)
+    /// <summary>Texto de fábrica del aviso del pedido (el negocio lo cambia en «Plantillas de mensajes»).</summary>
+    public const string PlantillaSeguimiento = "Hola {cliente}, tu pedido {pedido} {estado} Puedes seguirlo aquí: {enlace} (código {codigo}).";
+
+    public static string MensajeSeguimiento(SeguimientoDto s, string enlace, string? plantilla = null)
     {
         var actual = s.Pasos.LastOrDefault(x => x.Estado != "PENDIENTE")?.Clave;
         var estado = actual switch
@@ -236,8 +243,12 @@ public static class TextosSprint6
             "CANCELADO" => "fue cancelado. Si tienes dudas, respóndenos por aquí",
             _ => "está confirmado y lo estamos preparando"
         };
-        var punto = estado.EndsWith('!') ? "" : ".";
-        return $"Hola {s.Cliente}, tu pedido {s.Pedido} {estado}{punto} Puedes seguirlo aquí: {enlace} (código {CodigoSeguimiento(s.CodigoSeguimiento)}).";
+        if (!estado.EndsWith('!'))
+            estado += ".";
+        return SGCP.Web.Services.PlantillasMensajes.Aplicar(string.IsNullOrWhiteSpace(plantilla) ? PlantillaSeguimiento : plantilla, new Dictionary<string, string>
+        {
+            ["cliente"] = s.Cliente, ["pedido"] = s.Pedido, ["estado"] = estado, ["enlace"] = enlace, ["codigo"] = CodigoSeguimiento(s.CodigoSeguimiento)
+        });
     }
 }
 

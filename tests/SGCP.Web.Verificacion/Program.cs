@@ -311,6 +311,10 @@ var perfiles = new Dictionary<string, string[]>
     ("/VentasRapidas", (p, c) => p("pedidos.administrar")), ("/Fidelidad", (p, c) => p("clientes.consultar")),
     ("/Sanidad", (p, c) => p("produccion.consultar")), ("/Produccion", (p, c) => p("produccion.consultar")), ("/PorProducir", (p, c) => p("produccion.consultar")),
     ("/Incidencias", (p, c) => p("inventario.consultar")), ("/Almacen/Existencias", (p, c) => p("inventario.consultar")),
+    // Sprint 6 · «Stock bajo» se suma con el mismo permiso que Existencias.
+    ("/Almacen/StockBajo", (p, c) => p("inventario.consultar")),
+    // Sprint 6 · Ofertas y cupones con el permiso de costos; «Avísame» y «Atención» para el personal de clientes y para el comprador.
+    ("/Promociones", (p, c) => p("costos.consultar")), ("/Mensajes", (p, c) => p("clientes.consultar") && !c), ("/Negocio", (p, c) => p("saldos.consultar") && !c), ("/MiCuenta", (p, c) => true), ("/Avisos", (p, c) => (p("clientes.consultar") && !c) || c), ("/Atencion", (p, c) => (p("clientes.consultar") && !c) || c),
     ("/Almacen/Pesajes", (p, c) => p("inventario.administrar")), ("/Camaras", (p, c) => p("inventario.consultar")),
     ("/Almacen/Pedidos", (p, c) => p("inventario.consultar") && p("operacion.consultar")), ("/Frio", (p, c) => p("frio.administrar")),
     ("/Cobranza", (p, c) => p("saldos.consultar")), ("/NotasVenta", (p, c) => p("saldos.consultar")), ("/Seguimientos", (p, c) => p("saldos.consultar")),
@@ -339,7 +343,7 @@ Check(string.Join(" → ", menuVentas.Where(x => x.Paso is not null).Select(x =>
 var menuAlmacen = MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Almacen", "Reservar").SelectMany(x => x.Opciones).Where(x => x.Activa).ToList();
 var menuComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "EstadoCuenta", "Mio");
 Check(menuAlmacen.Count == 1 && menuAlmacen[0].Ruta == "/Almacen/Pedidos"
-    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS"])
+    && menuComprador.Select(x => x.Titulo).SequenceEqual(["CATÁLOGO", "MIS COMPRAS", "PAGOS", "CONSULTAS", "MI CUENTA"])
     && menuComprador.SelectMany(x => x.Opciones).Single(x => x.Activa).Ruta == "/EstadoCuenta/Mio",
     "En Almacén se marca la opción correcta; el comprador ve Catálogo, Mis compras, Pagos y Consultas");
 // Sprint 6 · QR del producto, trazabilidad y buscador.
@@ -366,5 +370,125 @@ Check(typeof(SGCP.Web.Controllers.ProductoPublicoController).GetCustomAttributes
     && verPublico.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), true).Cast<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Single().Template == "/p/{id:guid}"
     && typeof(SGCP.Web.Controllers.BuscarController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Length == 1,
     "El QR del producto abre /p/{id} sin iniciar sesión; el buscador pide sesión");
+// Sprint 6 · stock mínimo.
+var stockBajo = System.Text.Json.JsonSerializer.Deserialize<List<ProductoStockBajoDto>>("""
+[{"productoId":"b7bcd540-fe2b-4ca0-8a4b-8502a9551c39","codigo":"DEMO-PIE","nombre":"Pierna","unidad":"kg","minimo":10.0,"fisico":0,"reservado":0,"disponible":0,"falta":10.0,"enProduccion":4.5,"agotado":true}]
+""", new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+var producto = System.Text.Json.JsonSerializer.Deserialize<ProductoDto>("""{"id":"b7bcd540-fe2b-4ca0-8a4b-8502a9551c39","nombre":"Pierna","stockMinimo":12.5}""",
+    new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+Check(stockBajo.Single().Agotado && stockBajo[0].Falta == 10m && stockBajo[0].EnProduccion == 4.5m && producto.StockMinimo == 12.5m,
+    "La lista de stock bajo y el mínimo del producto se leen de la API");
+var menuStock = MenuPrincipal.Secciones(conInventario, "Almacen", "StockBajo").SelectMany(x => x.Opciones).ToList();
+Check(menuStock.Single(x => x.Activa).Ruta == "/Almacen/StockBajo" && !MenuPrincipal.Secciones(sinInventario, "Inicio", "Index").SelectMany(x => x.Opciones).Any(x => x.Ruta == "/Almacen/StockBajo"),
+    "«Stock bajo» aparece en Almacén para quien consulta inventario y se marca al abrirlo; Ventas no lo ve");
+var rangoMinimo = typeof(SGCP.Web.Models.ViewModels.ProductoFormViewModel).GetProperty("StockMinimo")!.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.RangeAttribute), true).Cast<System.ComponentModel.DataAnnotations.RangeAttribute>().Single();
+Check(typeof(SGCP.Web.Controllers.ContadoresController).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Length == 1
+    && !rangoMinimo.IsValid(-1m) && rangoMinimo.IsValid(0m) && rangoMinimo.IsValid(null),
+    "Los contadores del menú piden sesión; el stock mínimo es opcional y no admite negativos");
+// Sprint 6 · fotos y tienda pública.
+var idA = Guid.NewGuid(); var idB = Guid.NewGuid();
+var seleccion = SGCP.Web.Controllers.SeleccionTienda.Leer($"{idA}:1.5,{idB}:3,{idA}:9,basura,{Guid.NewGuid()}:-2,{Guid.NewGuid()}:abc");
+Check(seleccion.Count == 2 && seleccion[0] == (idA, 1.5m) && seleccion[1] == (idB, 3m) && SGCP.Web.Controllers.SeleccionTienda.Leer(null).Count == 0
+    && SGCP.Web.Controllers.SeleccionTienda.Leer(string.Join(",", Enumerable.Range(0, 40).Select(_ => Guid.NewGuid() + ":1"))).Count == 30,
+    "«Mi selección» llega a la solicitud de cotización con sus cantidades; lo repetido, negativo o ilegible se descarta");
+var negocio = new SGCP.Web.Models.NegocioOpciones { WhatsApp = "59170000000" };
+Check(negocio.TieneWhatsApp && negocio.WhatsAppVisible == "70000000" && negocio.EnlaceWhatsApp("Hola & chau") == "https://wa.me/59170000000?text=Hola%20%26%20chau"
+    && !new SGCP.Web.Models.NegocioOpciones().TieneWhatsApp && !new SGCP.Web.Models.NegocioOpciones { WhatsApp = "+591 700" }.TieneWhatsApp,
+    "El WhatsApp del negocio se configura; sin número válido la tienda no ofrece WhatsApp");
+var productoTienda = System.Text.Json.JsonSerializer.Deserialize<ProductoPublicoDto>($$"""{"id":"{{idA}}","nombre":"Costilla","precio":45,"disponible":true,"fotos":["{{idB}}"],"clasificacionId":"{{idA}}"}""",
+    new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+Check(productoTienda.Fotos.Single() == idB && productoTienda.ClasificacionId == idA,
+    "La tienda lee de la API las fotos del producto y su clasificación");
+bool Anonimo(Type t, string? metodo = null) => (metodo is null ? t : (System.Reflection.MemberInfo)t.GetMethods().First(m => m.Name == metodo))
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), true).Length == 1;
+string? Politica(string metodo) => typeof(SGCP.Web.Controllers.ProductosController).GetMethods().Single(m => m.Name == metodo)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().SingleOrDefault()?.Policy;
+bool SoloPost(string metodo) => typeof(SGCP.Web.Controllers.ProductosController).GetMethods().Single(m => m.Name == metodo)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1;
+Check(Anonimo(typeof(SGCP.Web.Controllers.TiendaController)) && Anonimo(typeof(SGCP.Web.Controllers.InicioController), "Index")
+    && new[] { "SubirFotos", "QuitarFoto", "PortadaFoto" }.All(m => Politica(m) == "catalogo.administrar" && SoloPost(m)),
+    "La portada y la tienda se ven sin cuenta; subir, quitar u ordenar fotos pide administrar el catálogo y solo por POST");
+// Sprint 6 · ofertas y cupones, «Avísame cuando vuelva» y atención a clientes.
+var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+var idProducto = Guid.NewGuid();
+var pCupon = System.Text.Json.JsonSerializer.SerializeToElement(new SGCP.Web.Controllers.PromocionFormViewModel
+    { Tipo = "CUPON", Nombre = " Campaña ", Codigo = " parrilla10 ", ProductoId = idProducto, Porcentaje = 10, Desde = new DateTime(2026, 12, 20), Hasta = new DateTime(2026, 12, 27), UsosMaximos = 50 }.Peticion(), json);
+var pOferta = System.Text.Json.JsonSerializer.SerializeToElement(new SGCP.Web.Controllers.PromocionFormViewModel
+    { Tipo = "OFERTA", Nombre = "Costilla", Codigo = "NOVA", ProductoId = idProducto, Porcentaje = 15, Desde = new DateTime(2026, 12, 20), Hasta = new DateTime(2026, 12, 20), UsosMaximos = 3 }.Peticion(), json);
+Check(pCupon.GetProperty("codigo").GetString() == "PARRILLA10" && pCupon.GetProperty("productoId").ValueKind == System.Text.Json.JsonValueKind.Null && pCupon.GetProperty("nombre").GetString() == "Campaña"
+    && pCupon.GetProperty("usosMaximos").GetInt32() == 50
+    && pOferta.GetProperty("codigo").ValueKind == System.Text.Json.JsonValueKind.Null && pOferta.GetProperty("productoId").GetGuid() == idProducto
+    && pOferta.GetProperty("usosMaximos").ValueKind == System.Text.Json.JsonValueKind.Null
+    && pOferta.GetProperty("desde").GetDateTime() == new DateTime(2026, 12, 20, 4, 0, 0) && pOferta.GetProperty("hasta").GetDateTime() == new DateTime(2026, 12, 21, 3, 59, 59),
+    "Un cupón lleva su código en mayúsculas y no un producto; una oferta lleva el producto, y sus fechas cubren el día entero en hora de Bolivia");
+var opcionesVentas = MenuPrincipal.Secciones(Perfil("VENTAS", perfiles["VENTAS"]), "Atencion", "Index").SelectMany(x => x.Opciones).ToList();
+var opcionesComprador = MenuPrincipal.Secciones(Perfil("COMPRADOR", perfiles["COMPRADOR"]), "Avisos", "Index").SelectMany(x => x.Opciones).ToList();
+Check(opcionesVentas.Any(x => x.Ruta == "/Promociones" && x.Nombre == "Ofertas y cupones") && opcionesVentas.Single(x => x.Activa).Nombre == "Atención a clientes"
+    && opcionesVentas.Any(x => x.Nombre == "Lo que esperan")
+    && opcionesComprador.Single(x => x.Activa).Nombre == "Mis avisos" && opcionesComprador.Any(x => x.Nombre == "Atención") && !opcionesComprador.Any(x => x.Ruta == "/Promociones"),
+    "Ventas ve «Ofertas y cupones», «Lo que esperan» y «Atención a clientes»; el comprador ve «Mis avisos» y «Atención», no las promociones");
+T? Atributo<T>(Type t, string? metodo = null) where T : Attribute => (metodo is null ? t : (System.Reflection.MemberInfo)t.GetMethods().First(m => m.Name == metodo && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1))
+    .GetCustomAttributes(typeof(T), true).Cast<T>().FirstOrDefault();
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController))?.Policy == "costos.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController), "Index")?.Policy == "costos.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.PromocionesController), "Estado")?.Policy == "costos.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Pedir") is not null
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Cancelar")?.Roles == "COMPRADOR"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AvisosController), "Avisado")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AtencionController), "Index")?.Roles == "COMPRADOR"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.AtencionController), "Atender")?.Policy == "clientes.administrar",
+    "Crear o pausar promociones pide administrar costos; «Avísame» se pide desde la tienda (sin sesión lleva a iniciarla); marcar avisado y atender piden administrar clientes");
+var productoOferta = System.Text.Json.JsonSerializer.Deserialize<ProductoPublicoDto>($$$"""{"id":"{{{idA}}}","nombre":"Costilla","precio":45,"oferta":{"porcentaje":15,"hasta":"2026-12-28T03:59:59Z","nombre":"Fin de semana"}}""", json)!;
+var confirmadoPromo = System.Text.Json.JsonSerializer.Deserialize<PedidoConfirmadoDto>("""{"descuento":{"tipo":"CUPON","importe":48,"detalle":"Cupón PARRILLA20 (20 %)"}}""", json)!;
+Check(productoOferta.Oferta?.Porcentaje == 15m && productoOferta.Precio == 45m && confirmadoPromo.Descuento?.Tipo == "CUPON" && confirmadoPromo.Descuento.Importe == 48m,
+    "La tienda muestra la oferta junto al precio base y la confirmación del pedido dice qué descuento ganó");
+// Sprint 6 · plantillas de WhatsApp, «Por avisar» y «Cómo va tu negocio».
+var seguimientoPrueba = new SeguimientoDto { Cliente = "Ana", Pedido = "PED-9", CodigoSeguimiento = "ABCDEFGHJK",
+    Pasos = [new PasoSeguimientoDto { Clave = "ENTREGADO", Estado = "HECHO" }] };
+Check(TextosSprint6.MensajeSeguimiento(seguimientoPrueba, "https://x/S") == "Hola Ana, tu pedido PED-9 ya fue entregado. ¡Gracias por tu compra! Puedes seguirlo aquí: https://x/S (código ABCDE-FGHJK)."
+    && TextosSprint6.MensajeSeguimiento(seguimientoPrueba, "https://x/S", "{cliente}: {pedido} {estado} {enlace} {desconocida}") == "Ana: PED-9 ya fue entregado. ¡Gracias por tu compra! https://x/S {desconocida}"
+    && SGCP.Web.Services.PlantillasMensajes.Aplicar("Hola {cliente}, {producto}", new Dictionary<string, string> { ["cliente"] = "Luis" }) == "Hola Luis, {producto}",
+    "El aviso del pedido sale de la plantilla del negocio; las variables se reemplazan y lo desconocido queda como está");
+var opcionesFinanzas = MenuPrincipal.Secciones(Perfil("FINANZAS", perfiles["FINANZAS"]), "Negocio", "Index").SelectMany(x => x.Opciones).ToList();
+Check(opcionesFinanzas.Single(x => x.Activa).Nombre == "Cómo va tu negocio" && opcionesFinanzas.Any(x => x.Ruta == "/Mensajes" && x.Nombre == "Por avisar")
+    && !MenuPrincipal.Secciones(Perfil("ALMACEN", perfiles["ALMACEN"]), "Inicio", "Index").SelectMany(x => x.Opciones).Any(x => x.Ruta is "/Negocio" or "/Mensajes")
+    && !opcionesComprador.Any(x => x.Ruta is "/Negocio" or "/Mensajes"),
+    "«Cómo va tu negocio» lo ve quien maneja dinero y «Por avisar» quien atiende clientes; Almacén y el comprador no");
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController))?.Policy == "clientes.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController), "Plantillas")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajesController), "Restaurar")?.Policy == "clientes.administrar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.NegocioController))?.Policy == "saldos.consultar"
+    && Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(typeof(SGCP.Web.Controllers.MensajeEnviadoController)) is { Policy: null },
+    "Cambiar plantillas pide administrar clientes; el registro de lo enviado basta con la sesión (el repartidor también avisa)");
+var negocioPrueba = System.Text.Json.JsonSerializer.Deserialize<NegocioDto>("""{"meses":[{"mes":"2026-12","nombre":"dic 2026","vendido":120.5,"cobrado":100}],"resumen":{"mes":"2026-12","variacion":-12.5,"texto":"Resumen"},"sinMovimiento":[{"producto":"Manteca","stock":8}]}""", json)!;
+var pendientePrueba = System.Text.Json.JsonSerializer.Deserialize<List<PendienteMensajeDto>>("""[{"clave":"COBRO_VENCIDO","referencia":"x","enlaceWhatsApp":"https://wa.me/591","ir":"/Pedidos"}]""", json)!;
+Check(negocioPrueba.Meses.Single().Vendido == 120.5m && negocioPrueba.Resumen.Variacion == -12.5m && negocioPrueba.SinMovimiento.Single().Stock == 8
+    && pendientePrueba.Single().EnlaceWhatsApp == "https://wa.me/591",
+    "La web lee de la API los 12 meses, el resumen, lo que no se mueve y lo que falta avisar");
+// Sprint 6 · «Mi cuenta», cancelar una solicitud y «quiero recibir ofertas».
+string[] Roles(Type t, string metodo) => t.GetMethods().First(m => m.Name == metodo && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length == 1)
+    .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()
+    .Select(x => x.Roles ?? x.Policy ?? "").ToArray();
+var cuentaCtl = typeof(SGCP.Web.Controllers.MiCuentaController);
+Check(Atributo<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(cuentaCtl) is { Policy: null, Roles: null }
+    && Roles(cuentaCtl, "Ofertas").Contains("COMPRADOR") && Roles(cuentaCtl, "Eliminar").Contains("COMPRADOR")
+    && Roles(cuentaCtl, "Clave").Length == 0 && Roles(cuentaCtl, "CerrarSesiones").Length == 0
+    && Roles(typeof(SGCP.Web.Controllers.CotizacionesController), "Cancelar") is var cancelar && cancelar.Contains("COMPRADOR") && cancelar.Contains("cotizaciones.solicitar"),
+    "«Mi cuenta» (sesiones y contraseña) es para todos; recibir ofertas, eliminar la cuenta y cancelar una solicitud, solo para el comprador");
+var ultimas = perfiles.Keys.Select(r => MenuPrincipal.Secciones(Perfil(r, perfiles[r]), "MiCuenta", "Index").Last()).ToList();
+Check(ultimas.All(x => x.Titulo == "MI CUENTA" && x.Opciones.Single() is { Ruta: "/MiCuenta", Activa: true }),
+    "Todos los perfiles, también el comprador, tienen «Mi cuenta» al final del menú");
+var cuentaPrueba = System.Text.Json.JsonSerializer.Deserialize<CuentaDto>("""{"login":"ana","comprador":true,"recibeOfertas":true,"recibeOfertasDesde":"2026-12-21T12:00:00Z","sesiones":[{"dispositivo":"Chrome en Windows","actual":true},{"dispositivo":"Safari en iPhone","actual":false}]}""", json)!;
+var clientePrueba = System.Text.Json.JsonSerializer.Deserialize<ClienteDto>("""{"nombre":"Ana","recibeOfertas":true}""", json)!;
+Check(cuentaPrueba.Sesiones.Count(x => x.Actual) == 1 && cuentaPrueba.Sesiones[1].Dispositivo == "Safari en iPhone" && cuentaPrueba.RecibeOfertas
+    && clientePrueba.RecibeOfertas && !new RegistroViewModel().RecibirOfertas && !new ActivarCuentaViewModel().RecibirOfertas,
+    "La web lee las sesiones y el permiso de ofertas; al crear la cuenta, recibir ofertas empieza sin marcar");
+Check(FiltroCotizacion.Opciones.Any(x => x.Valor == "CANCELADA") && SGCP.Web.Models.ViewModels.Reportes.Estados("COTIZACIONES").Contains("CANCELADA")
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel().Entiendo == false
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel { Clave = "x" } is var sinMarcar
+    && !System.ComponentModel.DataAnnotations.Validator.TryValidateObject(sinMarcar, new(sinMarcar), null, true)
+    && new SGCP.Web.Controllers.EliminarCuentaViewModel { Clave = "x", Entiendo = true } is var marcada
+    && System.ComponentModel.DataAnnotations.Validator.TryValidateObject(marcada, new(marcada), null, true),
+    "Las cotizaciones canceladas por el cliente se pueden filtrar; eliminar la cuenta exige marcar «Entiendo»");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

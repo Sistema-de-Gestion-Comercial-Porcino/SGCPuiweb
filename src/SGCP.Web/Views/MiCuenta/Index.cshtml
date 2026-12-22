@@ -1,0 +1,84 @@
+@model SGCP.Web.Controllers.MiCuentaViewModel
+@{
+    ViewData["Title"] = "Mi cuenta";
+    var c = Model.Cuenta;
+    var otras = c.Sesiones.Count(x => !x.Actual);
+}
+<div class="page-head">
+<div><span class="eyebrow">MI CUENTA</span>
+<h1>Mi cuenta</h1>
+<p>Tus datos de acceso, dónde tienes la sesión abierta y tu contraseña.@(c.Comprador ? " También eliges si quieres recibir ofertas." : "")</p>
+</div>
+</div>
+<section class="card">
+<dl class="facts">
+<div><dt>Nombre</dt><dd>@c.Nombre</dd></div>
+<div><dt>Usuario</dt><dd>@c.Login</dd></div>
+<div><dt>Correo</dt><dd>@c.Correo</dd></div>
+<div><dt>@(c.Comprador ? "Cliente" : "Teléfono")</dt><dd>@(c.Comprador ? c.Cliente ?? "—" : string.IsNullOrWhiteSpace(c.Telefono) ? "—" : c.Telefono)</dd></div>
+</dl>
+<p class="hint">Cuenta creada el @Hora.Mostrar(c.CreadoEn).@(c.Comprador ? " Para cambiar tu nombre, teléfono o dirección, escríbenos desde «Atención»." : " Para cambiar tus datos, pídeselo al administrador.")</p>
+</section>
+
+@if (c.Comprador)
+{
+<section class="card" id="ofertas">
+<div class="card-head"><div><h2>Ofertas por WhatsApp</h2><p>Te escribimos cuando hay un producto en oferta o un cupón de descuento. Nada más.</p></div></div>
+<form method="post" asp-action="Ofertas">
+<input type="hidden" name="recibeOfertas" value="@(c.RecibeOfertas ? "false" : "true")"/>
+@if (c.RecibeOfertas)
+{
+<p class="estado-ofertas"><span class="badge success">Recibes ofertas</span> <span class="hint">desde el @(c.RecibeOfertasDesde is DateTime d ? Hora.Local(d).ToString("dd/MM/yyyy") : "—")</span></p>
+<button class="button secondary small" type="submit">Ya no quiero recibir ofertas</button>
+}
+else
+{
+<p class="estado-ofertas"><span class="badge">No recibes ofertas</span></p>
+<button class="button small" type="submit">Quiero recibir ofertas</button>
+}
+</form>
+</section>
+}
+
+<section class="card" id="sesiones">
+<div class="card-head"><div><h2>Dónde tienes la sesión abierta</h2><p>Si ves un dispositivo que no reconoces, ciérralo y cambia tu contraseña.</p></div></div>
+<ul class="lista-sesiones">
+@foreach (var s in c.Sesiones)
+{
+<li>
+<div><b>@s.Dispositivo</b>@if (s.Actual){<span class="badge success">Esta sesión</span>}
+<span class="hint">Iniciada el @Hora.Mostrar(s.Inicio) · vence el @Hora.Mostrar(s.Expira)</span></div>
+@if (!s.Actual)
+{
+<form method="post" asp-action="CerrarSesion"><input type="hidden" name="id" value="@s.Id"/><button class="button secondary small" type="submit">Cerrar</button></form>
+}
+</li>
+}
+</ul>
+<div class="row-actions">
+@if (otras > 0)
+{
+<form method="post" asp-action="CerrarSesiones"><button class="button small" type="submit">Cerrar las otras @(otras == 1 ? "sesión" : otras + " sesiones")</button></form>
+}
+<form method="post" asp-action="CerrarSesiones"><input type="hidden" name="todas" value="true"/><button class="button secondary small" type="submit">Cerrar sesión en todos, también aquí</button></form>
+</div>
+</section>
+
+<section class="card" id="clave">
+<div class="card-head"><div><h2>Cambiar contraseña</h2><p>Al cambiarla se cierra tu sesión en los demás dispositivos.</p></div></div>
+<form method="post" asp-action="Clave" class="form-grid">
+<div asp-validation-summary="ModelOnly" class="validation field wide"></div>
+<div class="field wide"><label asp-for="Clave.Actual"></label><input asp-for="Clave.Actual" type="password" autocomplete="current-password" required/><span asp-validation-for="Clave.Actual" class="validation"></span></div>
+<div class="field"><label asp-for="Clave.Nueva"></label><input asp-for="Clave.Nueva" type="password" minlength="10" autocomplete="new-password" required/><span asp-validation-for="Clave.Nueva" class="validation"></span></div>
+<div class="field"><label asp-for="Clave.Confirmacion"></label><input asp-for="Clave.Confirmacion" type="password" minlength="10" autocomplete="new-password" required/><span asp-validation-for="Clave.Confirmacion" class="validation"></span></div>
+<div class="field wide"><button class="button" type="submit">Cambiar contraseña</button></div>
+</form>
+</section>
+
+@if (c.Comprador)
+{
+<section class="card zona-peligro" id="eliminar">
+<div class="card-head"><div><h2>Eliminar mi cuenta</h2><p>Se borran tu usuario y tus datos de acceso, y ya no podrás entrar. Lo que compraste queda registrado en la chanchería porque son comprobantes de venta.</p></div></div>
+<a class="button secondary small danger-text" href="/MiCuenta/Eliminar">Quiero eliminar mi cuenta</a>
+</section>
+}

@@ -190,6 +190,8 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
         texto += faltan.Count == 0 ? "Todo quedó reservado en cámara." : "Queda por producir: " + string.Join(", ", faltan) + "; se reserva solo cuando entre a la cámara.";
         if (r.DescuentoFidelidad > 0)
             texto += $" Cliente fidelizado: {r.DescuentoFidelidad:0.##} % de descuento.";
+        else if (r.Descuento is { Importe: > 0 } d)
+            texto += $" {d.Detalle}: Bs {d.Importe:N2} de descuento.";
         return texto;
     }
 

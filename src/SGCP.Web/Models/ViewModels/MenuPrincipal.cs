@@ -20,7 +20,7 @@ public static class MenuPrincipal
         bool P(string permiso) => u.HasClaim("permiso", permiso);
         var comprador = u.IsInRole("COMPRADOR");
         // Almacén usa un controlador para tres opciones; se distingue por la acción.
-        var almacen = accion switch { "Existencias" or "Movimientos" or "Lote" => "Existencias", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };
+        var almacen = accion switch { "Existencias" or "Movimientos" or "Lote" => "Existencias", "StockBajo" => "StockBajo", "Pedidos" or "Reservar" or "Liberar" => "Pedidos", _ => "Pesajes" };
         (string Ruta, string Nombre, string Icono, bool Ver, bool Activa) O(string ruta, string nombre, string icono, bool ver, params string[] controladores)
         {
             var activa = controladores.Contains(controlador) && (controlador != "Almacen" || ruta == "/Almacen/" + almacen);
@@ -32,14 +32,20 @@ public static class MenuPrincipal
             (true, "USUARIOS Y CLIENTES", [
                 O("/Usuarios", "Usuarios", "users", P("usuarios.consultar"), "Usuarios"),
                 O("/Clientes", "Clientes", "client", P("clientes.consultar"), "Clientes", "TiposCliente"),
-                O("/Fidelidad", "Clientes fidelizados", "client", P("clientes.consultar"), "Fidelidad")]),
+                O("/Fidelidad", "Clientes fidelizados", "client", P("clientes.consultar"), "Fidelidad"),
+                O("/Avisos", "Lo que esperan", "alert", P("clientes.consultar") && !comprador, "Avisos"),
+                O("/Atencion", "Atención a clientes", "users", P("clientes.consultar") && !comprador, "Atencion"),
+                O("/Mensajes", "Por avisar", "chat", P("clientes.consultar") && !comprador, "Mensajes")]),
             (true, comprador ? "CATÁLOGO" : "CATÁLOGO Y PRECIOS", [
                 O("/Productos", "Productos", "box", P("catalogo.consultar"), "Productos", "Clasificaciones"),
-                O("/Precios", "Gestión de costos", "coins", P("costos.consultar"), "Precios")]),
+                O("/Precios", "Gestión de costos", "coins", P("costos.consultar"), "Precios"),
+                O("/Promociones", "Ofertas y cupones", "coins", P("costos.consultar"), "Promociones")]),
             (true, comprador ? "MIS COMPRAS" : "VENTAS", [
                 O("/VentasRapidas", "Venta directa", "cart", P("pedidos.administrar"), "VentasRapidas"),
                 O("/Cotizaciones", comprador ? "Mis cotizaciones" : "Cotizaciones", "document", P("cotizaciones.consultar"), "Cotizaciones"),
-                O("/Pedidos", comprador ? "Mis pedidos" : "Pedidos", "cart", P("pedidos.consultar"), "Pedidos")]),
+                O("/Pedidos", comprador ? "Mis pedidos" : "Pedidos", "cart", P("pedidos.consultar"), "Pedidos"),
+                O("/Avisos", "Mis avisos", "alert", comprador, "Avisos"),
+                O("/Atencion", "Atención", "users", comprador, "Atencion")]),
             (true, "PRODUCCIÓN", [
                 O("/PorProducir", "Por producir", "layers", P("produccion.consultar"), "PorProducir"),
                 O("/Sanidad", "Sanidad", "shield", P("produccion.consultar"), "Sanidad"),
@@ -47,6 +53,7 @@ public static class MenuPrincipal
             (true, "ALMACÉN", [
                 O("/Almacen/Pesajes", "Pesajes y entradas", "scale", P("inventario.administrar"), "Almacen"),
                 O("/Almacen/Existencias", "Existencias", "layers", P("inventario.consultar"), "Almacen"),
+                O("/Almacen/StockBajo", "Stock bajo", "alert", P("inventario.consultar"), "Almacen"),
                 O("/Camaras", "Cámaras", "box", P("inventario.consultar"), "Camaras"),
                 O("/Frio", "Control de frío", "snow", P("frio.administrar"), "Frio"),
                 O("/Incidencias", "Incidencias", "alert", P("inventario.consultar"), "Incidencias")]),
@@ -63,10 +70,13 @@ public static class MenuPrincipal
                 O("/Recordatorios", "Recordatorios de cobro", "alert", P("saldos.consultar"), "Recordatorios"),
                 O("/EstadoCuenta/Mio", "Mi estado de cuenta", "wallet", comprador, "EstadoCuenta")]),
             (false, "CONSULTAS", [
+                O("/Negocio", "Cómo va tu negocio", "trend", P("saldos.consultar") && !comprador, "Negocio"),
                 O("/Reportes", comprador ? "Mis reportes" : "Reportes", "report", P("reportes.consultar"), "Reportes")]),
             (false, "ADMINISTRACIÓN", [
                 O("/Auditoria", "Auditoría", "report", P("auditoria.consultar"), "Auditoria"),
-                O("/Papelera", "Papelera", "box", P("registros.eliminar"), "Papelera")])
+                O("/Papelera", "Papelera", "box", P("registros.eliminar"), "Papelera")]),
+            (false, "MI CUENTA", [
+                O("/MiCuenta", "Mi cuenta", "client", u.Identity?.IsAuthenticated == true, "MiCuenta")])
         };
 
         var secciones = new List<SeccionMenu>();

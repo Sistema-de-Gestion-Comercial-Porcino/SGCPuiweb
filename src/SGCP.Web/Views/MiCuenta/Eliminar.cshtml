@@ -1,0 +1,25 @@
+@model SGCP.Web.Controllers.EliminarCuentaViewModel
+@{ ViewData["Title"] = "Eliminar mi cuenta"; }
+<div class="page-head">
+<div><span class="eyebrow">MI CUENTA</span>
+<h1>Eliminar mi cuenta</h1>
+<p>Antes de seguir, esto es lo que pasa:</p>
+</div>
+</div>
+<section class="card zona-peligro">
+<ul class="lista-consecuencias">
+<li>Tu usuario, tu correo y tu contraseña se borran, y se cierra tu sesión en todos los dispositivos. No se puede deshacer.</li>
+<li>Las solicitudes y cotizaciones que todavía no son pedido se cancelan, y también tus «Avísame cuando vuelva».</li>
+<li>Dejas de recibir ofertas por WhatsApp.</li>
+<li>Los pedidos que ya hiciste, sus notas de venta y lo que debas quedan registrados en la chanchería: son comprobantes de venta. Un pedido en camino se entrega igual; puedes seguirlo con su código en «Rastrea tu pedido».</li>
+<li>Si nunca compraste nada, también se borran tus datos de cliente.</li>
+</ul>
+<form method="post" asp-action="Eliminar" class="form-grid">
+<div asp-validation-summary="ModelOnly" class="validation field wide"></div>
+<div class="field"><label asp-for="Clave"></label><input asp-for="Clave" type="password" autocomplete="current-password" required/><span asp-validation-for="Clave" class="validation"></span></div>
+<div class="field"><label asp-for="Motivo"></label><input asp-for="Motivo" maxlength="300"/></div>
+<label class="checkbox field wide"><input asp-for="Entiendo" type="checkbox"/> Entiendo que mi cuenta se elimina y no se puede recuperar</label>
+<span asp-validation-for="Entiendo" class="validation field wide"></span>
+<div class="field wide row-actions"><button class="button danger" type="submit">Eliminar mi cuenta</button><a class="button secondary" href="/MiCuenta">No, volver</a></div>
+</form>
+</section>

@@ -19,6 +19,8 @@
 </div>
 <div class="field"><label asp-for="UnidadVenta">Unidad de venta</label><select asp-for="UnidadVenta"><option value="kg">Kilogramos · kg</option><option value="g">Gramos · g</option><option value="unidad">Unidad</option></select>
 </div>
+<div class="field"><label asp-for="StockMinimo">Stock mínimo · opcional</label><input asp-for="StockMinimo" type="number" min="0" step="0.001" placeholder="Sin aviso"/><small class="hint">En la unidad de venta. Si lo disponible baja de aquí, aparece en «Stock bajo» y en el tablero.</small><span asp-validation-for="StockMinimo" class="validation"></span>
+</div>
 <div class="field wide"><label asp-for="Descripcion">Descripción</label><textarea asp-for="Descripcion" rows="3" maxlength="500"></textarea></div>
 </div>
 <div class="form-actions"><a class="button secondary" href="/Productos">Cancelar</a><button class="button" type="submit">Guardar cambios</button>

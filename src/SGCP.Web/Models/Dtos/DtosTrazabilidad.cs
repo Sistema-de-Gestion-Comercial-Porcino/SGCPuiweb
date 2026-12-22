@@ -3,6 +3,8 @@ namespace SGCP.Web.Models.Dtos;
 /// <summary>Lo que ve quien escanea el QR del producto: nombre, presentación, precio de venta y si hay stock hoy.</summary>
 public class ProductoPublicoDto
 {
+    /// <summary>Sprint 6 · La mejor oferta vigente, si tiene. El precio que se muestra sigue siendo el base.</summary>
+    public OfertaVigenteDto? Oferta { get; set; }
     public Guid Id { get; set; }
     public string Codigo { get; set; } = "";
     public string Nombre { get; set; } = "";
@@ -13,6 +15,9 @@ public class ProductoPublicoDto
     public string Descripcion { get; set; } = "";
     public decimal? Precio { get; set; }
     public bool Disponible { get; set; }
+    /// <summary>Fotos del producto, la portada primero; se sirven en /fotos/{id}.</summary>
+    public List<Guid> Fotos { get; set; } = [];
+    public Guid ClasificacionId { get; set; }
 }
 
 public class RefProductoDto { public Guid Id { get; set; } public string Codigo { get; set; } = ""; public string Nombre { get; set; } = ""; }
@@ -155,3 +160,22 @@ public class LoteDePedidoDto
     public decimal Cantidad { get; set; }
     public string Estado { get; set; } = "";
 }
+
+/// <summary>Un producto bajo su stock mínimo (GET inventario/stock-bajo).</summary>
+public class ProductoStockBajoDto
+{
+    public Guid ProductoId { get; set; }
+    public string Codigo { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string Unidad { get; set; } = "";
+    public decimal Minimo { get; set; }
+    public decimal Fisico { get; set; }
+    public decimal Reservado { get; set; }
+    public decimal Disponible { get; set; }
+    public decimal Falta { get; set; }
+    public decimal EnProduccion { get; set; }
+    public bool Agotado { get; set; }
+}
+
+/// <summary>Sprint 6 · Foto de un producto; la imagen se sirve en /fotos/{Id}.</summary>
+public record FotoProductoDto(Guid Id, int Orden, string Tipo, int Tamano);

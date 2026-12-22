@@ -1,0 +1,142 @@
+@model SGCP.Web.Controllers.TiendaViewModel
+@{
+    Layout = "_LayoutTienda";
+    ViewData["Canonica"] = "/";
+    var n = Model.Negocio;
+    var disponibles = Model.Productos.Count(x => x.Disponible);
+    var primera = Model.Productos.FirstOrDefault(x => x.Fotos.Count > 0);
+    if (primera is not null) { ViewData["Imagen"] = "/fotos/" + primera.Fotos[0]; }
+}
+<section class="t-portada" id="inicio">
+    <div class="t-contenedor t-portada-grid">
+        <div class="t-portada-texto">
+            <span class="t-eyebrow">@n.Ciudad · carne de cerdo</span>
+            <h1>@n.Lema</h1>
+            <p>Elige lo que necesitas, arma tu selección y te confirmamos precio, fecha y entrega. Para tu casa, tu restaurante o tu negocio.</p>
+            <div class="t-portada-botones">
+                <a class="button" href="#catalogo">Ver el catálogo</a>
+                <a class="button secondary" href="#como-comprar">Cómo comprar</a>
+            </div>
+        </div>
+        <div class="t-portada-panel" aria-label="Lo que te garantizamos">
+            <div><strong>@disponibles</strong><span>@(disponibles == 1 ? "producto disponible hoy" : "productos disponibles hoy")</span></div>
+            <div><strong>QR</strong><span>en cada producto: escanéalo y mira qué es y cuánto cuesta</span></div>
+            <div><strong>0–4 °C</strong><span>cadena de frío controlada en cámara</span></div>
+        </div>
+    </div>
+</section>
+
+@if (Model.Categorias.Count > 0)
+{
+<section class="t-contenedor t-categorias" aria-label="Explora por categoría">
+    @foreach (var c in Model.Categorias)
+    {
+        <button type="button" class="t-categoria" data-ir-categoria="@c.Id">
+            <span class="t-categoria-familia">@c.Familia</span>
+            <strong>@c.Nombre</strong>
+            <span>@c.Productos @(c.Productos == 1 ? "producto" : "productos") →</span>
+        </button>
+    }
+</section>
+}
+
+<section class="t-contenedor t-catalogo" id="catalogo" aria-labelledby="titulo-catalogo">
+    <div class="t-titulo-fila">
+        <div><span class="t-eyebrow">Elige · consulta · recibe</span><h2 id="titulo-catalogo">Nuestro catálogo</h2></div>
+        <p>Precios base en bolivianos. Tu cotización confirma el precio según tu tipo de cliente y la cantidad.</p>
+    </div>
+    @if (Model.Error is not null)
+    {
+        <div class="t-vacio"><h3>Catálogo no disponible</h3><p>@Model.Error</p></div>
+    }
+    else if (Model.Productos.Count == 0)
+    {
+        <div class="t-vacio"><h3>Pronto publicaremos nuestros productos</h3><p>Mientras tanto, escríbenos y te contamos qué tenemos hoy.</p></div>
+    }
+    else
+    {
+    <div class="t-herramientas" data-herramientas>
+        <label class="t-buscar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg><span class="sr-only">Buscar productos</span>
+            <input type="search" data-filtro-texto placeholder="Busca costilla, chorizo, lomo…" autocomplete="off" /></label>
+        <label class="t-ordenar"><span>Ordenar</span>
+            <select data-filtro-orden>
+                <option value="">Destacados</option>
+                <option value="precio">Menor precio</option>
+                <option value="precio-desc">Mayor precio</option>
+                <option value="nombre">Nombre (A–Z)</option>
+            </select>
+        </label>
+    </div>
+    <div class="t-filtros" role="group" aria-label="Filtrar el catálogo">
+        <button type="button" class="t-chip" data-filtro-cat="" aria-pressed="true">Todo <span>@Model.Productos.Count</span></button>
+        @foreach (var c in Model.Categorias)
+        {
+            <button type="button" class="t-chip" data-filtro-cat="@c.Id" aria-pressed="false">@c.Nombre <span data-conteo-cat="@c.Id">@c.Productos</span></button>
+        }
+        <span class="t-filtros-separador" aria-hidden="true"></span>
+        <button type="button" class="t-chip" data-filtro-disp aria-pressed="false">Disponibles hoy</button>
+        @if (Model.Productos.Any(x => x.Oferta is not null))
+        {
+            <button type="button" class="t-chip t-chip-oferta" data-filtro-oferta aria-pressed="false">En oferta <span>@Model.Productos.Count(x => x.Oferta is not null)</span></button>
+        }
+        <button type="button" class="t-chip" data-filtro-fav aria-pressed="false">♥ Mis favoritos <span data-conteo-fav>0</span></button>
+    </div>
+    <p class="t-resultado" data-resultado aria-live="polite">@Model.Productos.Count @(Model.Productos.Count == 1 ? "producto" : "productos")</p>
+    <div class="t-grilla" data-grilla>
+        @foreach (var p in Model.Productos) { <partial name="_TarjetaProducto" model="p" /> }
+    </div>
+    <div class="t-vacio" data-sin-resultados hidden>
+        <h3>No encontramos ese producto</h3>
+        <p>Prueba con otra palabra o quita algún filtro.</p>
+        <button type="button" class="button" data-limpiar-filtros>Ver todo el catálogo</button>
+    </div>
+    }
+</section>
+
+<section class="t-contenedor t-pasos-seccion" id="como-comprar" aria-labelledby="titulo-pasos">
+    <div class="t-titulo-fila">
+        <div><span class="t-eyebrow">Compra con claridad</span><h2 id="titulo-pasos">Cómo comprar</h2></div>
+        <p>Sin pagos en la página: confirmas con nosotros y pagas al recibir o según tu acuerdo.</p>
+    </div>
+    <ol class="t-pasos">
+        <li><span>01</span><h3>Arma tu selección</h3><p>Añade los productos y la cantidad que necesitas. Guarda tus favoritos para la próxima.</p></li>
+        <li><span>02</span><h3>Envía tu solicitud</h3><p>Con tu cuenta, la recibimos como solicitud de cotización@(n.TieneWhatsApp ? "; sin cuenta, escríbenos por WhatsApp" : "")</p></li>
+        <li><span>03</span><h3>Confirmamos y entregamos</h3><p>Te enviamos precio, fecha y forma de entrega. Sigue tu pedido con su código o su QR.</p></li>
+    </ol>
+</section>
+
+<section class="t-contenedor t-nosotros" id="nosotros" aria-labelledby="titulo-nosotros">
+    <div class="t-titulo-fila">
+        <div><span class="t-eyebrow">Quiénes somos</span><h2 id="titulo-nosotros">@n.Nombre</h2></div>
+        <p>@n.Nosotros</p>
+    </div>
+    <div class="t-valores">
+        <article><h3>Control sanitario</h3><p>Cada animal y cada lote pasan su control antes de llegar a la venta.</p></article>
+        <article><h3>Cadena de frío</h3><p>Las cámaras se controlan todos los días; un lote fuera de temperatura no se vende.</p></article>
+        <article><h3>Trazabilidad</h3><p>Sabemos de qué animal y de qué lote salió cada producto de tu pedido.</p></article>
+    </div>
+</section>
+
+<section class="t-contenedor t-preguntas" id="preguntas" aria-labelledby="titulo-preguntas">
+    <div><span class="t-eyebrow">Antes de pedir</span><h2 id="titulo-preguntas">Preguntas frecuentes</h2></div>
+    <div>
+        <details><summary>¿El precio que veo es el final?</summary><p>Es el precio base por kilo o por unidad. Según tu tipo de cliente, la cantidad o tu antigüedad puedes tener un precio mejor; el que vale es el de tu cotización.</p></details>
+        <details><summary>¿Puedo pagar en la página?</summary><p>No. Confirmas el pedido con nosotros y pagas en efectivo, QR o transferencia al recibir, o a crédito si tienes un acuerdo vigente.</p></details>
+        <details><summary>¿Qué significa «a pedido»?</summary><p>Que hoy no hay stock en cámara: lo preparamos para tu fecha. Igual puedes incluirlo en tu selección.</p></details>
+        <details><summary>¿Cómo sigo mi pedido?</summary><p>Cada pedido tiene un código y un QR en su nota de venta. Ábrelo en <a href="/Seguimiento">Sigue tu pedido</a> o desde tu cuenta.</p></details>
+        <details><summary>¿Para qué sirve crear una cuenta?</summary><p>Para enviar tus solicitudes desde la página, ver tus cotizaciones, pedidos, notas de venta y tu estado de cuenta.</p></details>
+    </div>
+</section>
+
+<section class="t-contenedor t-contacto" id="contacto" aria-labelledby="titulo-contacto">
+    <div>
+        <span class="t-eyebrow">Te atendemos</span>
+        <h2 id="titulo-contacto">¿Tienes un pedido grande o una duda?</h2>
+        <p>@n.Horario@(string.IsNullOrWhiteSpace(n.Direccion) ? "" : " · " + n.Direccion) · @n.Ciudad</p>
+    </div>
+    <div class="t-contacto-botones">
+        @if (n.TieneWhatsApp) { <a class="button" href="@n.EnlaceWhatsApp("Hola " + n.Nombre + ", quiero hacer una consulta.")" target="_blank" rel="noopener">Escríbenos por WhatsApp</a> }
+        <a class="button secondary" href="/Cuenta/Registro">Crear mi cuenta</a>
+        <a class="button secondary" href="/Seguimiento">Sigue tu pedido</a>
+    </div>
+</section>

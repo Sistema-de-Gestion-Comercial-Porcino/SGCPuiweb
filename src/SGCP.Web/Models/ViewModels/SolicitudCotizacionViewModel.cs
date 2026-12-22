@@ -17,4 +17,7 @@ public class SolicitudCotizacionViewModel
     [Required, MinLength(1), MaxLength(100)]
     public List<DetalleSolicitudViewModel> Detalles { get; set; } = [new()];
     public List<ProductoDto> Productos { get; set; } = [];
+    /// <summary>Sprint 6 · Cupón de descuento, opcional. Al confirmar el pedido se aplica solo si es el mayor descuento.</summary>
+    [StringLength(30)]
+    public string? Cupon { get; set; }
 }

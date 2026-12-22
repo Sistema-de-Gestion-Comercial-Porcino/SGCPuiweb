@@ -48,14 +48,26 @@ public class ClienteApiBase(HttpClient http, IHttpContextAccessor acceso)
     /// <summary>Para clientes que necesitan algo distinto de JSON, como descargar una evidencia.</summary>
     protected HttpClient Http => http;
     protected string? Token() => acceso.HttpContext?.User.FindFirstValue("jwt");
-    public async Task<T> Pedir<T>(HttpMethod metodo, string ruta, object? cuerpo = null)
+    public Task<T> Pedir<T>(HttpMethod metodo, string ruta, object? cuerpo = null) =>
+        PedirContenido<T>(metodo, ruta, cuerpo is null ? null : JsonContent.Create(cuerpo));
+
+    /// <summary>Sprint 6 · Sube un archivo (por ejemplo, la foto de un producto) como multipart/form-data, campo <c>archivo</c>.</summary>
+    public Task<T> SubirArchivo<T>(string ruta, byte[] datos, string nombre, string tipo)
+    {
+        var contenido = new MultipartFormDataContent();
+        var archivo = new ByteArrayContent(datos);
+        archivo.Headers.ContentType = new MediaTypeHeaderValue(tipo);
+        contenido.Add(archivo, "archivo", nombre);
+        return PedirContenido<T>(HttpMethod.Post, ruta, contenido);
+    }
+
+    private async Task<T> PedirContenido<T>(HttpMethod metodo, string ruta, HttpContent? contenido)
     {
         using var req = new HttpRequestMessage(metodo, ruta);
         var token = acceso.HttpContext?.User.FindFirstValue("jwt");
         if (!string.IsNullOrWhiteSpace(token))
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        if (cuerpo is not null)
-            req.Content = JsonContent.Create(cuerpo);
+        req.Content = contenido;
         HttpResponseMessage res;
         try
         { res = await http.SendAsync(req); }

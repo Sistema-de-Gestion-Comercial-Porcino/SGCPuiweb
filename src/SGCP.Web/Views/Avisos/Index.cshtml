@@ -1,0 +1,43 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
+@model List<AvisoDisponibilidadDto>
+@{
+    ViewData["Title"] = "Lo que esperan los clientes";
+    var todos = ViewData["Todos"] as bool? ?? false;
+    var avisa = User.HasClaim("permiso", "clientes.administrar");
+    var listos = Model.Count(x => x.AvisadoEn is null && x.DisponibleAhora);
+    var textoVolvio = await Plantillas.Texto("PRODUCTO_VOLVIO");
+}
+<div class="page-head">
+<div><span class="eyebrow">CLIENTES · AVÍSAME</span>
+<h1>Lo que esperan los clientes</h1>
+<p>Cuando un producto no hay, el cliente pide en la tienda «Avísame cuando vuelva». Aquí ves quién espera qué; los productos que ya volvieron van primero, listos para avisar por WhatsApp.</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Avisos@(todos ? "" : "?todos=true")">@(todos ? "Solo los pendientes" : "Ver también los avisados")</a></div>
+</div>
+@if (Model.Count == 0)
+{
+<section class="card"><div class="empty"><span class="empty-mark">✓</span><h3>Nadie espera nada</h3><p>Cuando un cliente pida un aviso desde la tienda, aparecerá aquí.</p></div></section>
+}
+else
+{
+<section class="card">
+<div class="section-heading"><h2>@(listos > 0 ? $"{listos} listos para avisar" : "Esperando que vuelva")</h2></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Cliente</th><th>Espera</th><th>Pidió</th><th>Estado</th><th></th></tr></thead>
+<tbody>@foreach (var a in Model)
+{
+<tr class="@(a.AvisadoEn is null && a.DisponibleAhora ? "fila-destacada" : "")">
+<td><a class="strong" href="/Clientes/Detalle/@a.ClienteId">@a.Cliente</a><small>@a.Telefono</small></td>
+<td><a href="/Productos/Detalle/@a.ProductoId">@a.Producto</a></td>
+<td class="nowrap">@Hora.Mostrar(a.CreadoEn)</td>
+<td>@if (a.AvisadoEn is DateTime av){<span class="badge">Avisado @Hora.Local(av).ToString("dd/MM")</span>}else if (a.DisponibleAhora){<span class="badge success">Ya volvió</span>}else{<span class="badge aviso">Todavía no hay</span>}</td>
+<td class="row-actions">@if (a.AvisadoEn is null && a.DisponibleAhora)
+{
+@if (TextosSprint6.WhatsApp(a.Telefono, SGCP.Web.Services.PlantillasMensajes.Aplicar(textoVolvio, new Dictionary<string, string> { ["cliente"] = a.Cliente, ["producto"] = a.Producto, ["enlace"] = $"{Context.Request.Scheme}://{Context.Request.Host}/p/{a.ProductoId}" })) is string wa){<a class="button small" href="@wa" target="_blank" rel="noopener" data-mensaje="PRODUCTO_VOLVIO" data-referencia="@a.Id" data-cliente="@a.ClienteId">Avisar por WhatsApp</a>}
+@if (avisa){<form method="post" asp-controller="Avisos" asp-action="Avisado" class="inline-form"><input type="hidden" name="id" value="@a.Id"/><button class="button secondary small" type="submit">Marcar avisado</button></form>}
+}</td>
+</tr>
+}</tbody></table></div>
+<p class="hint">Primero abre WhatsApp y envía el mensaje; después marca «avisado» para que salga de la lista.</p>
+</section>
+}

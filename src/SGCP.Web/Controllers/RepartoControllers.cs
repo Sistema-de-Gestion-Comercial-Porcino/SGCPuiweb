@@ -156,7 +156,7 @@ public class RutasController(RepartoApi api) : GestionControllerBase
 /// entrega y deuda son independientes (criterio del Sprint 3).
 /// </summary>
 [Authorize(Policy = "entregas.atender")]
-public class EntregasController(RepartoApi api) : GestionControllerBase
+public class EntregasController(RepartoApi api, PlantillasMensajes plantillas) : GestionControllerBase
 {
     /// <summary>Reparto y administración gestionan rutas y entregas a domicilio; Ventas solo atiende retiros en el local.</summary>
     private bool Administra => User.HasClaim("permiso", "entregas.administrar");
@@ -259,8 +259,11 @@ public class EntregasController(RepartoApi api) : GestionControllerBase
                 { telefono = (await api.Get<ClienteDto>("clientes/" + cliente)).Telefono; }
                 catch (ApiException) { }
             }
-            var mensaje = TextosSprint6.MensajeSeguimiento(seguimiento, $"{Request.Scheme}://{Request.Host}/Seguimiento/{codigo}");
+            var mensaje = TextosSprint6.MensajeSeguimiento(seguimiento, $"{Request.Scheme}://{Request.Host}/Seguimiento/{codigo}", await plantillas.Texto("PEDIDO_ESTADO"));
             TempData["AvisoWhatsApp"] = TextosSprint6.WhatsApp(telefono, mensaje) ?? "https://wa.me/?text=" + Uri.EscapeDataString(mensaje);
+            // Al tocar el botón queda registrado: «Por avisar» ya no muestra este paso del pedido.
+            if (e.Estado is "PREPARADA" or "DESPACHADA")
+                TempData["AvisoRegistro"] = $"PEDIDO_ESTADO|{entregaId}:{e.Estado}|{e.ClienteId}";
             TempData["AvisoCliente"] = seguimiento.Cliente;
         }
         catch (Exception ex) when (ex is ApiException or HttpRequestException) { }

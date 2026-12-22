@@ -30,6 +30,10 @@ if (!builder.Environment.IsDevelopment())
         .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["ProteccionDatos:Carpeta"] ?? "/datos/llaves"))
         .SetApplicationName("SGCP.Web");
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
+builder.Services.Configure<SGCP.Web.Models.NegocioOpciones>(builder.Configuration.GetSection("Negocio"));
+builder.Services.AddScoped<TiendaServicio>();
+builder.Services.AddScoped<PlantillasMensajes>();
 builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); o.Filters.Add<FiltroApi>(); o.ModelBinderProviders.Insert(0, new ProveedorEnlaceDecimalInvariante()); SGCP.Web.Models.MensajesValidacion.Configurar(o); });
 // 30-11-2026 · Todas las llamadas a la API llevan la IP del visitante (ver ReenvioIpVisitante).
 builder.Services.AddTransient<ReenvioIpVisitante>();

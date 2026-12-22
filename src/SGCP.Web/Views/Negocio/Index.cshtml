@@ -1,0 +1,86 @@
+@model NegocioDto
+@{
+    ViewData["Title"] = "Cómo va tu negocio";
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-BO");
+    string Bs(decimal n) => "Bs\u00A0" + n.ToString("N2", cultura);
+    string Cant(decimal n, string u) => n.ToString("N3", cultura).TrimEnd('0').TrimEnd(',') + "\u00A0" + (u == "unidad" && n != 1 ? "unidades" : u);
+    var r = Model.Resumen;
+    var actual = Model.Meses.LastOrDefault();
+    var periodo = Model.Dias switch { 7 => "la última semana", 90 => "los últimos 3 meses", 365 => "el último año", _ => "los últimos 30 días" };
+}
+<div class="tablero-head page-head">
+<div><span class="eyebrow">CONSULTAS</span><h1>Cómo va tu negocio</h1><p>Lo vendido y lo cobrado mes a mes, lo que más sale, tus mejores clientes y lo que no se mueve.</p></div>
+<form method="get" class="tablero-fechas" aria-label="Período de las listas">
+<div class="field"><label for="dias">Listas de</label><select id="dias" name="dias" onchange="this.form.submit()">
+@foreach (var (d, t) in new[] { (7, "Última semana"), (30, "Últimos 30 días"), (90, "Últimos 3 meses"), (365, "Último año") }){<option value="@d" selected="@(Model.Dias == d)">@t</option>}
+</select></div>
+<input type="hidden" name="mes" value="@r.Mes"/>
+<noscript><button class="button" type="submit">Ver</button></noscript>
+</form>
+</div>
+
+<div class="tablero-tarjetas">
+<section class="card tablero-kpi vendido"><h2>Vendido en @r.Nombre@(r.EnCurso ? " (hasta hoy)" : "")</h2><strong>@Bs(r.Vendido)</strong>
+<p>@r.Pedidos pedidos.
+@if (r.Variacion is decimal v){<span class="variacion @(v >= 0 ? "sube" : "baja")">@(v > 0 ? "▲ +" : v < 0 ? "▼ −" : "")@Math.Abs(v).ToString("0.#", cultura) %</span> <text>frente a @r.Comparado.</text>}else{<text>En @r.Comparado no hubo ventas para comparar.</text>}</p></section>
+<section class="card tablero-kpi cobrado"><h2>Cobrado en @r.Nombre</h2><strong>@Bs(r.Cobrado)</strong><p>Pagos recibidos menos señas devueltas.</p></section>
+<section class="card tablero-kpi deuda"><h2>Por cobrar hoy</h2><strong>@Bs(Model.PorCobrar)</strong><p>Vencido @Bs(Model.PorCobrarVencido). <a href="/Mensajes">Ver a quién avisar</a></p></section>
+</div>
+
+<section class="card tablero-serie">
+<h2>Vendido y cobrado, últimos 12 meses</h2>
+<p>Bs por mes. @(actual is not null ? $"{actual.Nombre} va hasta hoy." : "")</p>
+<div class="chart-frame"><canvas id="grafico-meses" role="img" aria-label="Vendido y cobrado por mes en los últimos 12 meses">Consulta los importes en la tabla de datos.</canvas></div>
+<details class="tablero-datos"><summary>Ver la tabla</summary><div class="table-wrap"><table>
+<thead><tr><th>Mes</th><th class="num">Vendido</th><th class="num">Cobrado</th><th class="num">Pedidos</th><th class="num">Clientes</th><th></th></tr></thead>
+<tbody>@foreach (var m in Model.Meses.AsEnumerable().Reverse()){<tr class="@(m.Mes == r.Mes ? "fila-destacada" : "")"><td>@m.Nombre</td><td class="num">@Bs(m.Vendido)</td><td class="num">@Bs(m.Cobrado)</td><td class="num">@m.Pedidos</td><td class="num">@m.Clientes</td><td><a class="text-link" href="/Negocio?mes=@m.Mes&dias=@Model.Dias#resumen">Resumen</a></td></tr>}</tbody>
+</table></div></details>
+</section>
+
+<div class="negocio-listas">
+<section class="card">
+<h2>Lo que más se vende</h2><p class="hint negocio-periodo">En @periodo, por lo cobrado de cada producto.</p>
+@if (Model.MasVendidos.Count == 0){<div class="empty"><span class="empty-mark">·</span><h3>Sin ventas en este período</h3></div>}
+else
+{
+<ol class="ranking">@foreach (var p in Model.MasVendidos){<li><a href="/Productos/Detalle/@p.ProductoId" class="strong">@p.Producto</a><span class="hint">@Cant(p.Cantidad, p.Unidad) · @p.Pedidos @(p.Pedidos == 1 ? "pedido" : "pedidos")</span><b>@Bs(p.Importe)</b></li>}</ol>
+}
+</section>
+<section class="card">
+<h2>Tus mejores clientes</h2><p class="hint negocio-periodo">En @periodo, por lo que compraron.</p>
+@if (Model.MejoresClientes.Count == 0){<div class="empty"><span class="empty-mark">·</span><h3>Sin compras en este período</h3></div>}
+else
+{
+<ol class="ranking">@foreach (var c in Model.MejoresClientes){<li><a href="/Clientes/Detalle/@c.ClienteId" class="strong">@c.Cliente</a><span class="hint">@c.Pedidos @(c.Pedidos == 1 ? "pedido" : "pedidos") · última @Hora.Local(c.UltimaCompra).ToString("dd/MM")</span><b>@Bs(c.Importe)</b></li>}</ol>
+}
+</section>
+</div>
+
+<section class="card">
+<div class="section-heading wrap"><h2>Sin movimiento hace 60 días</h2><span class="hint">Tienen stock y no se venden. Una oferta puede moverlos.</span></div>
+@if (Model.SinMovimiento.Count == 0)
+{
+<div class="empty"><span class="empty-mark">✓</span><h3>Todo se está moviendo</h3><p>Ningún producto con stock lleva 60 días sin venderse.</p></div>
+}
+else
+{
+<div class="table-wrap"><table>
+<thead><tr><th>Producto</th><th class="num">Stock</th><th>Última venta</th><th>En stock desde</th><th></th></tr></thead>
+<tbody>@foreach (var q in Model.SinMovimiento){<tr><td><a class="strong" href="/Productos/Detalle/@q.ProductoId">@q.Producto</a></td><td class="num">@Cant(q.Stock, q.Unidad)</td><td>@(q.UltimaVenta is DateTime u ? Hora.Local(u).ToString("dd/MM/yyyy") : "Nunca")</td><td>@Hora.Local(q.EnStockDesde).ToString("dd/MM/yyyy")</td><td class="row-actions">@if (User.HasClaim("permiso", "costos.consultar")){<a class="button secondary small" href="/Promociones?producto=@q.ProductoId#formulario">Ponerle una oferta</a>}</td></tr>}</tbody>
+</table></div>
+}
+</section>
+
+<section class="card" id="resumen">
+<div class="section-heading wrap"><h2>Resumen de @r.Nombre</h2>
+<form method="get" class="inline-form resumen-mes"><input type="hidden" name="dias" value="@Model.Dias"/><label class="sr-only" for="mes">Mes del resumen</label><select id="mes" name="mes" onchange="this.form.submit()">@foreach (var m in Model.Meses.AsEnumerable().Reverse()){<option value="@m.Mes" selected="@(m.Mes == r.Mes)">@m.Nombre</option>}</select><noscript><button class="button small" type="submit">Ver</button></noscript></form>
+</div>
+<p class="hint">Para mandártelo (o a tu socio) por WhatsApp. El texto se cambia en <a href="/Mensajes/Plantillas#RESUMEN_MES">Plantillas de mensajes</a>.</p>
+<pre class="resumen-texto">@r.Texto</pre>
+<div class="form-actions"><a class="button" href="https://wa.me/?text=@Uri.EscapeDataString(r.Texto)" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+</section>
+<script type="application/json" id="datos-negocio">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Meses, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)))</script>
+@section Scripts {
+<script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true" defer></script>
+<script src="~/js/negocio.js" asp-append-version="true" defer></script>
+}

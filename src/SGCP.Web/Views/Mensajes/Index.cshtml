@@ -1,0 +1,49 @@
+@model List<PendienteMensajeDto>
+@{
+    ViewData["Title"] = "Por avisar";
+    var grupos = Model.GroupBy(x => x.Tipo).ToList();
+}
+<div class="page-head">
+<div><span class="eyebrow">CLIENTES · WHATSAPP</span>
+<h1>Por avisar</h1>
+<p>A quién le falta un mensaje: cobros vencidos, pedidos listos o en camino, productos que volvieron y descuentos de clientes fidelizados. El texto ya está escrito; «Enviar por WhatsApp» lo abre en tu WhatsApp y lo saca de la lista.</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Mensajes/Plantillas">Plantillas de mensajes</a></div>
+</div>
+@if (Model.Count == 0)
+{
+<section class="card"><div class="empty"><span class="empty-mark">✓</span><h3>No falta avisar a nadie</h3><p>Cuando un pedido esté listo, un cobro venza o vuelva un producto que alguien espera, aparecerá aquí.</p></div></section>
+}
+@foreach (var g in grupos)
+{
+<section class="card">
+<div class="section-heading"><h2>@g.Key</h2><span class="badge">@g.Count()</span></div>
+<ul class="lista-atencion">
+@foreach (var m in g)
+{
+<li data-pendiente>
+<div class="lista-atencion-cabeza">
+@if (m.ClienteId is Guid c){<a class="strong" href="/Clientes/Detalle/@c">@m.Cliente</a>}else{<span class="strong">@m.Cliente</span>}
+<span class="hint">@m.Detalle</span>
+@if (m.UltimoEnvio is DateTime u){<span class="badge aviso">Último aviso @Hora.Local(u).ToString("dd/MM")</span>}
+<span class="badge success" data-estado-envio hidden></span>
+</div>
+<p class="mensaje-previo">@m.Mensaje</p>
+<div class="lista-atencion-acciones">
+@if (m.EnlaceWhatsApp is string wa)
+{
+<a class="button small" href="@wa" target="_blank" rel="noopener" data-mensaje="@m.Clave" data-referencia="@m.Referencia" data-cliente="@m.ClienteId">Enviar por WhatsApp</a>
+}
+else
+{
+<span class="muted">Sin teléfono válido: @(string.IsNullOrWhiteSpace(m.Telefono) ? "no tiene" : m.Telefono)</span>
+}
+<a class="button secondary small" href="@m.Ir">Ver</a>
+<form method="post" asp-controller="Mensajes" asp-action="Omitir" class="inline-form"><input type="hidden" name="clave" value="@m.Clave"/><input type="hidden" name="referencia" value="@m.Referencia"/><input type="hidden" name="clienteId" value="@m.ClienteId"/><button class="button secondary small" type="submit" title="Quitar de la lista sin enviar">Ya está</button></form>
+</div>
+</li>
+}
+</ul>
+</section>
+}
+<p class="hint">Los cobros vuelven a la lista si pasan 7 días sin recordarlos; el descuento de fidelización, a los 90. «Ya está» la quita sin enviar, por ejemplo si ya le avisaste por teléfono.</p>

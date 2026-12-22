@@ -10,7 +10,7 @@ namespace SGCP.Web.Controllers;
 /// donde cada perfil ve su parte: editar, precios, lotes, pedidos u órdenes según sus permisos.
 /// </summary>
 [AllowAnonymous]
-public class ProductoPublicoController(CatalogoApi api) : Controller
+public class ProductoPublicoController(CatalogoApi api, TiendaServicio tienda, Microsoft.Extensions.Options.IOptions<SGCP.Web.Models.NegocioOpciones> negocio) : Controller
 {
     [HttpGet("/p/{id:guid}")]
     public async Task<IActionResult> Ver(Guid id, string? vista)
@@ -20,15 +20,30 @@ public class ProductoPublicoController(CatalogoApi api) : Controller
             return Redirect("/Productos/Detalle/" + id);
         try
         {
-            return View(await api.Get<ProductoPublicoDto>("catalogo-publico/" + id));
+            // La copia del catálogo de la tienda alcanza para la ficha y sus relacionados; un producto recién creado se pide directo.
+            List<ProductoPublicoDto> catalogo = [];
+            try { catalogo = await tienda.Catalogo(); } catch (ApiException) { }
+            var producto = catalogo.FirstOrDefault(x => x.Id == id) ?? await api.Get<ProductoPublicoDto>("catalogo-publico/" + id);
+            var relacionados = catalogo.Where(x => x.Id != id && x.ClasificacionId == producto.ClasificacionId)
+                .Concat(catalogo.Where(x => x.Id != id && x.ClasificacionId != producto.ClasificacionId && x.Familia == producto.Familia))
+                .Take(4).ToList();
+            return View(new ProductoPaginaViewModel { Producto = producto, Relacionados = relacionados, Negocio = negocio.Value });
         }
         catch (ApiException e) when (e.Estado is 400 or 404 or 429 or 503)
         {
             Response.StatusCode = e.Estado;
             ViewData["Error"] = e.Estado == 429 ? "Hiciste muchas consultas seguidas. Espera un minuto y vuelve a intentar." : e.Message;
+            ViewData["Negocio"] = negocio.Value;
             return View("NoDisponible");
         }
     }
+}
+
+public class ProductoPaginaViewModel
+{
+    public ProductoPublicoDto Producto { get; set; } = new();
+    public List<ProductoPublicoDto> Relacionados { get; set; } = [];
+    public SGCP.Web.Models.NegocioOpciones Negocio { get; set; } = new();
 }
 
 /// <summary>

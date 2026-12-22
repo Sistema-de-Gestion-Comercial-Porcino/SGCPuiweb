@@ -1,3 +1,4 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
 @model FichaViewModel<PedidoDto>
 @{var p=Model.Datos;ViewData["Title"]=p.Codigo;}<div class="page-head">
 <div><span class="eyebrow">PEDIDO</span>
@@ -9,7 +10,7 @@
 </div>
 @if(ViewBag.Seguimiento is SeguimientoDto seg){
 var enlace=$"{Context.Request.Scheme}://{Context.Request.Host}/Seguimiento/{seg.CodigoSeguimiento}";
-var mensaje=TextosSprint6.MensajeSeguimiento(seg,enlace);
+var mensaje=TextosSprint6.MensajeSeguimiento(seg,enlace,await Plantillas.Texto("PEDIDO_ESTADO"));
 var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https://wa.me/?text="+Uri.EscapeDataString(mensaje);
 <section class="card seguimiento-card">
 <div class="seguimiento-cabecera"><div><span class="eyebrow">SEGUIMIENTO</span><h2>@seg.Estado</h2>
@@ -41,7 +42,7 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </div>
 <div class="total-row"><span>Total de productos</span><strong>Bs&nbsp;@p.Total.ToString("N2")</strong>
 </div>
-@if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}
+@if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}else if(p.DescuentoCupon>0){<div class="notice" role="note"><b>Cupón:</b> este pedido tiene @p.DescuentoCupon.ToString("0.##") % de descuento por cupón; era el mayor descuento que le tocaba (ver «Ajustes y descuentos»).</div>}
 @{var falta=p.EstadoComercial=="CONFIRMADO"&&p.Detalles.Any(x=>x.Estado!="CANCELADO"&&x.Falta>0);}
 @if(falta){<div class="notice" role="note"><b>Falta producir:</b> @string.Join(", ",p.Detalles.Where(x=>x.Estado!="CANCELADO"&&x.Falta>0).Select(x=>$"{x.Producto} {x.Falta:0.###} {x.Unidad}")). Se reserva solo cuando entra a la cámara.@if(User.HasClaim("permiso","produccion.consultar")){<text> </text><a href="/PorProducir">Ver «Por producir»</a>}</div>}
 <dl class="facts">

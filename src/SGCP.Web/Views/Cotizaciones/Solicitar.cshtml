@@ -36,6 +36,10 @@
         </table></div>
         <div class="total-row"><span>Total estimado</span><strong><output id="total-solicitud">Selecciona productos y cantidades</output></strong></div>
         <p class="hint">Los importes usan los precios vigentes del catálogo como referencia. Ventas confirmará los precios y la vigencia antes de que aceptes. Los productos sin precio se muestran «Por cotizar».</p>
+        <div class="field cupon-campo"><label asp-for="Cupon">Cupón de descuento · opcional</label>
+            <input asp-for="Cupon" maxlength="30" autocomplete="off" placeholder="Ejemplo: VERANO10" style="text-transform:uppercase" />
+            <span asp-validation-for="Cupon" class="validation"></span>
+            <small class="hint">Se revisa al enviar. Tu pedido lleva un solo descuento: el mayor entre tu cupón, las ofertas y el de cliente fidelizado.</small></div>
         <p class="hint">Después de enviar: Ventas presenta la cotización → tú la aceptas → Ventas confirma el pedido. La solicitud no reserva productos.</p>
         <div class="form-actions"><a class="button secondary" href="/Cotizaciones">Cancelar</a>
             <button type="submit" class="button" disabled="@(Model.Productos.Count == 0)">Enviar solicitud</button></div>

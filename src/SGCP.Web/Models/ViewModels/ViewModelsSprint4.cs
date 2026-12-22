@@ -128,7 +128,7 @@ public static class Reportes
     public static string[] Estados(string? tipo) => tipo switch
     {
         "CLIENTES" => ["ACTIVO", "INACTIVO"],
-        "COTIZACIONES" => ["BORRADOR", "PRESENTADA", "ACEPTADA", "RECHAZADA", "VENCIDA"],
+        "COTIZACIONES" => ["BORRADOR", "PRESENTADA", "ACEPTADA", "RECHAZADA", "VENCIDA", "CANCELADA"],
         "PEDIDOS" => ["CONFIRMADO", "PENDIENTE_ACUERDO", "CANCELADO", "CERRADO"],
         "PRODUCCION" => ["PENDIENTE_PESAJE", "CONFIRMADO", "BLOQUEADO"],
         "INVENTARIO" => ["APTO", "BLOQUEADO"],

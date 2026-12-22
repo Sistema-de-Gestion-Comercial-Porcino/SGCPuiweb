@@ -71,6 +71,9 @@ public class ClienteDto
     /// <summary>Usuario del portal del cliente; vacío si todavía no activó su cuenta.</summary>
     public string? CuentaPortal { get; set; }
     public DateTime FechaAlta { get; set; }
+    /// <summary>Sprint 6 · Aceptó recibir ofertas por WhatsApp, y desde cuándo.</summary>
+    public bool RecibeOfertas { get; set; }
+    public DateTime? RecibeOfertasDesde { get; set; }
 }
 public class ClasificacionDto
 {
@@ -101,6 +104,8 @@ public class ProductoDto
     public string Descripcion { get; set; } = "";
     public bool Activo { get; set; }
     public Guid ClasificacionProductoId { get; set; }
+    /// <summary>Por debajo de este disponible el producto aparece en «Stock bajo». Null: sin aviso.</summary>
+    public decimal? StockMinimo { get; set; }
     public ClasificacionDto Clasificacion { get; set; } = new()
     ;
     public PrecioDto? PrecioVigente { get; set; }
@@ -119,6 +124,8 @@ public class DetalleCotizacionDto
 }
 public class CotizacionDto
 {
+    /// <summary>Sprint 6 · Cupón que pidió usar el cliente.</summary>
+    public string Cupon { get; set; } = "";
     public Guid Id { get; set; }
     public string Codigo { get; set; } = "";
     public int Version { get; set; }
@@ -176,6 +183,8 @@ public class PedidoDto
     public decimal Total { get; set; }
     /// <summary>Sprint 6: porcentaje del descuento por fidelidad aplicado al confirmar (0 = sin descuento).</summary>
     public decimal DescuentoFidelidad { get; set; }
+    /// <summary>Sprint 6 · Porcentaje del cupón aplicado (0 = sin cupón).</summary>
+    public decimal DescuentoCupon { get; set; }
     /// <summary>Sprint 6: código para seguir el pedido sin iniciar sesión (/Seguimiento/CODIGO).</summary>
     public string? CodigoSeguimiento { get; set; }
     public List<DetallePedidoDto> Detalles { get; set; } = []

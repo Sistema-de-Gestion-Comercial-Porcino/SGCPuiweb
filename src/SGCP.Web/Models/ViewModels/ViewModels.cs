@@ -24,6 +24,8 @@ public class RegistroViewModel
     public string Clave { get; set; } = ""; [Compare("Clave",
                 ErrorMessage = "Las contraseñas deben coincidir.")]
     public string Confirmacion { get; set; } = ""; [Display(Name = "Teléfono")] public string? Telefono { get; set; }
+    /// <summary>Sprint 6 · Acepta que le escriban por WhatsApp con ofertas.</summary>
+    public bool RecibirOfertas { get; set; }
 }
 public class RecuperarViewModel { [Required, EmailAddress] public string Correo { get; set; } = ""; }
 public class RestablecerViewModel
@@ -70,6 +72,9 @@ public class ClienteFormViewModel
     public string Telefono { get; set; } = ""; public string Direccion { get; set; } = ""; public string IdentificacionFiscal { get; set; } = ""; public string CondicionHabitual { get; set; } = "CONTADO"; public string Observaciones { get; set; } = "";
     [EmailAddress(ErrorMessage = "Escribe un correo válido o déjalo vacío."), MaxLength(180), Display(Name = "Correo electrónico")]
     public string? Correo { get; set; }
+    /// <summary>Sprint 6 · El cliente aceptó (de palabra o por escrito) que le escriban con ofertas.</summary>
+    [Display(Name = "Aceptó recibir ofertas por WhatsApp")]
+    public bool RecibeOfertas { get; set; }
 }
 /// <summary>Alta o cambio de un tipo de cliente.</summary>
 public class TipoClienteFormViewModel
@@ -91,6 +96,8 @@ public class ActivarCuentaViewModel
     [Required, EmailAddress] public string Correo { get; set; } = "";
     [Required, MinLength(10, ErrorMessage = "Usa al menos 10 caracteres.")] public string Clave { get; set; } = "";
     [Compare("Clave", ErrorMessage = "Las contraseñas deben coincidir.")] public string Confirmacion { get; set; } = "";
+    /// <summary>Sprint 6 · Acepta que le escriban por WhatsApp con ofertas.</summary>
+    public bool RecibirOfertas { get; set; }
 }
 public class ClasificacionFormViewModel
 {
@@ -111,6 +118,8 @@ public class ProductoFormViewModel
     public string Nombre { get; set; } = ""; [Required,
         MaxLength(60)]
     public string Presentacion { get; set; } = "Pieza"; public string UnidadVenta { get; set; } = "kg"; public string Descripcion { get; set; } = ""; public Guid ClasificacionProductoId { get; set; }
+    [Range(typeof(decimal), "0", "9999999", ErrorMessage = "El stock mínimo va de 0 a 9.999.999.")]
+    public decimal? StockMinimo { get; set; }
     public List<ClasificacionDto> Clasificaciones { get; set; } = [];
 }
 public class PrecioFormViewModel
@@ -181,6 +190,8 @@ public class ConfirmacionViewModel
     public string Valor { get; set; } = "";
     public string Accion { get; set; } = "Estado";
     public bool MotivoRequerido { get; set; }
+    /// <summary>Sprint 6 · Muestra el motivo como opcional (por ejemplo, al cancelar una solicitud).</summary>
+    public string? MotivoOpcional { get; set; }
     public string Motivo { get; set; } = "";
     public string Volver { get; set; } = "/";
 

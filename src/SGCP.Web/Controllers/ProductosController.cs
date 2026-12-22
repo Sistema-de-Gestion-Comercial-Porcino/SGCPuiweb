@@ -6,7 +6,7 @@ using SGCP.Web.Services;
 namespace SGCP.Web.Controllers;
 
 [Authorize(Policy = "catalogo.consultar")]
-public class ProductosController(CatalogoApi api) : GestionControllerBase
+public class ProductosController(CatalogoApi api, TiendaServicio tienda) : GestionControllerBase
 {
     public async Task<IActionResult> Index(string? busqueda,
             string? filtro,
@@ -32,8 +32,10 @@ public class ProductosController(CatalogoApi api) : GestionControllerBase
         // Lo que cada perfil ve de más (lotes, pedidos, órdenes) viene en una sola consulta; el comprador no la pide.
         var traza = User.IsInRole("COMPRADOR") ? Task.FromResult<ProductoTrazabilidadDto?>(null) : api.Get<ProductoTrazabilidadDto?>("trazabilidad/productos/" + id);
         var precios = User.HasClaim("permiso", "costos.consultar") ? api.Get<List<PrecioDto>>($"productos/{id}/precios") : Task.FromResult(new List<PrecioDto>());
-        await Task.WhenAll(producto, traza, precios);
+        var fotos = api.Get<List<FotoProductoDto>>($"productos/{id}/fotos");
+        await Task.WhenAll(producto, traza, precios, fotos);
         ViewData["Traza"] = traza.Result;
+        ViewData["Fotos"] = fotos.Result ?? [];
         return View(new FichaViewModel<ProductoDto> { Datos = producto.Result, Precios = precios.Result });
     }
 
@@ -91,4 +93,67 @@ public class ProductosController(CatalogoApi api) : GestionControllerBase
     /// <summary>Llama al DELETE de la API con el motivo y vuelve con el resultado: definitivo, a la papelera o el rechazo.</summary>
     [HttpPost, Authorize(Policy = "registros.eliminar")]
     public Task<IActionResult> Eliminar(ConfirmacionViewModel m) => EliminarRegistro(api, m, "productos/" + m.Id, "/Productos");
+
+    /// <summary>Sprint 6 · Sube las fotos elegidas (la página ya las reduce a 1600 px). Responde JSON si la llamó la página y, si no, vuelve a la ficha.</summary>
+    [HttpPost, Authorize(Policy = "catalogo.administrar"), RequestSizeLimit(24_000_000)]
+    public async Task<IActionResult> SubirFotos(Guid id, List<IFormFile> archivos)
+    {
+        var errores = new List<string>();
+        var subidas = 0;
+        foreach (var archivo in archivos.Take(6))
+        {
+            using var memoria = new MemoryStream();
+            await archivo.CopyToAsync(memoria);
+            try
+            {
+                await api.SubirArchivo<FotoProductoDto>($"productos/{id}/fotos", memoria.ToArray(), Path.GetFileName(archivo.FileName), string.IsNullOrWhiteSpace(archivo.ContentType) ? "application/octet-stream" : archivo.ContentType);
+                subidas++;
+            }
+            catch (ApiException e) { errores.Add($"{archivo.FileName}: {e.Message}"); }
+        }
+        if (archivos.Count == 0) errores.Add("Elige una o más fotos.");
+        if (archivos.Count > 6) errores.Add("Se suben hasta 6 fotos por producto.");
+        if (subidas > 0) tienda.Renovar();
+        var mensaje = subidas == 0 ? "" : subidas == 1 ? "Foto subida. Ya se ve en la tienda." : $"{subidas} fotos subidas. Ya se ven en la tienda.";
+        if (Request.Headers.Accept.ToString().Contains("application/json"))
+        {
+            if (subidas > 0) Correcto(mensaje);
+            if (errores.Count > 0) TempData["Error"] = string.Join(" ", errores);
+            return Json(new { subidas, errores });
+        }
+        if (subidas > 0) Correcto(mensaje);
+        if (errores.Count > 0) TempData["Error"] = string.Join(" ", errores);
+        return Redirect($"/Productos/Detalle/{id}#fotos");
+    }
+
+    /// <summary>Quita una foto del producto.</summary>
+    [HttpPost, Authorize(Policy = "catalogo.administrar")]
+    public async Task<IActionResult> QuitarFoto(Guid id, Guid fotoId)
+    {
+        if (await Intentar(() => api.Pedir<object>(HttpMethod.Delete, $"productos/{id}/fotos/{fotoId}")))
+        {
+            tienda.Renovar();
+            Correcto("Foto quitada.");
+        }
+        else TempData["Error"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).FirstOrDefault() ?? "No se pudo quitar la foto.";
+        return Redirect($"/Productos/Detalle/{id}#fotos");
+    }
+
+    /// <summary>Pone una foto de portada: es la que sale en la tienda y en el enlace compartido.</summary>
+    [HttpPost, Authorize(Policy = "catalogo.administrar")]
+    public async Task<IActionResult> PortadaFoto(Guid id, Guid fotoId)
+    {
+        if (await Intentar(async () =>
+        {
+            var actuales = await api.Get<List<FotoProductoDto>>($"productos/{id}/fotos");
+            var ids = actuales.Select(x => x.Id).Where(x => x != fotoId).Prepend(fotoId).ToList();
+            await api.Put<object>($"productos/{id}/fotos/orden", new { ids });
+        }))
+        {
+            tienda.Renovar();
+            Correcto("Portada cambiada.");
+        }
+        else TempData["Error"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).FirstOrDefault() ?? "No se pudo cambiar la portada.";
+        return Redirect($"/Productos/Detalle/{id}#fotos");
+    }
 }

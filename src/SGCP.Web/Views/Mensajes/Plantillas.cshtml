@@ -1,0 +1,49 @@
+@model List<PlantillaDto>
+@{
+    ViewData["Title"] = "Plantillas de mensajes";
+    var edita = User.HasClaim("permiso", "clientes.administrar");
+    var editar = ViewData["Editar"] as string;
+}
+<div class="page-head">
+<div><span class="eyebrow">CLIENTES · WHATSAPP</span>
+<h1>Plantillas de mensajes</h1>
+<p>El texto de cada mensaje que el sistema prepara para WhatsApp. Lo que va entre llaves se cambia por los datos de cada cliente: <code>{cliente}</code> por su nombre, <code>{pedido}</code> por el número del pedido…</p>
+</div>
+<div class="actions"><a class="button secondary" href="/Mensajes">Volver a «Por avisar»</a></div>
+</div>
+@foreach (var p in Model)
+{
+var id = "texto-" + p.Clave;
+var abierta = editar == p.Clave;
+<section class="card plantilla" id="@p.Clave">
+<div class="section-heading wrap"><h2>@p.Nombre</h2>@if (p.Personalizada){<span class="badge">Cambiada @(p.ActualizadaEn is DateTime f ? Hora.Local(f).ToString("dd/MM/yyyy") : "")</span>}else{<span class="badge success">Texto original</span>}</div>
+<p class="hint plantilla-uso">@p.Uso</p>
+<div class="plantilla-ejemplo"><span class="eyebrow">ASÍ LO RECIBE EL CLIENTE</span><p>@p.Ejemplo</p></div>
+@if (edita)
+{
+<details @(abierta ? "open" : "")>
+<summary class="button secondary small">Cambiar el texto</summary>
+<form method="post" asp-controller="Mensajes" asp-action="Plantillas" class="plantilla-form">
+@if (abierta){<div asp-validation-summary="All" class="validation" role="alert"></div>}
+<input type="hidden" name="clave" value="@p.Clave"/>
+<label class="sr-only" for="@id">Texto de «@p.Nombre»</label>
+<textarea id="@id" name="texto" rows="@(p.Clave == "RESUMEN_MES" ? 7 : 4)" maxlength="1000" required minlength="10">@(abierta && ViewData["TextoEnviado"] is string enviado ? enviado : p.Texto)</textarea>
+<div class="variables" role="group" aria-label="Variables que puedes usar">
+@foreach (var v in p.Variables)
+{
+<button type="button" class="t-chip-mini @(p.Obligatorias.Contains(v) ? "obligatoria" : "")" data-insertar-variable="@v" data-destino="@id" title="@(p.Obligatorias.Contains(v) ? "No puede faltar" : "Insertar")">{@v}</button>
+}
+</div>
+@if (p.Obligatorias.Count > 0){<p class="hint">No pueden faltar: @string.Join(", ", p.Obligatorias.Select(v => "{" + v + "}")).</p>}
+<div class="form-actions">
+<button class="button" type="submit">Guardar</button>
+</div>
+</form>
+@if (p.Personalizada)
+{
+<form method="post" asp-controller="Mensajes" asp-action="Restaurar" class="inline-form" data-confirmar="¿Volver al texto original de «@p.Nombre»?"><input type="hidden" name="clave" value="@p.Clave"/><button class="button secondary small" type="submit">Volver al texto original</button></form>
+}
+</details>
+}
+</section>
+}

@@ -30,6 +30,22 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
         }
     }
 
+    /// <summary>Productos cuyo disponible bajó de su stock mínimo, los agotados primero.</summary>
+    public async Task<IActionResult> StockBajo() => View(await api.Get<List<ProductoStockBajoDto>>("inventario/stock-bajo"));
+
+    /// <summary>Fija o quita el stock mínimo desde la ficha del producto o desde «Stock bajo».</summary>
+    [HttpPost]
+    public async Task<IActionResult> StockMinimo(Guid productoId, decimal? minimo, string? volver)
+    {
+        if (!User.HasClaim("permiso", "catalogo.administrar") && !User.HasClaim("permiso", "inventario.administrar"))
+            return Forbid();
+        if (await Intentar(() => api.Put<object>($"productos/{productoId}/stock-minimo", new { stockMinimo = minimo })))
+            Correcto(minimo is > 0 ? $"Stock mínimo guardado: {TextosSprint6.Cantidad(minimo.Value)}." : "Se quitó el stock mínimo: este producto ya no avisa.");
+        else
+            TempData["Error"] = ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).FirstOrDefault() ?? "No se pudo guardar el stock mínimo.";
+        return Url.IsLocalUrl(volver) ? Redirect(volver) : RedirectToAction(nameof(StockBajo));
+    }
+
     public async Task<IActionResult> Existencias(Guid? productoId, Guid? camaraId, int pagina = 1, int tamanoPagina = 20)
     {
         var ruta = $"existencias?pagina={pagina}&tamanoPagina={tamanoPagina}" + (productoId is null ? "" : "&productoId=" + productoId)

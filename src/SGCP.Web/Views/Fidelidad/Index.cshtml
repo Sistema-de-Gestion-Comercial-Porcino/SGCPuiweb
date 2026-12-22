@@ -1,5 +1,7 @@
+@inject SGCP.Web.Services.PlantillasMensajes Plantillas
 @model FidelidadViewModel
-@{ViewData["Title"]="Clientes fidelizados";var r=Model.Regla;var edita=User.HasClaim("permiso","costos.administrar");}
+@{
+    var textoFidelidad = await Plantillas.Texto("FIDELIDAD");ViewData["Title"]="Clientes fidelizados";var r=Model.Regla;var edita=User.HasClaim("permiso","costos.administrar");}
 <div class="page-head">
 <div><span class="eyebrow">CLIENTES · FIDELIDAD</span>
 <h1>Clientes fidelizados</h1>
@@ -31,7 +33,7 @@
 <td>@c.Pedidos</td>
 <td>Bs&nbsp;@c.TotalComprado.ToString("N2")</td>
 <td>@if(c.Elegible){<span class="badge">Fidelizado · @r.Porcentaje.ToString("0.##") % en su próximo pedido</span>}else{<span class="muted">@c.Motivo</span>}</td>
-<td>@if(c.Elegible&&TextosSprint6.WhatsApp(c.Telefono,$"Hola {c.Cliente}, gracias por su preferencia. Como cliente fidelizado, su próximo pedido tiene {r.Porcentaje:0.##} % de descuento.") is string wa){<a class="text-link nowrap" href="@wa" target="_blank" rel="noopener">Avisar por WhatsApp</a>}</td>
+<td>@if(c.Elegible&&TextosSprint6.WhatsApp(c.Telefono,SGCP.Web.Services.PlantillasMensajes.Aplicar(textoFidelidad,new Dictionary<string,string>{["cliente"]=c.Cliente,["porcentaje"]=r.Porcentaje.ToString("0.##")})) is string wa){<a class="text-link nowrap" href="@wa" target="_blank" rel="noopener" data-mensaje="FIDELIDAD" data-referencia="@c.ClienteId" data-cliente="@c.ClienteId">Avisar por WhatsApp</a>}</td>
 </tr>}</tbody>
 </table>
 </div>

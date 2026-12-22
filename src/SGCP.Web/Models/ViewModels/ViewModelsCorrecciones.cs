@@ -103,7 +103,7 @@ public static class FiltroCotizacion
     public static readonly (string Valor, string Texto)[] Opciones =
     [
         (PendienteRevision, "Pendiente de revisión"), ("BORRADOR", "Borrador"), ("PRESENTADA", "Presentada"),
-        ("ACEPTADA", "Aceptada"), ("RECHAZADA", "Rechazada"), ("VENCIDA", "Vencida")
+        ("ACEPTADA", "Aceptada"), ("RECHAZADA", "Rechazada"), ("VENCIDA", "Vencida"), ("CANCELADA", "Cancelada por el cliente")
     ];
 }
 
