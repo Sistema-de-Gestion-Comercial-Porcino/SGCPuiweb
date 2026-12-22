@@ -12,6 +12,8 @@ public class PapeleraElementoDto
     public DateTime EliminadoEn { get; set; }
     public string EliminadoPor { get; set; } = "";
     public string Motivo { get; set; } = "";
+    /// <summary>Falso si su titular borró la cuenta (API v6.1.20): sus datos ya no existen. Una API anterior no lo manda: se restaura como antes.</summary>
+    public bool Restaurable { get; set; } = true;
 }
 
 public class TipoPapeleraDto

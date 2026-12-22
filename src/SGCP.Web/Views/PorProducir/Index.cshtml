@@ -21,7 +21,7 @@
 <table>
 <thead><tr><th>Pedido</th><th>Cliente</th><th>Comprometido</th><th>Pedido</th><th>Reservado</th><th>Falta</th></tr></thead>
 <tbody>@foreach(var x in p.Pedidos){<tr>
-<td><a href="/Pedidos/Detalle/@x.PedidoId">@x.Pedido</a></td>
+<td>@Enlaces.Pedido(User, x.PedidoId, x.Pedido)</td>
 <td>@x.Cliente</td>
 <td>@Hora.Mostrar(x.FechaComprometida)</td>
 <td>@TextosSprint6.Cantidad(x.Cantidad) @p.Unidad</td>

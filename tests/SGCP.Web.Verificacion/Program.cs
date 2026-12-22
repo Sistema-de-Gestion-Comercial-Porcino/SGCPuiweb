@@ -523,5 +523,22 @@ var cuponPeticion = System.Text.Json.JsonSerializer.Serialize(new SGCP.Web.Contr
 Check(cuponPeticion.Contains("\"confirmarMargenNoPositivo\":true") && cuponPeticion.Contains("\"codigo\":\"X90\"")
     && System.Text.Json.JsonSerializer.Serialize(new SGCP.Web.Controllers.PromocionFormViewModel { Nombre = "x", Desde = DateTime.Today, Hasta = DateTime.Today }.Peticion(), json).Contains("\"confirmarMargenNoPositivo\":false"),
     "La promoción manda la confirmación de vender sin ganancia solo si se marcó la casilla");
+// Sprint 6 · Barrido de la web fusionada (22 dic)
+var borrada = System.Text.Json.JsonSerializer.Deserialize<PapeleraElementoDto>("""{"tipo":"Usuario","codigo":"","restaurable":false}""", json)!;
+var vieja = System.Text.Json.JsonSerializer.Deserialize<PapeleraElementoDto>("""{"tipo":"Producto","codigo":"MAT-01"}""", json)!;
+Check(!borrada.Restaurable && vieja.Restaurable,
+    "La papelera no ofrece restaurar una cuenta que borró su titular; con la API anterior todo se puede restaurar como antes");
+ClaimsPrincipal Con(params string[] permisos) => new(new ClaimsIdentity(permisos.Select(x => new Claim("permiso", x)), "prueba"));
+var idPedido = Guid.NewGuid();
+Check(Enlaces.Pedido(Con("pedidos.consultar"), idPedido, "PED-001").ToString()!.Contains($"href=\"/Pedidos/Detalle/{idPedido}\"")
+    && Enlaces.Pedido(Con("inventario.consultar"), idPedido, "PED-001", "strong") is var texto && Html(texto) == "<span class=\"strong\">PED-001</span>"
+    && Html(Enlaces.Cotizacion(Con("pedidos.consultar"), Guid.NewGuid(), "COT-<1>")) == "<span>COT-&lt;1&gt;</span>",
+    "Un pedido o una cotización es enlace solo para quien puede abrirlo; para el resto, el código como texto (escapado)");
+Check(Reportes.Texto("PENDIENTE_PESAJE") == "Falta el pesaje" && Reportes.Texto("CREDITO") == "Crédito" && Reportes.Texto("EN_REVISION_NUEVA") == "En revision nueva"
+    && Reportes.Texto("PED-001") == "PED-001" && Reportes.Texto("María Quispe") == "María Quispe"
+    && Reportes.Celda("Estado", System.Text.Json.JsonDocument.Parse("\"PENDIENTE_ACUERDO\"").RootElement) == "Pendiente de acuerdo"
+    && Reportes.Celda("Código", System.Text.Json.JsonDocument.Parse("\"CARC\"").RootElement) == "CARC",
+    "Los reportes muestran estados y modalidades en palabras; códigos, números y nombres quedan como están");
+static string Html(Microsoft.AspNetCore.Html.IHtmlContent c) { using var w = new StringWriter(); c.WriteTo(w, System.Text.Encodings.Web.HtmlEncoder.Default); return w.ToString(); }
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

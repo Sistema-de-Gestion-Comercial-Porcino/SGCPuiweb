@@ -16,6 +16,6 @@
 <td>@e.Descripcion@if(e.Importe is decimal importe){<small>Bs&nbsp;@importe.ToString("N2")</small>}</td>
 <td class="nowrap">@Hora.Mostrar(e.EliminadoEn)<small>@e.EliminadoPor</small></td>
 <td>@e.Motivo</td>
-<td class="row-actions"><a class="text-link" asp-action="Restaurar" asp-route-id="@e.Id" asp-route-tipo="@e.Tipo">Restaurar</a></td>
+<td class="row-actions">@if(e.Restaurable){<a class="text-link" asp-action="Restaurar" asp-route-id="@e.Id" asp-route-tipo="@e.Tipo">Restaurar</a>}else{<small>Sus datos se borraron: no se restaura</small>}</td>
 </tr>}</tbody>
 </table></div>}<partial name="_Paginacion" /></section>

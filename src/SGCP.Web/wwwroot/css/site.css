@@ -114,7 +114,7 @@ small { font-size: 12px; }
 }
 .text-link { display: inline-flex; align-items: center; gap: 5px; }
 .danger-text { color: var(--danger) !important; }
-.actions { display: flex; align-items: center; gap: 10px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .actions.wrap { flex-wrap: wrap; }
 .actions form { margin: 0; }
 .tag, .badge {
@@ -839,7 +839,7 @@ td .actions { flex-wrap: nowrap; white-space: nowrap; }
 .qr-producto-codigo { padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
 .qr-producto-codigo .qr { display: block; width: 100%; height: auto; }
 .qr-producto h2 { margin-bottom: 8px; }
-@media (max-width: 620px) { .qr-producto { grid-template-columns: 1fr; } .qr-producto-codigo { max-width: 170px; } }
+@media (max-width: 620px) { .qr-producto { grid-template-columns: minmax(0, 1fr); } .qr-producto-codigo { max-width: 170px; } }
 /* Página pública del producto (al escanear el QR). */
 .producto-publico { margin: 22px 0; padding: 20px; border: 1px solid var(--line); border-radius: 11px; background: #fbf8f1; }
 .precio-publico { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; }
@@ -920,7 +920,7 @@ li[data-pendiente].enviado{opacity:.55}
 li[data-pendiente].enviado [data-estado-envio]{display:inline-flex}
 .plantilla-uso{margin:0 0 12px}
 .plantilla-ejemplo{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:#eef4ec}
-.plantilla-ejemplo p{margin:6px 0 0;white-space:pre-line}
+.plantilla-ejemplo p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
 .plantilla details>summary{list-style:none;display:inline-flex;cursor:pointer}
 .plantilla details>summary::-webkit-details-marker{display:none}
 .plantilla-form{margin-top:14px}
@@ -967,3 +967,7 @@ li[data-pendiente].enviado [data-estado-envio]{display:inline-flex}
 .button.danger:hover{filter:brightness(.92)}
 #sesiones .row-actions,.zona-peligro .row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #sesiones .row-actions form{margin:0}
+
+/* Barrido del 22 dic: un enlace o código largo (seguimiento, QR, mensajes) se corta en el celular en vez de salirse de la tarjeta. */
+body { overflow-wrap: break-word; }
+.enlace-largo, .qr-producto .hint, .seguimiento-card p, .mensaje-previo { overflow-wrap: anywhere; }

@@ -85,7 +85,7 @@ else
 <div>
 <h2>QR del producto</h2>
 <p>Imprímelo y pégalo en el producto o en su estante. Quien lo escanea sin cuenta ve el producto como en un catálogo: nombre, presentación, precio y si hay hoy. El personal que inicia sesión llega a esta ficha y ve lo que le toca según su perfil.</p>
-<p class="hint">Enlace: <span class="nowrap">@enlaceQr</span></p>
+<p class="hint">Enlace: <span class="enlace-largo">@enlaceQr</span></p>
 <div class="actions"><a class="button" href="/Productos/Etiquetas/@p.Id">Imprimir etiquetas</a><a class="button secondary" href="/p/@p.Id?vista=cliente" target="_blank" rel="noopener">Ver como el cliente</a><button type="button" class="button secondary" data-copiar="@enlaceQr">Copiar enlace</button></div>
 </div>
 </section>
@@ -112,7 +112,7 @@ else
 <section class="card">
 <div class="section-heading"><h2>Pedidos recientes con este producto</h2></div>
 <div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="num">Cantidad</th><th>Estado</th></tr></thead>
-<tbody>@foreach(var x in pedidos){<tr><td><a class="strong" href="/Pedidos/Detalle/@x.PedidoId">@x.Pedido</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@Textos.Estado(x.Estado)</span></td></tr>}</tbody></table></div>
+<tbody>@foreach(var x in pedidos){<tr><td>@Enlaces.Pedido(User, x.PedidoId, x.Pedido, "strong")</td><td>@x.Cliente</td><td>@Hora.Mostrar(x.Fecha)</td><td class="num">@Cant(x.Cantidad) @x.Unidad</td><td><span class="badge">@Textos.Estado(x.Estado)</span></td></tr>}</tbody></table></div>
 </section>
 }
 @if(traza?.Ordenes is { Count: > 0 } ordenes){
