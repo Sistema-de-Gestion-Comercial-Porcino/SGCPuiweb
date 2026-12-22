@@ -510,5 +510,18 @@ var solicitudCambio = System.Text.Json.JsonSerializer.Deserialize<CotizacionDto>
 var solicitudVieja = System.Text.Json.JsonSerializer.Deserialize<CotizacionDto>("""{"estado":"BORRADOR"}""", json)!;
 Check(solicitudCambio.CambiosDePrecio.Single() is { Producto: "Costilla", Antes: 45m, Ahora: 50m } && solicitudVieja.CambiosDePrecio.Count == 0,
     "Ventas ve en la solicitud qué precios cambiaron desde que el cliente pidió; sin el dato (API anterior), no se muestra aviso");
+// Sprint 6 · Correcciones de la API (v6.1.19)
+var saldoNeto = System.Text.Json.JsonSerializer.Deserialize<SaldoCargoDto>("""{"tipo":"PRODUCTO","importe":84,"aplicado":0,"saldo":71.4,"descontado":12.6}""", json)!;
+var saldoViejo = System.Text.Json.JsonSerializer.Deserialize<SaldoCargoDto>("""{"tipo":"PRODUCTO","importe":84,"aplicado":0,"saldo":84}""", json)!;
+Check(saldoNeto.Descontado == 12.6m && saldoNeto.Saldo == 71.4m && saldoViejo.Descontado == 0,
+    "Cobranza lee cuánto le resta el descuento a cada producto; con la API anterior no muestra la columna");
+var confirmadoApi = System.Text.Json.JsonSerializer.Deserialize<PedidoConfirmadoDto>("""{"codigo":"PED-010","condicionRegistrada":true}""", json)!;
+var confirmadoViejo = System.Text.Json.JsonSerializer.Deserialize<PedidoConfirmadoDto>("""{"codigo":"PED-010"}""", json)!;
+Check(confirmadoApi.CondicionRegistrada && !confirmadoViejo.CondicionRegistrada,
+    "Al confirmar al contado, la web no registra la condición si la API ya lo hizo; con la API anterior la registra ella");
+var cuponPeticion = System.Text.Json.JsonSerializer.Serialize(new SGCP.Web.Controllers.PromocionFormViewModel { Tipo = "CUPON", Nombre = "Grande", Codigo = "x90", Porcentaje = 90, Desde = DateTime.Today, Hasta = DateTime.Today, ConfirmarMargenNoPositivo = true }.Peticion(), json);
+Check(cuponPeticion.Contains("\"confirmarMargenNoPositivo\":true") && cuponPeticion.Contains("\"codigo\":\"X90\"")
+    && System.Text.Json.JsonSerializer.Serialize(new SGCP.Web.Controllers.PromocionFormViewModel { Nombre = "x", Desde = DateTime.Today, Hasta = DateTime.Today }.Peticion(), json).Contains("\"confirmarMargenNoPositivo\":false"),
+    "La promoción manda la confirmación de vender sin ganancia solo si se marcó la casilla");
 Console.WriteLine($"RESULTADO WEB: {numero} comprobaciones de compatibilidad correctas.");
 if (args.Contains("--seguimientos")) await SeguimientosIntegracion.Ejecutar();

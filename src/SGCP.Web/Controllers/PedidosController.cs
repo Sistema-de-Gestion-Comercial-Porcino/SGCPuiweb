@@ -182,7 +182,7 @@ public class PedidosController(PedidosApi api, CobranzaApi cobranzaApi) : Gestio
             var texto = MensajeConfirmado(r!);
             // El contado elegido al confirmar queda también como condición acordada: sin ella Cobranza lo mostraba
             // «sin condición» y el pedido no se podía despachar aunque estuviera pagado.
-            if (m.CondicionPago == "CONTADO" && User.HasClaim("permiso", "pagos.administrar"))
+            if (m.CondicionPago == "CONTADO" && !r!.CondicionRegistrada && User.HasClaim("permiso", "pagos.administrar"))
             {
                 try { await api.Post<CreadoDto>($"pedidos/{r!.Id}/condiciones-pago", new { Modalidad = "CONTADO", ImporteAutorizado = 0m, Vencimiento = (DateTime?)null }); }
                 catch (ApiException) { texto += " Registra la condición de contado en Cobranza antes de despachar."; }

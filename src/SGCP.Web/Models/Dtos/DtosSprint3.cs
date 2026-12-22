@@ -16,6 +16,8 @@ public class SaldoCargoDto
     /// <summary>SIN_ACUERDO, CONTADO, CREDITO_VIGENTE o CREDITO_VENCIDO.</summary>
     public string Condicion { get; set; } = "";
     public DateTime? Vencimiento { get; set; }
+    /// <summary>Sprint 6 (API v6.1.19): parte cubierta por los descuentos del pedido. En el cargo del descuento, lo ya usado (negativo).</summary>
+    public decimal Descontado { get; set; }
 }
 
 public class SaldosDto
