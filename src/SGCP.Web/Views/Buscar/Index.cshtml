@@ -7,6 +7,8 @@
 @if(q.Length is > 0 and < 2){<p class="hint">Escribe al menos 2 caracteres.</p>}
 else if(q.Length>=2&&Model.Count==0){<p class="hint">No encontramos nada con «@q» entre lo que tu perfil puede consultar.</p>}
 else if(Model.Count>0){
+var res=FiltroLista.Leer(Context.Request,"",ancla:"resultados",busqueda:false,selects:FiltrosLista.DeCodigos("tipo","Tipo","Todos los tipos",Model.Select(x=>x.Etiqueta).Order(),x=>x));res.Compacta=true;var pag=res.Paginar(Model.Where(x=>res.Es("tipo",x.Etiqueta)),Model.Count);
+<partial name="_FiltroLista" model="res"/>
 <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Referencia</th><th>Estado</th></tr></thead>
-<tbody>@foreach(var r in Model){<tr><td>@r.Etiqueta</td><td><a class="strong" href="@r.Enlace">@r.Titulo</a></td><td>@r.Detalle.Replace('_',' ')</td></tr>}</tbody></table></div>}
+<tbody>@foreach(var r in pag.Elementos){<tr><td>@r.Etiqueta</td><td><a class="strong" href="@r.Enlace">@r.Titulo</a></td><td>@r.Detalle.Replace('_',' ')</td></tr>}</tbody></table></div><partial name="_PaginacionLista" model="pag.Paginacion"/>}
 </section>

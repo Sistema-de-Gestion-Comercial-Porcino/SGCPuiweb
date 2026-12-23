@@ -31,7 +31,13 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     }
 
     /// <summary>Productos cuyo disponible bajó de su stock mínimo, los agotados primero.</summary>
-    public async Task<IActionResult> StockBajo() => View(await api.Get<List<ProductoStockBajoDto>>("inventario/stock-bajo"));
+    public async Task<IActionResult> StockBajo()
+    {
+        var f = this.Filtrar("Buscar por producto o código…",
+            selects: new FiltroSelect { Nombre = "situacion", Etiqueta = "Situación", Todos = "Agotados y bajos", Opciones = [new("agotado", "Agotados"), new("bajo", "Bajos")] });
+        var todos = await api.Get<List<ProductoStockBajoDto>>("inventario/stock-bajo");
+        return View(f.Paginar(todos.Where(x => f.Coincide(x.Nombre, x.Codigo) && f.Es("situacion", x.Agotado ? "agotado" : "bajo")), todos.Count));
+    }
 
     /// <summary>Fija o quita el stock mínimo desde la ficha del producto o desde «Stock bajo».</summary>
     [HttpPost]
@@ -63,10 +69,12 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     }
 
     [Authorize(Policy = "inventario.administrar")]
-    public async Task<IActionResult> Pesajes(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Pesajes()
     {
+        var f = this.Filtrar("Buscar por lote o producto…", fechas: true,
+            selects: new FiltroSelect { Nombre = "entrada", Etiqueta = "Entrada física", Todos = "Con y sin entrada", Opciones = [new("pendiente", "Falta la entrada")] });
         // Rendimiento: solo los lotes y entradas de los pesajes de esta página, pedidos a la vez (antes, todos los de la historia).
-        var datos = await api.Get<Pagina<PesajeDto>>($"pesajes?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var datos = await api.Get<Pagina<PesajeDto>>($"pesajes?{f.ParaApi()}{(f.Valor("entrada") == "pendiente" ? "&sinEntrada=true" : "")}");
         var lotes = api.Varios<LoteDto>("lotes", datos.Elementos.Select(x => x.LoteId));
         var entradas = datos.Elementos.Count == 0 ? Task.FromResult(new List<EntradaInventarioDto>())
             : api.Todos<EntradaInventarioDto>("entradas-inventario?pesajeIds=" + string.Join(",", datos.Elementos.Select(x => x.Id)));
@@ -118,9 +126,10 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
     }
 
     [Authorize(Policy = "inventario.administrar")]
-    public async Task<IActionResult> Entradas(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Entradas()
     {
-        var datos = await api.Get<Pagina<EntradaInventarioDto>>($"entradas-inventario?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var f = this.Filtrar("Buscar por lote o producto…", fechas: true, selects: FiltrosLista.SiNo("anulada", "Estado", "Vigentes y anuladas", "Anuladas", "Vigentes"));
+        var datos = await api.Get<Pagina<EntradaInventarioDto>>($"entradas-inventario?{f.ParaApi()}{(f.Valor("anulada") is { } a ? "&anulada=" + a : "")}");
         var lotes = api.Varios<LoteDto>("lotes", datos.Elementos.Select(x => x.LoteId));
         var productos = Nombres.Productos(api);
         var existencias = api.Todos<ExistenciaDto>("existencias");
@@ -304,15 +313,16 @@ public class AlmacenController(InventarioApi api) : GestionControllerBase
 
     // ---------- Sprint 5 · P1 · Movimientos de stock (RNF-06) ----------
 
-    public async Task<IActionResult> Movimientos(Guid id, int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Movimientos(Guid id)
     {
+        var f = this.Filtrar("Buscar por tipo, motivo o responsable…", fechas: true);
         var existencia = await api.Uno<ExistenciaDto>("existencias", id);
         if (existencia is null)
             return NotFound();
         return View(new MovimientosViewModel
         {
             Existencia = existencia,
-            Datos = await api.Get<Pagina<MovimientoStockDto>>($"movimientos-stock?existenciaId={id}&pagina={pagina}&tamanoPagina={tamanoPagina}"),
+            Datos = await api.Get<Pagina<MovimientoStockDto>>($"movimientos-stock?existenciaId={id}&{f.ParaApi()}"),
             Nombres = await Nombres.Usuarios(api, User)
         });
     }

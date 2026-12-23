@@ -71,7 +71,7 @@ else
                 <tbody>
                 @foreach (var x in d.UltimosPedidos)
                 {
-                    <tr><td><a href="/Pedidos/Detalle/@x.Id" class="code">@x.Codigo</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.FechaComprometida)</td><td><span class="badge">@x.EstadoComercial.Replace('_', ' ')</span></td><td><a href="/Pedidos/Detalle/@x.Id">Ver <span aria-hidden="true">→</span></a></td></tr>
+                    <tr><td><a href="/Pedidos/Detalle/@x.Id" class="code">@x.Codigo</a></td><td>@x.Cliente</td><td>@Hora.Mostrar(x.FechaComprometida)</td><td><span class="badge">@EstadoPedido.Texto(x)</span></td><td><a href="/Pedidos/Detalle/@x.Id">Ver <span aria-hidden="true">→</span></a></td></tr>
                 }
                 </tbody>
             </table>

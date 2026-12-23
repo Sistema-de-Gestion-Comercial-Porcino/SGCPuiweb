@@ -14,10 +14,10 @@
 </div>
 @if(lider is not null){<section class="card"><p>El tipo que más compra es <b>@lider.Nombre</b>: @lider.Participacion.ToString("0.#") % de lo vendido (Bs&nbsp;@lider.VendidoUltimoAnio.ToString("N2") en @lider.PedidosUltimoAnio @(lider.PedidosUltimoAnio==1?"pedido":"pedidos") de @lider.ClientesActivos @(lider.ClientesActivos==1?"cliente activo":"clientes activos")).</p></section>}
 <section class="card">
-<div class="table-wrap">
+@{var tps=FiltroLista.Sub(Context.Request,"tc",tipos,x=>[x.Nombre,x.Descripcion],"Buscar tipo…",null,20,(FiltrosLista.SiNo("activo","Estado","Activos y desactivados","Activos","Desactivados"),x=>x.Activo?"true":"false"));}<partial name="_FiltroLista" model="tps.Filtro"/>@if(tps.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead><tr><th>Tipo</th><th>Clientes</th><th>Pedidos · 12 meses</th><th>Vendido · 12 meses</th><th>Participación</th><th>Estado</th>@if(edita){<th></th>}</tr></thead>
-<tbody>@foreach(var t in tipos){<tr>
+<tbody>@foreach(var t in tps.Elementos){<tr>
 <td class="strong">@t.Nombre@if(!string.IsNullOrWhiteSpace(t.Descripcion)){<small>@t.Descripcion</small>}</td>
 <td>@t.ClientesActivos@if(t.Clientes>t.ClientesActivos){<small class="muted">+@(t.Clientes-t.ClientesActivos) inactivos</small>}</td>
 <td>@t.PedidosUltimoAnio</td>
@@ -28,7 +28,7 @@
 <form method="post" asp-action="Estado" style="display:inline;margin-left:12px"><input type="hidden" name="id" value="@t.Id"/><input type="hidden" name="activo" value="@(t.Activo?"false":"true")"/><button class="text-button" type="submit">@(t.Activo?"Desactivar":"Activar")</button></form></td>}
 </tr>}</tbody>
 </table>
-</div>
+</div><partial name="_PaginacionLista" model="tps.Paginacion"/>
 <p class="hint">Desactivar un tipo no cambia a sus clientes: solo deja de ofrecerse para clientes nuevos. Renombrarlo actualiza a todos sus clientes.</p>
 </section>
 @if(edita){<section class="card form-card" id="formulario">

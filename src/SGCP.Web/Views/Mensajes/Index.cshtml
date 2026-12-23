@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Por avisar";
     var grupos = Model.GroupBy(x => x.Tipo).ToList();
+    var porTipo = ViewData["PorTipo"] as Dictionary<string, int> ?? [];
+    var sinResultados = (bool)(ViewData["SinResultados"]??false);
 }
 <div class="page-head">
 <div><span class="eyebrow">CLIENTES · WHATSAPP</span>
@@ -10,14 +12,18 @@
 </div>
 <div class="actions"><a class="button secondary" href="/Mensajes/Plantillas">Plantillas de mensajes</a></div>
 </div>
-@if (Model.Count == 0)
+@if (Model.Count > 0 || sinResultados)
+{
+<section class="card filtros-card"><partial name="_Filtros"/>@if (sinResultados){<partial name="_SinResultados"/>}</section>
+}
+@if (Model.Count == 0 && !sinResultados)
 {
 <section class="card"><div class="empty"><span class="empty-mark">✓</span><h3>No falta avisar a nadie</h3><p>Cuando un pedido esté listo, un cobro venza o vuelva un producto que alguien espera, aparecerá aquí.</p></div></section>
 }
 @foreach (var g in grupos)
 {
 <section class="card">
-<div class="section-heading"><h2>@g.Key</h2><span class="badge">@g.Count()</span></div>
+<div class="section-heading"><h2>@g.Key</h2><span class="badge">@porTipo.GetValueOrDefault(g.Key, g.Count())</span></div>
 <ul class="lista-atencion">
 @foreach (var m in g)
 {
@@ -46,4 +52,5 @@ else
 </ul>
 </section>
 }
+@if (Model.Count > 0){<section class="card filtros-card"><partial name="_Paginas"/></section>}
 <p class="hint">Los cobros vuelven a la lista si pasan 7 días sin recordarlos; el descuento de fidelización, a los 90. «Ya está» la quita sin enviar, por ejemplo si ya le avisaste por teléfono.</p>

@@ -24,10 +24,11 @@
 <section class="card">
 <h2>Historial de condiciones</h2>
 <p class="muted">Sustituir un acuerdo conserva el anterior. Después del despacho no se sustituye.</p>
-@if(Model.Historial.Count==0){<p class="muted">Todavía no hay condición acordada para este pedido.</p>}else{<div class="table-wrap">
+@{var hist=FiltroLista.Sub(Context.Request,"hc",Model.Historial,x=>[Textos.Condicion(x.Modalidad),Reportes.Texto(x.Modalidad)],"Buscar condición…",x=>x.FechaAcuerdo);}
+@if(Model.Historial.Count==0){<p class="muted">Todavía no hay condición acordada para este pedido.</p>}else{<partial name="_FiltroLista" model="hist.Filtro"/>@if(hist.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead><tr><th>Acordada</th><th>Modalidad</th><th>Importe autorizado</th><th>Vencimiento</th><th>Estado</th><th>Seguimiento</th></tr></thead>
-<tbody>@foreach(var c in Model.Historial){<tr>
+<tbody>@foreach(var c in hist.Elementos){<tr>
 <td>@Hora.Mostrar(c.FechaAcuerdo)</td>
 <td>@Textos.Condicion(c.Modalidad)</td>
 <td>@(c.Modalidad=="CONTADO"?"—":"Bs\u00A0"+c.ImporteAutorizado.ToString("N2"))</td>
@@ -36,5 +37,5 @@
 <td>@if(c.Modalidad == "CREDITO_ACORDADO"){<a class="button secondary small" asp-controller="Seguimientos" asp-action="Crear" asp-route-pedidoId="@Model.PedidoId" asp-route-condicionPagoId="@c.Id">Crear seguimiento</a>}</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="hist.Paginacion"/>}
 </section>

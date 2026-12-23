@@ -10,8 +10,11 @@ namespace SGCP.Web.Controllers;
 [Authorize(Policy = "entregas.administrar")]
 public class TransportesController(RepartoApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20) =>
-        View(await api.Get<Pagina<TransporteDto>>($"transportes?pagina={pagina}&tamanoPagina={tamanoPagina}"));
+    public async Task<IActionResult> Index()
+    {
+        var f = this.Filtrar("Buscar por código, placa o transportista…", selects: FiltrosLista.SiNo("activo", "Estado", "Activos e inactivos", "Activos", "Inactivos"));
+        return View(await api.Get<Pagina<TransporteDto>>($"transportes?{f.ParaApi()}{(f.Valor("activo") is { } a ? "&activo=" + a : "")}"));
+    }
 
     public async Task<IActionResult> Formulario(Guid? id)
     {
@@ -89,12 +92,15 @@ public class TransportesController(RepartoApi api) : GestionControllerBase
 [Authorize(Policy = "entregas.administrar")]
 public class RutasController(RepartoApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20) => View(new RutasViewModel
+    public async Task<IActionResult> Index() => View(await Listar(this.Filtrar("Buscar por código, zona, transporte o responsable…", fechas: true,
+        selects: FiltrosLista.DeCodigos("estado", "Estado", "Todos los estados", ["PLANIFICADA", "EN_REPARTO", "FINALIZADA"]))));
+
+    private async Task<RutasViewModel> Listar(FiltroLista f) => new RutasViewModel
     {
-        Datos = await api.Get<Pagina<RutaDto>>($"rutas?pagina={pagina}&tamanoPagina={tamanoPagina}"),
+        Datos = await api.Get<Pagina<RutaDto>>($"rutas?{f.ParaApi()}{(f.Valor("estado") is { } e ? "&estado=" + e : "")}"),
         Transportes = (await api.Todos<TransporteDto>("transportes")).ToDictionary(x => x.Id),
         Responsables = (await api.Get<List<ResponsableDto>>("responsables-entrega")).ToDictionary(x => x.Id, x => x.Nombre)
-    });
+    };
 
     public async Task<IActionResult> Nueva() => View(await Completar(new RutaFormViewModel()));
 
@@ -161,11 +167,14 @@ public class EntregasController(RepartoApi api, PlantillasMensajes plantillas) :
     /// <summary>Reparto y administración gestionan rutas y entregas a domicilio; Ventas solo atiende retiros en el local.</summary>
     private bool Administra => User.HasClaim("permiso", "entregas.administrar");
 
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Index()
     {
+        var f = this.Filtrar("Buscar por pedido, cliente o quién recibió…", fechas: true, selects: [
+            FiltrosLista.DeCodigos("estado", "Estado", "Todos los estados", ["PREPARADA", "DESPACHADA", "ENTREGADA", "OBSERVADA", "CANCELADA"]),
+            FiltrosLista.DeCodigos("modalidad", "Modalidad", "Domicilio y retiro", ["DOMICILIO", "RETIRO_LOCAL"], x => x == "DOMICILIO" ? "A domicilio" : "Retiro en el local")]);
         // Rendimiento: solo los pedidos y rutas de las entregas de esta página (antes, todos los pedidos y rutas del sistema),
         // y las consultas van a la vez.
-        var datos = await api.Get<Pagina<EntregaDto>>($"entregas?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var datos = await api.Get<Pagina<EntregaDto>>($"entregas?{f.ParaApi()}{(f.Valor("estado") is { } e ? "&estado=" + e : "")}{(f.Valor("modalidad") is { } m ? "&modalidad=" + m : "")}");
         var pedidos = Pedidos(datos.Elementos.Select(x => x.PedidoId));
         var responsables = api.Get<List<ResponsableDto>>("responsables-entrega");
         var rutas = Rutas(datos.Elementos.Where(x => x.RutaId is not null).Select(x => x.RutaId!.Value));
@@ -447,10 +456,11 @@ public class EntregasController(RepartoApi api, PlantillasMensajes plantillas) :
 [Authorize(Policy = "entregas.revisar")]
 public class RecepcionesController(RepartoApi api) : GestionControllerBase
 {
-    public async Task<IActionResult> Conflictos(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Conflictos()
     {
+        var f = this.Filtrar("Buscar por pedido, cliente, repartidor o motivo…");
         // La API trae la versión, el estado y el código del pedido de cada entrega en conflicto: alcanza con entregas.revisar.
-        var datos = await api.Get<Pagina<RecepcionDto>>($"recepciones/conflictos?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var datos = await api.Get<Pagina<RecepcionDto>>($"recepciones/conflictos?{f.ParaApi()}");
         var ids = datos.Elementos.Where(x => x.PedidoId is not null).Select(x => x.PedidoId!.Value);
         return View(new ConflictosViewModel
         {

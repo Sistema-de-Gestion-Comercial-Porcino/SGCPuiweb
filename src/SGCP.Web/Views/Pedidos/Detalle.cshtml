@@ -4,7 +4,7 @@
 <div><span class="eyebrow">PEDIDO</span>
 <h1>@p.Codigo <span class="badge">@EstadoPedido.Texto(p)</span>
 </h1>
-<p>@if(User.HasClaim("permiso","clientes.consultar")&&!User.IsInRole("COMPRADOR")){<a href="/Clientes/Detalle/@p.ClienteId">@p.Cliente</a>}else{@p.Cliente} · Origen <a href="/Cotizaciones/Detalle/@p.CotizacionId">@p.Cotizacion aceptada</a>
+<p>@if(User.HasClaim("permiso","clientes.consultar")&&!User.IsInRole("COMPRADOR")){<a href="/Clientes/Detalle/@p.ClienteId">@p.Cliente</a>}else{@p.Cliente} · Origen @Enlaces.Cotizacion(User, p.CotizacionId, p.Cotizacion + " aceptada")
 </p>
 </div><div class="actions">@if(p.EstadoComercial is "CANCELADO" or "CERRADO"&&User.HasClaim("permiso","registros.eliminar")){<a class="button secondary danger-text" href="/Pedidos/Eliminar/@p.Id">Eliminar pedido</a>}<a class="button secondary" href="/Pedidos">Volver al listado</a></div>
 </div>
@@ -42,11 +42,12 @@ var wa=TextosSprint6.WhatsApp(ViewBag.TelefonoCliente as string,mensaje)??"https
 </div>
 <div class="total-row"><span>Total de productos</span><strong>Bs&nbsp;@p.Total.ToString("N2")</strong>
 </div>
-@{var cargosVigentes=Model.Cargos.Where(x=>!x.Anulado).ToList();var descuentos=cargosVigentes.Where(x=>x.Tipo=="AJUSTE").Sum(x=>x.Importe);var servicioVigente=cargosVigentes.Where(x=>x.Tipo=="SERVICIO").Sum(x=>x.Importe);}
+@* Sin permiso de cargos (comprador, producción, almacén) no llegan los cargos: el descuento sale del pedido (API v6.1.19) para que el total coincida con lo que se cobró. *@
+@{var cargosVigentes=Model.Cargos.Where(x=>!x.Anulado).ToList();var sinCargos=cargosVigentes.Count==0;var descuentos=sinCargos?-p.Descuentos:cargosVigentes.Where(x=>x.Tipo=="AJUSTE").Sum(x=>x.Importe);var servicioVigente=cargosVigentes.Where(x=>x.Tipo=="SERVICIO").Sum(x=>x.Importe);var totalPagar=sinCargos?p.Total-p.Descuentos:cargosVigentes.Sum(x=>x.Importe);}
 @if(descuentos!=0||servicioVigente!=0){
 @if(servicioVigente!=0){<div class="total-row"><span>Servicios prestados</span><strong>Bs&nbsp;@servicioVigente.ToString("N2")</strong></div>}
 @if(descuentos!=0){<div class="total-row"><span>Descuentos</span><strong>− Bs&nbsp;@((-descuentos).ToString("N2"))</strong></div>}
-<div class="total-row total-final"><span>Total a pagar</span><strong>Bs&nbsp;@cargosVigentes.Sum(x=>x.Importe).ToString("N2")</strong></div>}
+<div class="total-row total-final"><span>Total a pagar</span><strong>Bs&nbsp;@totalPagar.ToString("N2")</strong></div>}
 @if(p.DescuentoFidelidad>0){<div class="notice" role="note"><b>Cliente fidelizado:</b> este pedido tiene @p.DescuentoFidelidad.ToString("0.##") % de descuento por fidelidad, aplicado solo al confirmar (ver «Ajustes y descuentos»).</div>}else if(p.DescuentoCupon>0){<div class="notice" role="note"><b>Cupón:</b> este pedido tiene @p.DescuentoCupon.ToString("0.##") % de descuento por cupón; era el mayor descuento que le tocaba (ver «Ajustes y descuentos»).</div>}
 @{var falta=p.EstadoComercial=="CONFIRMADO"&&p.Detalles.Any(x=>x.Estado!="CANCELADO"&&x.Falta>0);}
 @if(falta){<div class="notice" role="note"><b>Falta producir:</b> @string.Join(", ",p.Detalles.Where(x=>x.Estado!="CANCELADO"&&x.Falta>0).Select(x=>$"{x.Producto} {x.Falta:0.###} {x.Unidad}")). Se reserva solo cuando entra a la cámara.@if(User.HasClaim("permiso","produccion.consultar")){<text> </text><a href="/PorProducir">Ver «Por producir»</a>}</div>}

@@ -41,7 +41,8 @@
 else{<p class="muted">Todavía no tiene cuenta. Con «Invitar al portal» se genera un código de un solo uso (vale 7 días) para enviárselo por WhatsApp; el cliente entra a <b>¿Ya compras con nosotros? Activa tu cuenta</b>, escribe su teléfono y el código, y elige su usuario y contraseña.</p>}
 </section>
 <section class="card">
-<h2>Pedidos recientes</h2>@if(Model.Pedidos.Count==0){<p class="muted">No hay pedidos para mostrar.</p>}else{<div class="table-wrap">
+<h2>Pedidos recientes</h2>@{var peds=FiltroLista.Sub(Context.Request,"cp",Model.Pedidos,x=>[x.Codigo,Textos.Estado(x.EstadoComercial)],"Buscar pedido…",x=>x.Fecha);}
+@if(Model.Pedidos.Count==0){<p class="muted">No hay pedidos para mostrar.</p>}else{<partial name="_FiltroLista" model="peds.Filtro"/>@if(peds.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead>
 <tr>
@@ -50,12 +51,12 @@ else{<p class="muted">Todavía no tiene cuenta. Con «Invitar al portal» se gen
 <th>Estado</th>
 </tr>
 </thead>
-<tbody>@foreach(var x in Model.Pedidos){<tr>
+<tbody>@foreach(var x in peds.Elementos){<tr>
 <td><a href="/Pedidos/Detalle/@x.Id">@x.Codigo</a>
 </td>
 <td>@Hora.Mostrar(x.FechaComprometida)</td>
 <td><span class="badge">@EstadoPedido.Texto(x)</span></td>
 </tr>}</tbody>
 </table>
-</div>}@if(User.HasClaim("permiso","saldos.consultar")){<p class="hint"><a class="text-link" href="/Cobranza?clienteId=@c.Id">Ver saldo y cobranza del cliente →</a></p>}
+</div><partial name="_PaginacionLista" model="peds.Paginacion"/>}@if(User.HasClaim("permiso","saldos.consultar")){<p class="hint"><a class="text-link" href="/Cobranza?clienteId=@c.Id">Ver saldo y cobranza del cliente →</a></p>}
 </section>

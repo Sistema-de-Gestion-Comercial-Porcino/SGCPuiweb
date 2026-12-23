@@ -7,13 +7,15 @@
 </div>
 <div class="actions"><a class="button" href="/tienda#catalogo">Ver la tienda</a></div>
 </div>
-@if (Model.Count == 0)
+@if (Model.Count == 0 && !(bool)(ViewData["SinResultados"]??false))
 {
 <section class="card"><div class="empty"><span class="empty-mark">♡</span><h3>No esperas ningún producto</h3><p>En la tienda, los productos «a pedido» tienen el botón «Avísame cuando vuelva».</p></div></section>
 }
 else
 {
 <section class="card">
+<partial name="_Filtros"/>
+@if ((bool)(ViewData["SinResultados"]??false)){<partial name="_SinResultados"/>}else{
 <div class="table-wrap"><table>
 <thead><tr><th>Producto</th><th>Lo pediste</th><th>Estado</th><th></th></tr></thead>
 <tbody>@foreach (var a in Model)
@@ -24,6 +26,7 @@ else
 <td>@if (a.AvisadoEn is DateTime av){<span class="badge success">Te avisamos el @Hora.Local(av).ToString("dd/MM")</span>}else if (a.DisponibleAhora){<span class="badge success">¡Ya volvió!</span>}else{<span class="badge aviso">Esperando</span>}</td>
 <td class="row-actions">@if (a.AvisadoEn is null){<form method="post" asp-controller="Avisos" asp-action="Cancelar" class="inline-form"><input type="hidden" name="id" value="@a.Id"/><button class="button secondary small" type="submit">Ya no lo espero</button></form>}</td>
 </tr>
-}</tbody></table></div>
+}</tbody></table></div>}
+<partial name="_Paginas"/>
 </section>
 }

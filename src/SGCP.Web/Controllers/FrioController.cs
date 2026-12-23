@@ -16,9 +16,11 @@ public class FrioController(FrioApi api) : GestionControllerBase
     private bool PuedeLotes => User.HasClaim("permiso", "inventario.administrar");
     private bool PuedeEntregas => User.HasClaim("permiso", "entregas.administrar") || User.HasClaim("permiso", "entregas.repartir");
 
-    public async Task<IActionResult> Index(int pagina = 1, int tamanoPagina = 20)
+    public async Task<IActionResult> Index()
     {
-        var datos = await api.Get<Pagina<ControlFrioDto>>($"controles-frio?pagina={pagina}&tamanoPagina={tamanoPagina}");
+        var f = this.Filtrar("Buscar por cámara, lote, ubicación o responsable…", fechas: true,
+            selects: FiltrosLista.DeCodigos("evaluacion", "Evaluación", "Todas las evaluaciones", ["APTO", "OBSERVADO", "RECHAZADO"]));
+        var datos = await api.Get<Pagina<ControlFrioDto>>($"controles-frio?{f.ParaApi()}{(f.Valor("evaluacion") is { } e ? "&evaluacion=" + e : "")}");
         var entregas = PuedeEntregas ? Texto(await api.Varios<EntregaDto>("entregas", datos.Elementos.Where(x => x.EntregaId is not null).Select(x => x.EntregaId!.Value))) : [];
         return View(new FrioListaViewModel
         {

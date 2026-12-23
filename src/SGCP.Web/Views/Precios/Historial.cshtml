@@ -5,10 +5,11 @@
 <p>@Model.Datos.Codigo · Importes por @Model.Datos.UnidadVenta</p>
 </div>@if(User.HasClaim("permiso","costos.administrar")){<a class="button" asp-action="Formulario" asp-route-productoId="@Model.Datos.Id">+ Nueva vigencia</a>}</div>
 <section class="card">
-<h2>Historial de vigencias</h2>@if(Model.Precios.Count==0){<div class="empty">
+<h2>Historial de vigencias</h2>@{var hist=FiltroLista.Sub(Context.Request,"ph",Model.Precios,x=>[x.RegistradoPor,x.PrecioVenta.ToString("N2"),x.CostoReferencia?.ToString("N2")],"Buscar importe o quién lo registró…",x=>x.VigenteDesde,20,(new FiltroSelect{Nombre="vigencia",Etiqueta="Vigencia",Todos="Todas las vigencias",Opciones=[new("abierta","La vigente"),new("programada","Programadas"),new("cerrada","Cerradas")]},x=>x.VigenteDesde>DateTime.UtcNow?"programada":x.VigenteHasta is null?"abierta":"cerrada"));}
+@if(Model.Precios.Count==0){<div class="empty">
 <h3>Sin importes registrados</h3>
 <p>Registra el costo de referencia y el precio por unidad para poder cotizar.</p>
-</div>}else{<div class="table-wrap">
+</div>}else{<partial name="_FiltroLista" model="hist.Filtro"/>@if(hist.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead>
 <tr>
@@ -21,7 +22,7 @@
 <th>Acciones</th>
 </tr>
 </thead>
-<tbody>@foreach(var x in Model.Precios){<tr>
+<tbody>@foreach(var x in hist.Elementos){<tr>
 <td>@Hora.Mostrar(x.VigenteDesde)</td>
 <td>@(x.VigenteHasta is null?"Abierta":Hora.Mostrar(x.VigenteHasta.Value))</td>
 <td>@x.CostoReferencia?.ToString("N2")</td>
@@ -32,5 +33,5 @@
 <td class="row-actions">@if(User.HasClaim("permiso","costos.administrar")){@if(x.VigenteDesde>DateTime.UtcNow){<a asp-action="Formulario" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Corregir</a>}@if(x.VigenteHasta is null){<a asp-action="Finalizar" asp-route-id="@x.Id" asp-route-productoId="@Model.Datos.Id">Finalizar</a>}}<partial name="_BotonEliminar" model="@($"/Precios/Eliminar/{x.Id}?productoId={Model.Datos.Id}")"/></td>
 </tr>}</tbody>
 </table>
-</div>}<p class="hint">Abrir una nueva vigencia cierra la anterior. Un precio rige desde que se guarda (o desde la hora programada), nunca hacia atrás: si el dueño lo escribió en la app sin señal, rige desde que se subió. Solo se corrige un precio que todavía no empezó. Los pedidos conservan los importes acordados.</p>
+</div><partial name="_PaginacionLista" model="hist.Paginacion"/>}<p class="hint">Abrir una nueva vigencia cierra la anterior. Un precio rige desde que se guarda (o desde la hora programada), nunca hacia atrás: si el dueño lo escribió en la app sin señal, rige desde que se subió. Solo se corrige un precio que todavía no empezó. Los pedidos conservan los importes acordados.</p>
 </section>

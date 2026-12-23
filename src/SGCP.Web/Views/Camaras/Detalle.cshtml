@@ -16,10 +16,11 @@
 <div><dt>Lotes guardados</dt><dd>@Model.CantidadLotes</dd></div>
 </dl>
 <h2>Lotes que contiene</h2>
-@if(Model.Lotes.Count==0){<p class="muted">La cámara está vacía.</p>}else{<div class="table-wrap">
+@{var lts=FiltroLista.Sub(Context.Request,"cl",Model.Lotes,x=>[x.Lote,x.Producto,x.Estado],"Buscar lote, producto o ubicación…");}
+@if(Model.Lotes.Count==0){<p class="muted">La cámara está vacía.</p>}else{<partial name="_FiltroLista" model="lts.Filtro"/>@if(lts.SinResultados){<partial name="_SinResultados"/>}<div class="table-wrap">
 <table>
 <thead><tr><th>Lote</th><th>Producto</th><th>Cantidad</th><th>Equivale a</th><th>Estado</th><th>Vence</th></tr></thead>
-<tbody>@foreach(var l in Model.Lotes){<tr>
+<tbody>@foreach(var l in lts.Elementos){<tr>
 <td class="strong">@TextosSprint6.EnlaceLote(User,l.LoteId,l.Lote)</td>
 <td>@l.Producto</td>
 <td>@(l.Unidad=="unidad"?$"{l.Cantidad:0} unidades":$"{l.Cantidad:0.###} {l.Unidad}")</td>
@@ -28,5 +29,5 @@
 <td>@Hora.Mostrar(l.Vencimiento)</td>
 </tr>}</tbody>
 </table>
-</div>}
+</div><partial name="_PaginacionLista" model="lts.Paginacion"/>}
 </section>

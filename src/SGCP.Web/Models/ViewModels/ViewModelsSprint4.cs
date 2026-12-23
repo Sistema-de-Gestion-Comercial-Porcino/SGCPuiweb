@@ -158,7 +158,36 @@ public static class Reportes
                 var texto = valor.ToString();
                 if (columna.EndsWith("UTC") && DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var fecha))
                     return Hora.Mostrar(fecha);
-                return texto.Replace('_', ' ');
+                return columna.Contains("digo") ? texto : Texto(texto);
         }
+    }
+
+    private static readonly Dictionary<string, string> Textos = new()
+    {
+        ["ACTIVO"] = "Activo", ["INACTIVO"] = "Inactivo", ["BORRADOR"] = "Borrador", ["PRESENTADA"] = "Presentada",
+        ["ACEPTADA"] = "Aceptada", ["RECHAZADA"] = "Rechazada", ["VENCIDA"] = "Vencida", ["CANCELADA"] = "Cancelada",
+        ["CONFIRMADO"] = "Confirmado", ["PENDIENTE_ACUERDO"] = "Pendiente de acuerdo", ["CANCELADO"] = "Cancelado",
+        ["CERRADO"] = "Cerrado", ["PENDIENTE_PESAJE"] = "Falta el pesaje", ["BLOQUEADO"] = "Bloqueado", ["APTO"] = "Apto",
+        ["REGISTRADO"] = "Registrado", ["ANULADO"] = "Anulado", ["PREPARADA"] = "Preparada", ["DESPACHADA"] = "Despachada",
+        ["ENTREGADA"] = "Entregada", ["OBSERVADA"] = "Observada", ["CONTADO"] = "Contado", ["CREDITO"] = "Crédito",
+        ["EFECTIVO"] = "Efectivo", ["TRANSFERENCIA"] = "Transferencia", ["QR"] = "QR", ["CHEQUE"] = "Cheque", ["OTRO"] = "Otro",
+        ["PORTAL"] = "Portal", ["LOCAL"] = "En el local", ["WHATSAPP"] = "WhatsApp", ["TELEFONO"] = "Teléfono",
+        ["DOMICILIO"] = "A domicilio", ["RETIRO_LOCAL"] = "Retiro en el local", ["PREPARADO"] = "Preparado",
+        ["PENDIENTE"] = "Pendiente", ["EN_PROCESO"] = "En proceso", ["FAENEO"] = "Faeneo", ["FABRICACION"] = "Fabricación",
+        ["PLANIFICADA"] = "Planificada", ["CONFIRMADA"] = "Confirmada", ["CREDITO_ACORDADO"] = "Crédito acordado",
+        ["ALMACEN"] = "Almacén", ["PRODUCCION"] = "Producción", ["ENTREGA"] = "Reparto", ["SUPERADMIN"] = "Superadministrador",
+        ["DESHABILITADO"] = "Deshabilitado", ["EN_REPARTO"] = "En reparto", ["POR_VENCER"] = "Por vencer",
+        ["SIN_ACUERDO"] = "Sin acuerdo", ["APROBADO"] = "Aprobado", ["RECHAZADO"] = "Rechazado", ["FAENADO"] = "Faenado",
+    };
+
+    /// <summary>Un estado o modalidad de la API en palabras («PENDIENTE_ACUERDO» → «Pendiente de acuerdo»). Un texto que no es código queda igual.</summary>
+    public static string Texto(string codigo)
+    {
+        if (Textos.TryGetValue(codigo, out var texto))
+            return texto;
+        if (codigo.Length < 3 || !codigo.All(c => c is >= 'A' and <= 'Z' or '_' or 'Á' or 'É' or 'Í' or 'Ó' or 'Ú' or 'Ñ'))
+            return codigo;
+        var palabras = codigo.Replace('_', ' ').ToLowerInvariant();
+        return char.ToUpperInvariant(palabras[0]) + palabras[1..];
     }
 }
